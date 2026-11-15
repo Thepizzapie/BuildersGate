@@ -203,6 +203,25 @@ def _unity_rebuild(root) -> dict:
             "message": "Unity WebGL build started; it takes several minutes. Boot again when the build stops showing 'building'"}
 
 
+def _newest_unity_source(assets: Path) -> tuple[float, str]:
+    """_newest_source over Assets/, minus test assemblies: an EditMode test edited after
+    the build made the phone say "build is behind" when nothing in the player changed."""
+    latest, newest = 0.0, ""
+    for p in assets.rglob("*"):
+        parts = p.relative_to(assets).parts
+        if "Tests" in parts or SKIP_DIRS & set(parts):
+            continue
+        try:
+            if not p.is_file():
+                continue
+            m = p.stat().st_mtime
+        except OSError:
+            continue
+        if m > latest:
+            latest, newest = m, p.relative_to(assets).as_posix()
+    return latest, newest
+
+
 def _unity_status(root) -> dict:
     """THE PLAY TAB SAID "no game project" FOR A UNITY GAME (corporate-quest,
     2026-11-15): /play/ was serving its WebGL build from export/web all along,
@@ -215,7 +234,7 @@ def _unity_status(root) -> dict:
                 "reason": "building in Unity (a few minutes); the current build still plays", "blocked": ""}
     if not page.exists():
         return {"built": False, "stale": True, "engine": "unity", "reason": "never built", "blocked": ""}
-    src, newest = _newest_source(Path(root) / "Assets")
+    src, newest = _newest_unity_source(Path(root) / "Assets")
     # Unity rewrites Build/*.unityweb every build but may leave index.html as copied.
     built = max([page.stat().st_mtime] + [p.stat().st_mtime for p in (play_dir(root) / "Build").glob("*") if p.is_file()])
     stale = built < src
