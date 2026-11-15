@@ -139,6 +139,70 @@ def _is_unity(root: str | os.PathLike[str]) -> bool:
     return (r / "Assets").is_dir() and (r / "ProjectSettings").is_dir()
 
 
+def _unity_pidfile(root) -> Path:
+    return Path(root) / ".bgate_out" / "unity_webgl.pid"
+
+
+def _unity_building(root) -> bool:
+    """A dashboard-started Unity WebGL build is still running."""
+    pf = _unity_pidfile(root)
+    try:
+        pid = int(pf.read_text().strip())
+    except Exception:                                             # noqa: BLE001
+        return False
+    try:
+        import psutil                                             # type: ignore
+        return psutil.pid_exists(pid) and "unity" in psutil.Process(pid).name().lower()
+    except Exception:                                             # noqa: BLE001
+        pass
+    if os.name == "nt":
+        import subprocess
+        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout
+        return "unity" in out.lower()
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _unity_rebuild(root) -> dict:
+    """REBUILD ON A UNITY PROJECT.
+    Starts BGate.Editor.BGateBuild.WebGL into export/web as a detached batch run,
+    since it takes minutes, longer than a request, and returns at once. Status
+    reports "building" until it exits. Refuses while Unity holds the project
+    (another build, a test run, or the open editor): two Unities on one project
+    is a fatal error, not a queue."""
+    import subprocess
+    from bgate_adapters import unity as _u
+    r = Path(root)
+    if _unity_building(root):
+        return {"ok": True, "engine": "unity", "started": False,
+                "message": "a Unity build is already running; it lands in export/web when done"}
+    if _u.editor_open(r):
+        return {"ok": False, "engine": "unity",
+                "error": "Unity has this project open (a build, a test run or the editor); try again in a few minutes"}
+    if not (r / "Assets" / "BGate" / "Editor" / "BGateBuild.cs").is_file():
+        return {"ok": False, "engine": "unity",
+                "error": "no BGate build script in Assets/BGate/Editor (unity_install_scripts adds it)"}
+    try:
+        exe = _u.find_unity(r)
+    except Exception as exc:                                      # noqa: BLE001
+        return {"ok": False, "engine": "unity", "error": f"no Unity editor found: {exc}"}
+    out_dir = r / ".bgate_out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, BGATE_BUILD_OUT=str((r / "export" / "web").resolve()))
+    flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0   # DETACHED_PROCESS | NEW_PROCESS_GROUP
+    proc = subprocess.Popen([exe, "-batchmode", "-quit", "-nographics", "-projectPath", str(r.resolve()),
+                             "-executeMethod", "BGate.Editor.BGateBuild.WebGL",
+                             "-logFile", str((out_dir / "unity_webgl.log").resolve())],
+                            env=env, creationflags=flags, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+    _unity_pidfile(root).write_text(str(proc.pid))
+    return {"ok": True, "engine": "unity", "started": True,
+            "message": "Unity WebGL build started; it takes several minutes. Boot again when the build stops showing 'building'"}
+
+
 def _unity_status(root) -> dict:
     """THE PLAY TAB SAID "no game project" FOR A UNITY GAME (corporate-quest,
     2026-11-15): /play/ was serving its WebGL build from export/web all along,
@@ -146,9 +210,11 @@ def _unity_status(root) -> dict:
     the phone showed NOT BUILT and a dead BUILD IT button over a playable game.
     A Unity WebGL build is export/web/index.html; stale against Assets/."""
     page = play_dir(root) / "index.html"
+    if _unity_building(root):
+        return {"built": page.exists(), "stale": True, "engine": "unity", "building": True,
+                "reason": "building in Unity (a few minutes); the current build still plays", "blocked": ""}
     if not page.exists():
-        return {"built": False, "stale": True, "engine": "unity", "reason": "never built",
-                "blocked": "build it in Unity (BGate.Editor.BGateBuild.WebGL writes export/web)"}
+        return {"built": False, "stale": True, "engine": "unity", "reason": "never built", "blocked": ""}
     src, newest = _newest_source(Path(root) / "Assets")
     # Unity rewrites Build/*.unityweb every build but may leave index.html as copied.
     built = max([page.stat().st_mtime] + [p.stat().st_mtime for p in (play_dir(root) / "Build").glob("*") if p.is_file()])
@@ -251,9 +317,7 @@ def rebuild(root: str | os.PathLike[str], timeout: int = 240) -> dict:
     """
     game = _game(root)
     if game is None and _is_unity(root):
-        return {"ok": False, "engine": "unity",
-                "error": "Unity builds are made in Unity (BGate.Editor.BGateBuild.WebGL "
-                         "into export/web); the dashboard plays the latest one"}
+        return _unity_rebuild(root)
     web = _web_game(root) if game is None else None
     if game is None and web is None:
         return {"ok": False, "error": "no game project at this root"}
