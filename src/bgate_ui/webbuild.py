@@ -127,6 +127,41 @@ def _web_rebuild(root, game: Path, timeout: int) -> dict:
             "stderr": str(got.get("stderr") or "")[-4000:]}
 
 
+def _is_unity(root: str | os.PathLike[str]) -> bool:
+    """A Unity project: recorded as one, or laid out as one (Assets/ + ProjectSettings/)."""
+    try:
+        from bgate_core.store import project
+        if project.engine_of(root) == "unity":
+            return True
+    except Exception:                                             # noqa: BLE001
+        pass
+    r = Path(root)
+    return (r / "Assets").is_dir() and (r / "ProjectSettings").is_dir()
+
+
+def _unity_status(root) -> dict:
+    """THE PLAY TAB SAID "no game project" FOR A UNITY GAME (corporate-quest,
+    2026-11-15): /play/ was serving its WebGL build from export/web all along,
+    but status only knew Godot's index.pck and a web project's vite build, so
+    the phone showed NOT BUILT and a dead BUILD IT button over a playable game.
+    A Unity WebGL build is export/web/index.html; stale against Assets/."""
+    page = play_dir(root) / "index.html"
+    if not page.exists():
+        return {"built": False, "stale": True, "engine": "unity", "reason": "never built",
+                "blocked": "build it in Unity (BGate.Editor.BGateBuild.WebGL writes export/web)"}
+    src, newest = _newest_source(Path(root) / "Assets")
+    # Unity rewrites Build/*.unityweb every build but may leave index.html as copied.
+    built = max([page.stat().st_mtime] + [p.stat().st_mtime for p in (play_dir(root) / "Build").glob("*") if p.is_file()])
+    stale = built < src
+    return {"built": True, "stale": stale, "engine": "unity",
+            "build_mtime": built, "source_mtime": src,
+            "newest_source": newest if stale else "",
+            "reason": f"{newest} is newer than the build" if stale else "",
+            # The Unity build takes minutes and holds the editor's project lock, so
+            # the dashboard does not start one; the crew's build writes export/web.
+            "blocked": "rebuild from Unity (BGate.Editor.BGateBuild.WebGL)" if stale else ""}
+
+
 def status(root: str | os.PathLike[str]) -> dict:
     """Is there a build, is it current with the source, and CAN one be made?
 
@@ -137,6 +172,8 @@ def status(root: str | os.PathLike[str]) -> dict:
     before the press, in the words that name the fix.
     """
     game = _game(root)
+    if game is None and _is_unity(root):
+        return _unity_status(root)
     pck = Path(root) / "export" / "web" / "index.pck"
     if game is None:
         web = _web_game(root)
@@ -212,6 +249,10 @@ def rebuild(root: str | os.PathLike[str], timeout: int = 240) -> dict:
     switched off inside a week.
     """
     game = _game(root)
+    if game is None and _is_unity(root):
+        return {"ok": False, "engine": "unity",
+                "error": "Unity builds are made in Unity (BGate.Editor.BGateBuild.WebGL "
+                         "into export/web); the dashboard plays the latest one"}
     web = _web_game(root) if game is None else None
     if game is None and web is None:
         return {"ok": False, "error": "no game project at this root"}
