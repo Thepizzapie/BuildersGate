@@ -157,9 +157,10 @@ def _unity_status(root) -> dict:
             "build_mtime": built, "source_mtime": src,
             "newest_source": newest if stale else "",
             "reason": f"{newest} is newer than the build" if stale else "",
-            # The Unity build takes minutes and holds the editor's project lock, so
-            # the dashboard does not start one; the crew's build writes export/web.
-            "blocked": "rebuild from Unity (BGate.Editor.BGateBuild.WebGL)" if stale else ""}
+            # Not "blocked": the panel paints that as a red CANNOT EXPORT over a build
+            # that boots fine. Unity builds come
+            # from Unity (BGate.Editor.BGateBuild.WebGL); the dashboard just plays them.
+            "blocked": ""}
 
 
 def status(root: str | os.PathLike[str]) -> dict:
