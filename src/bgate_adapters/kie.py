@@ -416,8 +416,8 @@ MODELS: dict[str, dict] = {
     # and the 13-image limit with mask_url are prose on the page, not schema,
     # so only the flat cap of 14 is enforced here. kie's landing page lists
     # 4/6/9/18 credits for 1K/2K/4K/8K; credits stays None like the rest.
-    # Not wired into any router default: nano-banana-2 is the MEASURED sheet
-    # winner (tiers.py), and this has not been measured against it yet.
+    # The kie default for stills, sprites and tiles since 2026-12-11 (owner's
+    # call: "just swap it to 3"), replacing nano-banana-2.
     "nano-banana-3": {
         "model": "nano-banana-3",
         "kind": "image",
@@ -440,7 +440,7 @@ MODELS: dict[str, dict] = {
         "credits": None,
         "note": "Newest Google model: up to 14 references, 8K, and "
                 "background='transparent' for cut-out sprites without a "
-                "chroma pass. Not yet measured against nano-banana-2 on sheets.",
+                "chroma pass. The kie default.",
     },
     "flux-2-pro-edit": {
         "model": "flux-2/pro-image-to-image",
@@ -1194,7 +1194,7 @@ def _refresh_model_kinds() -> None:
     IMAGE_MODELS = tuple(k for k, v in MODELS.items() if v["kind"] == "image")
     VIDEO_MODELS = tuple(k for k, v in MODELS.items() if v["kind"] == "video")
 
-DEFAULT_IMAGE_MODEL = "nano-banana"
+DEFAULT_IMAGE_MODEL = "nano-banana-3"
 DEFAULT_VIDEO_MODEL = "seedance-2"
 
 IMAGE_MODELS = tuple(k for k, v in MODELS.items() if v["kind"] == "image")
