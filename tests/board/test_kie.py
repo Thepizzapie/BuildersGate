@@ -72,6 +72,13 @@ class TestRequestConstruction:
         assert kie.MODELS["flux-2-pro-edit"]["model"] == "flux-2/pro-image-to-image"
         assert kie.MODELS["qwen-edit"]["model"] == "qwen/image-to-image"
         assert kie.MODELS["seedance-2"]["model"] == "bytedance/seedance-2"
+        assert kie.MODELS["nano-banana-3"]["model"] == "nano-banana-3"
+
+    def test_nano_banana_3_takes_8k_and_a_transparent_background(self):
+        spec = kie.MODELS["nano-banana-3"]
+        assert "8K" in spec["enums"]["resolution"]
+        assert "transparent" in spec["enums"]["background"]
+        assert spec["caps"]["image_input"] == 14
 
     def test_submit_posts_createtask_with_model_and_input_nested(
             self, keyed, monkeypatch):
