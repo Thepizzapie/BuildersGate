@@ -408,6 +408,40 @@ MODELS: dict[str, dict] = {
                 "14) and a shorter prompt ceiling, so it is not a strict "
                 "upgrade for cast work.",
     },
+    # READ OFF /market/google/nano-banana-3 (2026-12-11), released 2026-12-08.
+    # Bare id like nano-banana-2; "google/nano-banana-3" does not appear on the
+    # page. Same 14 references and ratio set as nano-banana-2, plus 8K, a
+    # background switch (transparent PNG straight out of the model), an
+    # inpainting mask and a video reference. The 10-object/4-character split
+    # and the 13-image limit with mask_url are prose on the page, not schema,
+    # so only the flat cap of 14 is enforced here. kie's landing page lists
+    # 4/6/9/18 credits for 1K/2K/4K/8K; credits stays None like the rest.
+    # Not wired into any router default: nano-banana-2 is the MEASURED sheet
+    # winner (tiers.py), and this has not been measured against it yet.
+    "nano-banana-3": {
+        "model": "nano-banana-3",
+        "kind": "image",
+        "label": "Google Nano Banana 3",
+        "required": ("prompt",),
+        "supports": {"prompt", "image_input", "aspect_ratio", "resolution",
+                     "background", "video_url", "mask_url", "output_format"},
+        "enums": {
+            "output_format": ("auto", "png", "jpeg", "jpg", "webp"),
+            "resolution": ("1K", "2K", "4K", "8K"),
+            "background": ("auto", "transparent", "opaque"),
+            "aspect_ratio": ("1:1", "2:3", "3:2", "1:4", "4:1", "3:4", "4:3",
+                             "4:5", "5:4", "1:8", "8:1", "9:16", "16:9", "21:9",
+                             "auto"),
+        },
+        "ranges": {"prompt": (1, 20000)},
+        "caps": {"image_input": 14},
+        "images": "image_input",
+        "images_list": True,
+        "credits": None,
+        "note": "Newest Google model: up to 14 references, 8K, and "
+                "background='transparent' for cut-out sprites without a "
+                "chroma pass. Not yet measured against nano-banana-2 on sheets.",
+    },
     "flux-2-pro-edit": {
         "model": "flux-2/pro-image-to-image",
         "kind": "image",
