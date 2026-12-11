@@ -2405,7 +2405,7 @@ def tileset_generate(name: Annotated[str, Field(description='Tileset name; the a
                 # office carpet three times running, in words that had worked
                 # minutes before. A texture pipeline cannot rest on that, so
                 # the non-Google model leads and Google's is the second try.
-                model = "seedream-4-t2i" if attempt == 0 else "nano-banana-2"
+                model = "seedream-4-t2i" if attempt == 0 else "nano-banana-3"
                 got = _kie.generate_image(
                     prompt_text, str(raw), model=model,
                     size="1024x1024", task_kind="tile", tileable=True,

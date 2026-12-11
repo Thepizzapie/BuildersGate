@@ -130,7 +130,7 @@ DEFAULT_TIER = "standard"
 # duck-sheet table: eight frames a row, correct back/front rows, clean key);
 # it was absent here only because the ladder never offered it as a rung.
 SHEET_CAPABLE = {"krea-2-medium", "krea-2-large", "gpt-image-1",
-                 "nano-banana-2"}
+                 "nano-banana-2", "nano-banana-3"}
 
 
 class NoSuchTier(ValueError):
@@ -150,10 +150,10 @@ def _check(kind: str, tier: str) -> None:
 
 # What each NON-ladder provider substitutes with, when the measured rung's
 # provider has no key at all. The models are the providers' reference-capable
-# defaults; nano-banana-2's flat price is the one measured on the duck sheet.
+# defaults; kie's nano-banana-3 is priced at its listed 2K rate (6 credits).
 _SUBSTITUTES: dict[str, tuple[str, float]] = {
     "openai": ("gpt-image-1", 0.042),
-    "kie": ("nano-banana-2", 0.06),
+    "kie": ("nano-banana-3", 0.03),
     "local": ("", 0.0),
 }
 
