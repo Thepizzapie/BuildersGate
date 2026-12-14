@@ -2192,12 +2192,17 @@ DOWNLOAD_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) BuildersGate/1.0 "
 
 def download(url: str, out_path: str | os.PathLike[str], *,
              timeout: float = 300.0, accept: str = "*/*") -> int:
-    """Fetch a finished file to disk. Returns bytes written."""
+    """Fetch a finished file to disk. Returns bytes written.
+
+    Refuses an HTML page served in place of the file. Kie's result host has
+    answered `image/jpeg` with a Google sign-in page as the body (Dec 2026,
+    nano-banana-3 `/vnp/` results); the header alone reads as success.
+    """
     try:
-        return _http.download(str(url), out_path, timeout=timeout,
-                              provider="kie",
-                              headers={"Accept": accept,
-                                       "User-Agent": DOWNLOAD_UA})
+        n = _http.download(str(url), out_path, timeout=timeout,
+                           provider="kie",
+                           headers={"Accept": accept,
+                                    "User-Agent": DOWNLOAD_UA})
     except _http.ProviderError as exc:
         hint = ""
         if exc.status == 403:
@@ -2206,6 +2211,16 @@ def download(url: str, out_path: str | os.PathLike[str], *,
                     f"{SUNO_URL_TTL_DAYS} days")
         raise KieError(f"{exc}{hint}", provider="kie", status=exc.status,
                        body=exc.body) from exc
+    p = Path(out_path)
+    with p.open("rb") as fh:
+        head = fh.read(64).lstrip().lower()
+    if head.startswith((b"<!doctype", b"<html")):
+        p.unlink(missing_ok=True)
+        raise KieError(f"kie served an HTML page instead of the file at {url} "
+                       "(the result host is broken for this output; the job "
+                       "was still billed)", provider="kie", status=200,
+                       body=head.decode("ascii", "replace"))
+    return n
 
 
 # ---------------------------------------------------------------------------
