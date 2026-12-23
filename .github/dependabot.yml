@@ -10,6 +10,17 @@ updates:
     open-pull-requests-limit: 5
     labels: ["dependencies"]
 
+  # frontend/ was invisible to Dependabot until 2026-12-23: security.yml has
+  # always run `npm audit` there, but that is REACTIVE - it only speaks once an
+  # advisory already exists against a version already committed. The pip side
+  # got update PRs and the npm side did not, which is the asymmetry this closes.
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels: ["dependencies"]
+
   # The CI workflow pins actions by major tag; this catches the ones that move.
   - package-ecosystem: "github-actions"
     directory: "/"

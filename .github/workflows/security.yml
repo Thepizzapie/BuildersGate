@@ -144,7 +144,31 @@ jobs:
 
       - name: Audit the front end's locked tree
         working-directory: frontend
-        run: npm audit --audit-level=high
+        # MODERATE, not high: the Python floors are held to "no known
+        # advisory at all", and a frontend that ships to a browser should not
+        # be held to a looser bar than the library behind it.
+        run: npm audit --audit-level=moderate
+
+  secrets:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # FULL HISTORY, not the default shallow clone. A key committed three
+          # commits ago and "removed" in the next one is still in the pack, and
+          # is still a key: scanning only the tip is scanning the one place the
+          # problem has already been papered over.
+          fetch-depth: 0
+
+      - name: Scan history and working tree for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          # No GITLEAKS_LICENSE: this is a solo public repo, which the action
+          # does not require a licence for. Add one only if it ever moves into
+          # an organisation account.
 
   codeql:
     name: CodeQL

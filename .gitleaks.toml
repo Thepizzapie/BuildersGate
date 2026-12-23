@@ -1,0 +1,72 @@
+# Secret scanning for Builders Gate.
+#
+# WHY A CUSTOM CONFIG. GitHub's own push protection covers the big providers,
+# but three of the four keys this project actually loads are formats it does not
+# know: KREA_API_KEY, KIE_API_KEY and RETRO_DIFFUSION_API_KEY (rdpk-...). Those
+# are the ones a user pastes while following CLAUDE.md, and CLAUDE.md records
+# that an earlier draft of its own instructions already caused a committed key
+# once. The runtime scrubber in src/bgate_core/board/streamer.py keeps a key out
+# of the STREAM; this keeps one out of the HISTORY, which is the half that
+# cannot be undone by a later commit.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "bgate-retrodiffusion-key"
+description = "Retro Diffusion API key"
+regex = '''\brdpk-[a-zA-Z0-9]{16,}'''
+keywords = ["rdpk-"]
+
+[[rules]]
+id = "bgate-provider-env-assignment"
+description = "A provider key assigned a real-looking value in a tracked file"
+# The ENV NAME plus a value, which is what a committed .env or a pasted shell
+# line looks like. Deliberately not just the name: .env.example ships every one
+# of these names with an empty value and must stay green.
+regex = '''(?i)\b(KREA|KIE|RETRO_DIFFUSION|DEEPGRAM|STABILITY|TRIPO|MESHY|OPENAI)_API_KEY\s*[:=]\s*['"]?[A-Za-z0-9_\-]{16,}'''
+keywords = ["_API_KEY"]
+
+[[rules]]
+id = "bgate-twitch-oauth"
+description = "Twitch chat OAuth token"
+regex = '''\boauth:[a-z0-9]{24,}'''
+keywords = ["oauth:"]
+
+[allowlist]
+description = "Build artefacts, the scrubber's own patterns, and its fixtures"
+paths = [
+  # Not tracked by git, so CI never sees them; listed so a LOCAL
+  # `gitleaks dir .` is clean too and nobody learns to ignore its output.
+  '''__pycache__/.*''',
+  '''\.pyc$''',
+  # The secret-scrubber is a wall of credential REGEXES by definition.
+  '''src/bgate_core/board/streamer\.py''',
+  # Minified build output committed on purpose (see ci.yml's frontend-drift
+  # job). No secrets, and entropy rules cannot read it.
+  '''src/bgate_ui/static/dist/.*''',
+  # Every provider name, no value. The template a user copies.
+  '''\.env\.example''',
+
+  # THE FIXTURE FILES, LISTED ONE BY ONE AND NOT AS `tests/.*`.
+  #
+  # These assert that a scrubber redacts credentials, so they must contain
+  # credential-shaped strings; a pattern rule cannot tell those from the real
+  # thing. The list is deliberately explicit: a NEW test file full of key-shaped
+  # fixtures goes red until someone adds it here, and that moment - a human
+  # confirming the new strings are fake - is the only review this gate can
+  # offer. `tests/.*` would buy silence instead, and a live key pasted into a
+  # test is exactly the mistake worth catching.
+  '''tests/board/test_streamer\.py''',
+  '''tests/ui/test_streamer_ui\.py''',
+  '''tests/ui/test_api_contract\.py''',
+  '''tests/runtime/test_provider_keys\.py''',
+  '''tests/design/test_brainstorm_pads\.py''',
+  '''tests/adapters/test_adapters_adjust\.py''',
+]
+regexes = [
+  # Non-functional fixtures, spelled so they cannot be mistaken for live keys.
+  '''(?i)(do-not-use|do-not-leak|not-?a-?real|notreal|EXAMPLE|placeholder|kie-test|sk-test)''',
+  # Padded fixtures: a run of one repeated character is nobody's real key.
+  '''(A{8,}|0{8,}|a{8,}|x{8,})''',
+]
