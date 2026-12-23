@@ -25,6 +25,7 @@ from fastapi.responses import (
 )
 from fastapi.staticfiles import StaticFiles
 
+from bgate_core import safepath as _safepath
 from bgate_core.board import activity, seats
 from bgate_core.store import artifacts, assets, db, project, scaffold
 from bgate_core.store import events as _events
@@ -1021,10 +1022,9 @@ def preview(rel: str, item_id: int = 0,
     """
     root = _root().resolve()
     base = _peek_base(root, item_id)
-    target = (base / rel).resolve()
     try:
-        target.relative_to(base)
-    except ValueError:
+        target = _safepath.resolve_within(base, rel)
+    except _safepath.PathEscape:
         raise _api.forbidden("path escapes the project root", rel=rel)
     suffix = target.suffix.lower()
     if suffix not in _PREVIEW_SUFFIXES:
@@ -1997,9 +1997,10 @@ def pt_video(session_id: int, request: Request) -> Response:
                              session_id=session_id, stage=stage)
 
     path = Path(raw).resolve()
-    try:
-        path.relative_to(root / ".bgate" / "playtests")
-    except ValueError:
+    # video_path comes back out of the session row, already absolute, so there
+    # is nothing to join here — only to confirm it still sits in playtest
+    # storage before this hands the bytes to a browser.
+    if not _safepath.is_within(root / ".bgate" / "playtests", path):
         raise _api.ApiError(403, "video path escapes playtest storage",
                             code="forbidden")
     if not path.is_file():
@@ -2126,10 +2127,9 @@ def play_files(file_path: str = "") -> FileResponse:
     web = webbuild.play_dir(root).resolve()
     if not web.is_dir():
         raise _api.not_found("no build to play yet — press Rebuild")
-    target = (web / (file_path or "index.html")).resolve()
     try:
-        target.relative_to(web)
-    except ValueError:
+        target = _safepath.resolve_within(web, file_path or "index.html")
+    except _safepath.PathEscape:
         raise _api.forbidden("path escapes the build dir", path=file_path)
     if not target.is_file():
         raise _api.not_found(f"no file {file_path} in the web build",

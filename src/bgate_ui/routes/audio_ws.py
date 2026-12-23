@@ -14,6 +14,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
+from bgate_core.safepath import PathEscape, SuffixRefused, resolve_within
 from bgate_ui.deps import root
 
 router = APIRouter()
@@ -30,15 +31,14 @@ _MEDIA_TYPES = {
 
 def _safe_audio(root_dir: Path, rel: str) -> Path:
     """Resolve a project-relative path, refusing anything that escapes root or is
-    not an audio file. Mirrors deps.safe_under but with the audio allow-list."""
-    target = (root_dir / rel).resolve()
+    not an audio file. The containment rule is deps.safe_under's; only the
+    allow-list and the 415 wording are this endpoint's own."""
     try:
-        target.relative_to(root_dir.resolve())
-    except ValueError:
+        return resolve_within(root_dir, rel, suffixes=AUDIO_SUFFIXES)
+    except PathEscape:
         raise HTTPException(403, "path escapes the project root")
-    if target.suffix.lower() not in AUDIO_SUFFIXES:
+    except SuffixRefused:
         raise HTTPException(415, "not an audio file")
-    return target
 
 
 def _audio_dirs(root_dir: Path) -> list[Path]:

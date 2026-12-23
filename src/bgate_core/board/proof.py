@@ -21,9 +21,10 @@ The agent's note is still returned, labelled as a claim.
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
+
+from bgate_core.safepath import PathEscape, SuffixRefused, resolve_within
 
 #: Tools whose RESULT is a verdict worth showing. Matched on the tail of the
 #: MCP name (mcp__builders-gate__web_test_run -> web_test_run).
@@ -214,11 +215,16 @@ def diff(root, sha: str, max_chars: int = 200_000) -> str:
 
 def image_path(root, rel: str) -> Path:
     """A project file to serve, refused outside the project or not an image."""
-    base = Path(root).resolve()
-    p = (base / rel).resolve()
-    if os.path.commonpath([str(base), str(p)]) != str(base):
-        raise ValueError("outside the project")
-    if p.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp", ".gif") or not p.is_file():
+    # commonpath() used to do this, and was the ONE caller that did not use
+    # relative_to() — see bgate_core.safepath for why one idiom beats two.
+    try:
+        p = resolve_within(root, rel,
+                           suffixes=(".png", ".jpg", ".jpeg", ".webp", ".gif"))
+    except PathEscape as exc:
+        raise ValueError("outside the project") from exc
+    except SuffixRefused as exc:
+        raise LookupError("no such image") from exc
+    if not p.is_file():
         raise LookupError("no such image")
     return p
 

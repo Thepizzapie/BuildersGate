@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Iterable
 
 from fastapi import HTTPException
 
+from bgate_core.safepath import PathEscape, SuffixRefused, resolve_within
 from bgate_core.store import db
 
 STATIC = Path(__file__).with_name("static")
@@ -60,13 +62,20 @@ def root() -> Path:
     return resolved
 
 
-def safe_under(root_dir: Path, rel: str, *, must_be_image: bool = False) -> Path:
-    """Resolve a project-relative path, refusing anything that escapes root."""
-    target = (root_dir / rel).resolve()
+def safe_under(root_dir: Path, rel: str, *, must_be_image: bool = False,
+               suffixes: Iterable[str] | None = None) -> Path:
+    """Resolve a project-relative path, refusing anything that escapes root.
+
+    The containment rule itself lives in :mod:`bgate_core.safepath` and is shared
+    with every other file-serving route; this is the HTTP skin on it. Pass
+    ``suffixes`` for an explicit allow-list, or ``must_be_image=True`` for the
+    image one, which is the common case and predates the general parameter.
+    """
+    allow = IMAGE_SUFFIXES if must_be_image else suffixes
     try:
-        target.relative_to(root_dir.resolve())
-    except ValueError:
+        return resolve_within(root_dir, rel, suffixes=allow)
+    except PathEscape:
         raise HTTPException(403, "path escapes the project root")
-    if must_be_image and target.suffix.lower() not in IMAGE_SUFFIXES:
-        raise HTTPException(415, "not an image")
-    return target
+    except SuffixRefused:
+        raise HTTPException(415, "not an image" if must_be_image
+                            else "not a servable file type")
