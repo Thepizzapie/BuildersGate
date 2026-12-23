@@ -189,8 +189,8 @@ class TestRealAseprite:
         before = Image.open(src).convert("RGBA")
         after = Image.open(out).convert("RGBA")
         assert after.size == before.size
-        holes = [i for i, p in enumerate(before.getdata()) if p[3] == 0]
-        data = list(after.getdata())
+        holes = [i for i, p in enumerate(before.get_flattened_data()) if p[3] == 0]
+        data = list(after.get_flattened_data())
         assert holes and all(data[i][3] == 0 for i in holes)
 
     def test_conform_to_a_fixed_palette_uses_only_it(self, tmp_path):
@@ -200,7 +200,7 @@ class TestRealAseprite:
         palette = [(10, 10, 10), (200, 200, 200)]
         got = aseprite.conform(str(src), str(out), palette=palette)
         assert got["ok"]
-        opaque = {p[:3] for p in Image.open(out).convert("RGBA").getdata()
+        opaque = {p[:3] for p in Image.open(out).convert("RGBA").get_flattened_data()
                   if p[3] > 0}
         assert opaque <= set(palette)
 

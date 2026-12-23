@@ -618,7 +618,7 @@ def _mean_luma(path: Path) -> float:
 
     with Image.open(path) as im:
         small = im.convert("RGB").resize((64, 36))
-        pixels = list(small.getdata())
+        pixels = list(small.get_flattened_data())
     if not pixels:
         return 0.0
     return sum(0.299 * r + 0.587 * g + 0.114 * b

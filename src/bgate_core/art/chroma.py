@@ -143,7 +143,7 @@ def palette_of(path: str | os.PathLike[str], colors: int = 10) -> list[tuple[int
 
         im = Image.open(path).convert("RGBA")
         im.thumbnail((128, 128))
-        px = [(r, g, b) for r, g, b, a in im.getdata() if a > 60]
+        px = [(r, g, b) for r, g, b, a in im.get_flattened_data() if a > 60]
         if not px:
             return []
         quant = Image.new("RGB", (len(px), 1))
@@ -156,7 +156,7 @@ def palette_of(path: str | os.PathLike[str], colors: int = 10) -> list[tuple[int
         # sums nothing). That silently reported "this key collides with the art"
         # for every candidate, i.e. it defeated the collision check that stops a
         # green character getting a green screen.
-        used = {i for i in quant.getdata()}
+        used = {i for i in quant.get_flattened_data()}
         pal = quant.getpalette() or []
         out: list[tuple[int, int, int]] = []
         for i in sorted(used):
@@ -1042,7 +1042,7 @@ def opacity(path: str | os.PathLike[str]) -> float:
 
         im = Image.open(path).convert("RGBA")
         im.thumbnail((128, 128))
-        data = list(im.getdata())
+        data = list(im.get_flattened_data())
         return sum(1 for _, _, _, a in data if a > 200) / max(1, len(data))
     except Exception:
         return 0.0

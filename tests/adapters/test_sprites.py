@@ -211,7 +211,7 @@ class TestFromPoseImages:
             ref_path=files[0][1])
         assert got["ok"] is True
         assert got["palette"]["source"] == "bible"
-        opaque = {p[:3] for p in Image.open(got["sheet"]).getdata() if p[3] > 0}
+        opaque = {p[:3] for p in Image.open(got["sheet"]).get_flattened_data() if p[3] > 0}
         assert opaque <= set(target)   # the blob's red is unrepresentable now
 
     def test_missing_and_empty_files_fail_alone(self, tmp_path):

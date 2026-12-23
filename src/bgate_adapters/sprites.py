@@ -285,7 +285,7 @@ def from_pose_images(pose_files: list[tuple[str, str]], *, out_dir: str,
         if bbox:
             trimmed = img.crop(bbox)
             alpha = trimmed.getchannel("A")
-            coverage = sum(1 for a in alpha.getdata() if a > 8) / (trimmed.width * trimmed.height or 1)
+            coverage = sum(1 for a in alpha.get_flattened_data() if a > 8) / (trimmed.width * trimmed.height or 1)
         if not bbox or coverage < min_fill:
             failed.append({"name": pose,
                            "error": f"image is (near-)empty (coverage {coverage:.3f}) "

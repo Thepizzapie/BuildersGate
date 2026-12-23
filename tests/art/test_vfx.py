@@ -118,11 +118,11 @@ class TestContinuity:
         from PIL import Image
 
         key_path = _key(tmp_path)
-        allowed = {c for c in Image.open(key_path).convert("RGBA").getdata()
+        allowed = {c for c in Image.open(key_path).convert("RGBA").get_flattened_data()
                    if c[3] > vfx.ALPHA_FLOOR}
         r = vfx.animate(key_path, str(tmp_path), "fx", frames=4)
         for p in r["frames"]:
-            got = {c for c in Image.open(p).convert("RGBA").getdata()
+            got = {c for c in Image.open(p).convert("RGBA").get_flattened_data()
                    if c[3] > vfx.ALPHA_FLOOR}
             assert got <= allowed, f"{p} invented a colour"
 
@@ -147,7 +147,7 @@ class TestContinuity:
 
         r = vfx.animate(_key(tmp_path), str(tmp_path), "fx", motion="churn",
                         frames=3, overrides={"fade": 0.4, "jitter": 0})
-        alive = [{i for i, c in enumerate(Image.open(p).convert("RGBA").getdata())
+        alive = [{i for i, c in enumerate(Image.open(p).convert("RGBA").get_flattened_data())
                   if c[3] > vfx.ALPHA_FLOOR} for p in r["frames"]]
         assert alive[2] <= alive[1] <= alive[0]
 
@@ -159,7 +159,7 @@ class TestContinuity:
 
         r = vfx.animate(_key(tmp_path), str(tmp_path), "fx", frames=4)
         for p in r["frames"]:
-            for c in Image.open(p).convert("RGBA").getdata():
+            for c in Image.open(p).convert("RGBA").get_flattened_data():
                 assert c[3] == 0 or c[3] == 255, f"{p} has partial alpha {c[3]}"
 
 

@@ -343,7 +343,7 @@ def derive_frames(key_img, *, motion: str = "burst", frames: int = 4,
     # spread) faithfully turns it into a unit vector and pushes the part a full
     # scatter distance along it. A single-part burst drifted 8px up and left
     # across its four frames, in a direction that came from nowhere.
-    src_alpha = list(src.getchannel("A").getdata())
+    src_alpha = list(src.getchannel("A").get_flattened_data())
     n_parts = len(_components(src_alpha, src.width, src.height))
     scatter = spec["scatter"] if n_parts >= 2 else 0.0
 
@@ -361,7 +361,7 @@ def derive_frames(key_img, *, motion: str = "burst", frames: int = 4,
     # Parts are found ONCE, on the peak frame, and carried through every frame.
     # Re-finding them per frame would let a part appear or merge as the effect
     # changes size, which is the identity break this module exists to prevent.
-    alpha = list(peak_img.getchannel("A").getdata())
+    alpha = list(peak_img.getchannel("A").get_flattened_data())
     parts = _components(alpha, peak_img.width, peak_img.height)
     cx0 = peak_img.width / 2.0
     cy0 = peak_img.height / 2.0
@@ -587,13 +587,13 @@ def animate(key_path: str, out_dir: str, name: str, *, motion: str = "burst",
 def parts_in(key_img) -> int:
     """How many separate pieces a key frame is drawn in."""
     img = _trim(key_img.convert("RGBA"))
-    alpha = list(img.getchannel("A").getdata())
+    alpha = list(img.getchannel("A").get_flattened_data())
     return len(_components(alpha, img.width, img.height))
 
 
 def _coverage(img) -> float:
     """Fraction of the frame that is solid. Reported per frame so a caller can
     ASSERT the decay is monotonic instead of trusting that it looked right."""
-    a = img.getchannel("A").getdata()
+    a = img.getchannel("A").get_flattened_data()
     n = img.width * img.height
     return sum(1 for v in a if v > ALPHA_FLOOR) / max(1, n)

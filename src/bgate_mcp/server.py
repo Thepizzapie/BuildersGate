@@ -2513,7 +2513,7 @@ def tileset_generate(name: Annotated[str, Field(description='Tileset name; the a
         def _tile_mean(tx):
             return _tilemask._mean(list(
                 sheet.crop((tx * tw, 0, (tx + 1) * tw, th))
-                .convert("RGB").getdata()))
+                .convert("RGB").get_flattened_data()))
 
         colours = [_tile_mean(0), _tile_mean(1)]
         full = (_tilemask.BIT_N | _tilemask.BIT_E |
@@ -4213,7 +4213,7 @@ def palette_pin(colors: Optional[list[str]] = None,
             quant = strip.quantize(colors=int(max_colors),
                                    method=_Img.Quantize.MEDIANCUT)
             table = quant.getpalette() or []
-            used = sorted(set(quant.getdata()))
+            used = sorted(set(quant.get_flattened_data()))
             hexes = [f"{table[i * 3]:02x}{table[i * 3 + 1]:02x}"
                      f"{table[i * 3 + 2]:02x}" for i in used]
     if not hexes:
@@ -4654,7 +4654,7 @@ def _palette_hist(path):
     im.thumbnail((160, 160))
     h = [0.0] * 4096
     n = 0
-    for r, g, b, a in im.getdata():
+    for r, g, b, a in im.get_flattened_data():
         if a > 96:
             h[(r >> 4) << 8 | (g >> 4) << 4 | (b >> 4)] += 1
             n += 1
@@ -4776,7 +4776,7 @@ def _reference_sanity(path):
         from PIL import Image as _Img
         im = _Img.open(path).convert("RGBA")
         im.thumbnail((128, 128))
-        data = list(im.getdata())
+        data = list(im.get_flattened_data())
         n = len(data) or 1
         opaque = sum(1 for _, _, _, a in data if a > 40)
         cov = opaque / n
@@ -7343,7 +7343,7 @@ def consistency_check(candidate_path: str, character: str) -> dict:
     def _pal(img, n=6):
         img = img.copy()
         img.thumbnail((128, 128))
-        px = [(r, g, b) for r, g, b, a in img.getdata() if a > 64]
+        px = [(r, g, b) for r, g, b, a in img.get_flattened_data() if a > 64]
         if not px:
             return []
         q = Image.new("RGB", (len(px), 1))

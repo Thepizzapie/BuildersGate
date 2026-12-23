@@ -425,7 +425,7 @@ def off_palette_fraction(path: str | os.PathLike[str],
         im = im.convert("RGBA")
         if max(im.size) > 512:
             im.thumbnail((512, 512), Image.NEAREST)
-        pixels = list(im.getdata())
+        pixels = list(im.get_flattened_data())
     opaque = [(r, g, b) for r, g, b, a in pixels if a > 8]
     if not opaque:
         return 0.0
@@ -538,6 +538,6 @@ def _pixel_block(path: str | os.PathLike[str], max_block: int = 16) -> int:
         if w % block or h % block:
             continue
         small = im.resize((w // block, h // block), Image.NEAREST)
-        if list(small.resize((w, h), Image.NEAREST).getdata()) == list(im.getdata()):
+        if list(small.resize((w, h), Image.NEAREST).get_flattened_data()) == list(im.get_flattened_data()):
             best = block
     return best

@@ -279,7 +279,7 @@ def _full_room(root: str | os.PathLike[str], shot: str) -> tuple[bool, str]:
             if im.mode in ("RGBA", "LA"):
                 alpha = im.convert("RGBA").getchannel("A")
                 small = alpha.resize((64, 64))
-                data = list(small.getdata())
+                data = list(small.get_flattened_data())
                 transparent = sum(1 for a in data if a < 8) / float(len(data))
     except Exception as exc:                                      # noqa: BLE001
         return False, f"{shot} could not be read as an image ({exc})"

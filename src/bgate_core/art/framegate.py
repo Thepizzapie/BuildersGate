@@ -187,7 +187,7 @@ def components_at(img: Image.Image, *, lo: int = ALPHA_GHOST_LO) -> list[dict]:
 
 def _mean_alpha_in_box(img: Image.Image, box: tuple[int, int, int, int]) -> float:
     a = _rgba(img).getchannel("A").crop(box)
-    data = list(a.getdata())
+    data = list(a.get_flattened_data())
     return sum(data) / len(data) if data else 0.0
 
 
@@ -195,7 +195,7 @@ def palette_of(img: Image.Image, colors: int = 12, *, hard: int = ALPHA_HARD) ->
     """The `colors` most common opaque RGB values, most common first."""
     img = _rgba(img)
     counts: dict[tuple[int, int, int], int] = {}
-    for r, g, b, a in img.getdata():
+    for r, g, b, a in img.get_flattened_data():
         if a >= hard:
             key = (r, g, b)
             counts[key] = counts.get(key, 0) + 1
@@ -227,7 +227,7 @@ def pixel_diff_fraction(a: Image.Image, b: Image.Image) -> float:
     a, b = _rgba(a), _rgba(b)
     if a.size != b.size:
         return 1.0
-    da, db = list(a.getdata()), list(b.getdata())
+    da, db = list(a.get_flattened_data()), list(b.get_flattened_data())
     union = 0
     diff = 0
     for pa, pb in zip(da, db):

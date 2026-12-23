@@ -327,7 +327,7 @@ def test_the_returned_alpha_is_hard_not_a_soft_halo(client, game, monkeypatch):
     d = client.post("/api/sprite/regen", json={
         "rel": SHEET, "frame": 0, "prompt": "x", "grid": GRID}).json()["data"]
     out = Image.open(io.BytesIO(base64.b64decode(d["png"]))).convert("RGBA")
-    assert set(out.getchannel("A").getdata()) <= {0, 255}
+    assert set(out.getchannel("A").get_flattened_data()) <= {0, 255}
 
 
 def test_regen_falls_back_to_the_saved_rig_grid(client, game, monkeypatch):

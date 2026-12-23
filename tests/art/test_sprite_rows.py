@@ -211,7 +211,7 @@ class TestGuides:
             # The guides are red and the synthetic has no red in it, so any red
             # pixel at all is proof the overlay landed.
             assert any(p[0] > 200 and p[1] < 80 and p[2] < 80
-                       for p in drawn.convert("RGB").getdata())
+                       for p in drawn.convert("RGB").get_flattened_data())
 
     def test_an_empty_sheet_does_not_raise(self, tmp_path):
         blank = Image.new("RGBA", (400, 200), BACK)

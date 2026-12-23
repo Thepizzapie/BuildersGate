@@ -499,7 +499,7 @@ def composite(image, table: dict, wanted: Sequence[int], *,
     # Which pixels of a tile are VOID (the terrain the target is NOT made of).
     if colours is not None:
         ca, cb = colours[0], colours[1]
-        base_px = list(cell(base_at).convert("RGB").getdata())
+        base_px = list(cell(base_at).convert("RGB").get_flattened_data())
         base_mean = _mean(base_px)
         floor_c = ca if _dist(base_mean, ca) <= _dist(base_mean, cb) else cb
         void_c = cb if floor_c is ca else ca
@@ -640,7 +640,7 @@ def normalise_edges(image, table: dict, wanted: Sequence[int], *,
                          at[1] * th + th))
 
     base = cell(base_at).convert("RGBA")
-    base_mean = _mean(list(base.convert("RGB").getdata()))
+    base_mean = _mean(list(base.convert("RGB").get_flattened_data()))
     floor_c = ca if _dist(base_mean, ca) <= _dist(base_mean, cb) else cb
     void_c = cb if floor_c is ca else ca
 
@@ -651,7 +651,7 @@ def normalise_edges(image, table: dict, wanted: Sequence[int], *,
         if at is None:
             continue
         c = cell(at)
-        px = list(c.convert("RGB").getdata())
+        px = list(c.convert("RGB").get_flattened_data())
         n = sum(1 for p in px if _dist(p, void_c) < _dist(p, floor_c))
         if n > best_count:
             best, best_count = c, n

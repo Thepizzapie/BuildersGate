@@ -155,7 +155,7 @@ def anchor_x(img, *, robust: bool = True) -> float:
     width = mask.width
     if width == 0:
         return 0.0
-    columns = list(mask.resize((width, 1), Image.BOX).getdata())
+    columns = list(mask.resize((width, 1), Image.BOX).get_flattened_data())
     total = float(sum(columns))
     if total <= 0:
         return width / 2.0
@@ -237,7 +237,7 @@ def master_palette(path: Any, colors: int = 64) -> list[tuple[int, int, int]]:
     try:
         img = _open(path)
         img.thumbnail((256, 256))
-        pixels = [(r, g, b) for r, g, b, a in img.getdata() if a >= ALPHA_ON]
+        pixels = [(r, g, b) for r, g, b, a in img.get_flattened_data() if a >= ALPHA_ON]
         if not pixels:
             return []
         strip = Image.new("RGB", (len(pixels), 1))
@@ -245,7 +245,7 @@ def master_palette(path: Any, colors: int = 64) -> list[tuple[int, int, int]]:
         quant = strip.quantize(colors=max(2, min(256, int(colors))),
                                method=Image.Quantize.MEDIANCUT)
         counts: dict[int, int] = {}
-        for index in quant.getdata():
+        for index in quant.get_flattened_data():
             counts[index] = counts.get(index, 0) + 1
         table = quant.getpalette() or []
         out: list[tuple[int, int, int]] = []
@@ -277,7 +277,7 @@ def looks_limited_palette(path: Any, *, colors: int = 32,
         img.thumbnail((160, 160))
         counts: dict[int, int] = {}
         total = 0
-        for r, g, b, a in img.getdata():
+        for r, g, b, a in img.get_flattened_data():
             if a < ALPHA_ON:
                 continue
             bucket = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4)
@@ -1529,7 +1529,7 @@ def _anchor_from_mask(mask) -> float:
     width = mask.width
     if width == 0:
         return 0.0
-    columns = list(mask.resize((width, 1), Image.BOX).getdata())
+    columns = list(mask.resize((width, 1), Image.BOX).get_flattened_data())
     total = float(sum(columns))
     if total <= 0:
         return width / 2.0

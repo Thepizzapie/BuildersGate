@@ -128,7 +128,7 @@ class TestStampGenerated:
                              anchor_palette=[(200, 40, 40)], anchor_stroke=6.0)
         mask = gear.cell_mask(sheet, grid, 0, 0)
         assert mask.count > 0
-        colours = {p[:3] for p in sheet.getdata() if p[3] > 8}
+        colours = {p[:3] for p in sheet.get_flattened_data() if p[3] > 8}
         assert colours <= {(200, 40, 40)}
 
     def test_a_thin_ink_line_against_a_thick_anchor_is_flagged(self):
@@ -175,7 +175,7 @@ class TestConformToPalette:
         assert result["ok"] is True
         assert result["changed"] > 0.0
         with Image.open(icon).convert("RGBA") as img:
-            seen = {px[:3] for px in img.getdata() if px[3] > 8}
+            seen = {px[:3] for px in img.get_flattened_data() if px[3] > 8}
         assert seen and seen.issubset(set(self.PALETTE))
 
     def test_stroke_width_adds_a_visible_outline(self, tmp_path):

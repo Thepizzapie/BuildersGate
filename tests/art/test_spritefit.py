@@ -57,7 +57,7 @@ def test_fit_can_widen_the_cell_and_snap_to_a_palette(tmp_path):
     assert r["cell"] == [96, 96] and r["src_cell"] == [64, 96]
     with Image.open(tmp_path / "o.png") as im:
         assert im.size == (96, 96)
-        colours = {px[:3] for px in im.convert("RGBA").getdata() if px[3]}
+        colours = {px[:3] for px in im.convert("RGBA").get_flattened_data() if px[3]}
     assert colours == {(200, 40, 40)}
 
 

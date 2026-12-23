@@ -51,7 +51,7 @@ def _plate(path, backdrop, subject, *, size=64):
 
 def _opaque_fraction(path):
     with Image.open(path) as im:
-        data = list(im.convert("RGBA").getdata())
+        data = list(im.convert("RGBA").get_flattened_data())
     return sum(1 for *_, a in data if a > 200) / len(data)
 
 

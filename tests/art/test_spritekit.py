@@ -39,7 +39,7 @@ def _torso_centre(path, width=160):
 
     mask = (Image.open(path).convert("RGBA").getchannel("A")
             .point(lambda a: 255 if a >= 60 else 0))
-    columns = list(mask.resize((width, 1), Image.BOX).getdata())
+    columns = list(mask.resize((width, 1), Image.BOX).get_flattened_data())
     tall = [x for x, value in enumerate(columns) if value > 150]
     return (min(tall) + max(tall)) / 2 if tall else None
 

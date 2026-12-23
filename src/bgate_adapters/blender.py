@@ -2087,7 +2087,7 @@ def _exposure_report(path: Path) -> dict:
     from PIL import Image
     try:
         with Image.open(path) as im:
-            pixels = list(im.convert("RGBA").getdata())
+            pixels = list(im.convert("RGBA").get_flattened_data())
     except Exception as exc:                                   # noqa: BLE001
         return {"checked": False, "error": str(exc)}
     if not pixels:

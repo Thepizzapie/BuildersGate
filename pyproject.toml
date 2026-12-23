@@ -24,7 +24,18 @@ dependencies = [
     "fastapi>=0.141.1",
     "starlette>=1.3.1",
     "uvicorn>=0.31.1",
-    "Pillow>=13.0.0",
+    # CAPPED AT <14 ON PURPOSE, and the cap is load-bearing twice over.
+    # Pillow 14 (2027-10-15) REMOVES Image.getdata(); the art pipeline moved to
+    # get_flattened_data(), which only exists from 13, so the floor is also the
+    # oldest version this code runs on. The cap stays until 14 has been tested
+    # against, because an uncapped floor is what lets a resolver hand a user the
+    # one version that breaks every art path at runtime rather than at install.
+    #
+    # The floor CANNOT currently be raised off CVE-2026-137940 (ImageMath
+    # INT32_MIN/-1 traps): there is no patched release yet. Not reachable here -
+    # see docs/decisions/pillow-cve-2026-137940.md for the analysis - so the
+    # floor audit stays red on it deliberately. Raise this the day a fix ships.
+    "Pillow>=13.0.0,<14",
     "numpy>=1.26",
     "openai>=1.30",
     "segno>=1.6",

@@ -443,7 +443,7 @@ def _assert_matches_reference(chroma):
     source = _key_case(chroma)
     expected = _reference_chroma_key(source.copy(), chroma)
     got = server._chroma_key(source.copy(), chroma)
-    for i, (want, have) in enumerate(zip(expected.getdata(), got.getdata())):
+    for i, (want, have) in enumerate(zip(expected.get_flattened_data(), got.get_flattened_data())):
         assert want[3] == have[3], f"alpha differs at {i}"
         # Band math floors where the loop floored; allow one step of slack on
         # the despilled channels rather than pinning float32 rounding.
@@ -471,10 +471,10 @@ def test_the_pink_pass_only_ever_adds():
     both = server._chroma_key(source.copy(), chroma)
     # Every pixel the CHROMA's own distance rule keyed, keyed by hand here so the
     # comparison does not lean on the implementation being tested.
-    for i, px in enumerate(source.getdata()):
+    for i, px in enumerate(source.get_flattened_data()):
         d = sum((c - k) ** 2 for c, k in zip(px[:3], chroma)) ** 0.5
         if d < 125:
-            assert both.getdata()[i][3] == 0, i
+            assert both.get_flattened_data()[i][3] == 0, i
     assert distance_only is not None      # the copy above was not mutated in place
 
 
@@ -486,4 +486,4 @@ def test_keyed_pixels_carry_no_colour_underneath():
     source = Image.new("RGBA", (8, 8), (0, 255, 0, 255))
     keyed = server._chroma_key(source, (0, 255, 0))
 
-    assert set(keyed.getdata()) == {(0, 0, 0, 0)}
+    assert set(keyed.get_flattened_data()) == {(0, 0, 0, 0)}
