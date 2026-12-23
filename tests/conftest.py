@@ -215,3 +215,50 @@ def fresh_root(root):
         conn.execute("DELETE FROM workspace_doc WHERE seat = ? AND key = ?",
                      (greenlight.SEAT, greenlight.DOC_KEY))
     return root
+
+# ---------------------------------------------------------------------------
+# NO TEST REACHES THE REAL INTERNET.
+#
+# Measured 2026-12-23: a full run opened 9 connections to api.openai.com,
+# api.kie.ai and api.retrodiffusion.ai. They were refused by the sandbox and
+# every test still passed, which is the problem — the suite was relying on a
+# network failure it did not ask for. On a developer machine with keys in the
+# environment those same calls SUCCEED, spend money, and make the result depend
+# on a provider's uptime.
+#
+# Loopback stays open: TestClient is in-process, but the remote/tailnet tests
+# bind a real local port and must keep working.
+#
+# WHAT THIS DOES NOT CATCH, so nobody reads a green run as proof. Behind an
+# HTTPS_PROXY the socket is opened to the PROXY — usually loopback — and the
+# real host travels inside the CONNECT tunnel, invisible here. So this is a
+# guard for a developer machine and for CI on a direct connection, which is
+# exactly where the keys and the billing are; in a proxied sandbox it is the
+# proxy, not this, that refuses. _no_provider_keys above is the other half, and
+# the one that holds when this cannot see.
+# ---------------------------------------------------------------------------
+
+_ALLOWED_HOSTS = {"localhost", "::1", "0.0.0.0", ""}
+
+
+class OutboundBlocked(RuntimeError):
+    """A test tried to open a socket to something off this machine."""
+
+
+@pytest.fixture(autouse=True)
+def _no_outbound_sockets(monkeypatch):
+    import socket as _socket
+
+    real_connect = _socket.socket.connect
+
+    def guarded(self, address, *args, **kwargs):
+        host = address[0] if isinstance(address, tuple) and address else address
+        text = str(host)
+        if not (text in _ALLOWED_HOSTS or text.startswith("127.")
+                or text.startswith("169.254.") or text.startswith("/")):
+            raise OutboundBlocked(
+                f"test opened a socket to {text!r}. Stub the adapter instead — "
+                "see tests/conftest.py. Loopback is allowed.")
+        return real_connect(self, address, *args, **kwargs)
+
+    monkeypatch.setattr(_socket.socket, "connect", guarded)

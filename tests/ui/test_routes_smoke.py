@@ -12,6 +12,7 @@ owns that route.
 """
 from __future__ import annotations
 
+import contextlib
 import re
 
 import pytest
@@ -100,25 +101,49 @@ def seeded(tmp_path_factory):
     db.close_all()
 
 
-@pytest.fixture(scope="module")
-def client(seeded):
+@contextlib.contextmanager
+def _pinned(root):
+    """Pin BGATE_ROOT for a MODULE-scoped fixture, and put it back after.
+
+    os.environ directly, because monkeypatch is function-scoped and these
+    clients are module-scoped — the same bind the session fixture in
+    tests/conftest.py documents. THE RESTORE IS THE POINT: BGATE_ROOT is what
+    bgate_cli.hook._contain reads to decide which project an agent is pinned
+    to, so a value left behind here is not inert. It made
+    tests/board/test_hook_bypasses.py's in-lane PowerShell write fail in any
+    run that collected tests/ui first — aegis saw the write land in a
+    DIFFERENT project from the stale pin and denied it with the wrong reason,
+    so the test passed alone and failed in the sweep, which is the signature
+    this restore removes.
+    """
     import os
 
-    os.environ["BGATE_ROOT"] = str(seeded["root"])
-    token = _api.ensure_token(seeded["root"])
-    with TestClient(app, headers={"X-Bgate-Token": token}) as c:
-        yield c
+    previous = os.environ.get("BGATE_ROOT")
+    os.environ["BGATE_ROOT"] = str(root)
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("BGATE_ROOT", None)
+        else:
+            os.environ["BGATE_ROOT"] = previous
+
+
+@pytest.fixture(scope="module")
+def client(seeded):
+    with _pinned(seeded["root"]):
+        token = _api.ensure_token(seeded["root"])
+        with TestClient(app, headers={"X-Bgate-Token": token}) as c:
+            yield c
 
 
 @pytest.fixture(scope="module")
 def bare(seeded):
     """A client that presents NO token, for probing the mutation guard."""
-    import os
-
-    os.environ["BGATE_ROOT"] = str(seeded["root"])
-    _api.ensure_token(seeded["root"])  # the guard needs one to compare against
-    with TestClient(app, raise_server_exceptions=False) as c:
-        yield c
+    with _pinned(seeded["root"]):
+        _api.ensure_token(seeded["root"])  # the guard needs one to compare against
+        with TestClient(app, raise_server_exceptions=False) as c:
+            yield c
 
 
 # A mutation with no side effect whatever it reaches: an empty body fails
