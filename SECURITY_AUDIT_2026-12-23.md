@@ -66,9 +66,11 @@ git config --global user.email "Thepizzapie@users.noreply.github.com"
 ### What is already handled well — do not "fix" these
 
 - **Dependency hygiene.** Version floors in `pyproject.toml` are treated as a security
-  control, with a comment explaining why, and `security.yml` audits *both* the resolved tree
-  and the floors pinned exactly. CI runs `pip-audit` (3 variants), `npm audit`, and CodeQL.
-  All resolved versions are current (fastapi 0.168.4, starlette 1.7.0, mcp 1.30.0, Pillow 13).
+  control, with a comment explaining why, and `security.yml` audits the resolved tree, the
+  floors derived from pyproject by `scripts/dep_floors.py`, the hashed release lock, and the
+  release extras' floors. CI runs `pip-audit` (5 steps), `npm audit`, and CodeQL. Resolved
+  versions are current (fastapi 0.168.4, starlette 1.7.0, mcp 1.30.0). **One exception, which
+  the floor audit correctly catches — see finding G.**
 - **Path traversal.** All 10 file-serving routes resolve-then-contain before serving, each
   with an extension allowlist. The playtest video route is narrowed further to
   `.bgate/playtests`. Correct, and consistently applied.
@@ -129,6 +131,41 @@ committed in the first place. Notable because the provider keys here are custom 
 recognize — and `CLAUDE.md` records that an earlier draft of its own instructions already
 caused a committed key once.
 
+**G. The Pillow floor sits on an unfixed critical advisory (CVE-2026-137940)**
+
+GitHub reports 1 critical Dependabot alert on the default branch. Reproduced locally with the
+project's own floor audit (`scripts/dep_floors.py` | `pip-audit`):
+
+```
+pillow 13.0.0  CVE-2026-137940  Fix Versions: (none)
+```
+
+**CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9.** Pillow's `ImageMath` integer divide and modulo
+macros guard against a zero divisor but not against `INT32_MIN / -1`, which overflows and
+traps (SIGFPE, hard crash). A mode-`I` image carrying `INT32_MIN` is obtainable from a crafted
+TIFF (`SampleFormat=2`, `BitsPerSample=32`). **There is no patched release yet** — the floor
+cannot simply be raised.
+
+**It is not exploitable in this codebase.** Verified, rather than assumed:
+
+- Every `ImageMath` expression in the tree was enumerated. Two contain division:
+  `convert(int((r+g+b)/3), 'L')` and `convert(int((c+m)/2), 'L')`, both in `art/chroma.py:368-370`.
+  **Both divisors are hardcoded positive integer literals** (`3`, `2`). No expression anywhere
+  binds a divisor to a variable, and none uses `%`.
+- The operands are `L`-mode bands from `img.split()` on RGBA art (0-255), not mode-`I`.
+- Nothing decodes a TIFF through Pillow. `.tif`/`.tiff` appears once in the whole tree, in
+  Unity's texture-extension list (`adapters/unity.py:852`), which is not a Pillow path.
+
+Pleasingly, the near miss is not luck: the one band expression that *would* have divided was
+deliberately restructured to be division-free (`is_pinker_than`, "Doubled on both sides ...
+so there is no division and therefore no rounding to disagree about"). That was done for a
+floor-rounding correctness reason and happens to sidestep this CVE entirely.
+
+**So: no action is urgent, but the alert will stay red until Pillow ships a fix.** Worth a
+`.github/dependabot.yml` dismissal note or a tracking issue recording the reachability
+analysis above, so the next person to see a critical alert does not re-derive it. If the art
+pipeline ever gains a variable divisor inside `ImageMath`, this becomes live.
+
 **F. A few tests attempt real outbound HTTPS**
 
 During the full run, 9 connections to `api.openai.com`, `api.retrodiffusion.ai`, and
@@ -144,14 +181,17 @@ isolate which tests from the aggregate proxy log.
 
 Prioritized by impact against effort.
 
-### 1. Cap Pillow and plan the `getdata()` migration — *security/correctness, highest value*
-Ship the cap today, migrate before 2027-10-15.
+### 1. Pin Pillow at both ends and plan the `getdata()` migration — *security/correctness, highest value*
+Pillow is now the subject of both the dated break (**A**) and the critical alert (**G**), so
+treat it as one piece of work. Ship the cap today, migrate before 2027-10-15.
 ```toml
 "Pillow>=13.0.0,<14",
 ```
 The cap alone converts a future silent runtime break into a resolver decision you control.
 Then migrate the 30 call sites to `get_flattened_data()` and drop the cap. Mechanical, and
-the art tests already cover these paths well enough to catch a mistake.
+the art tests already cover these paths well enough to catch a mistake. Raise the lower bound
+the moment CVE-2026-137940 has a patched release; until then the floor audit stays red, which
+is the correct and honest state for it to be in.
 
 ### 2. Add a secret-scanning gate to `security.yml` — *security*
 Closes the one gap in otherwise comprehensive CI, and the one with a prior incident behind it.
@@ -195,9 +235,12 @@ touching tool registration. `tools_level.py` shows the pattern already works.
 **No secrets are exposed.** The single PII item is one commit's author email on public `main`,
 worth preventing going forward rather than rewriting history over.
 
+**The one critical Dependabot alert is real but not reachable here** (finding **G**), and it
+has no patched release to move to. It needs a tracking note, not a scramble.
+
 The security engineering here is genuinely above average for a solo project — the threat model
 is honest about its own limits, the DNS-rebinding defense is correct and deliberately
 non-optional, path containment is right everywhere it matters, and dependency floors are
 maintained as a security control with CI that audits both the floors and the resolved tree.
 The findings above are hardening and forward-maintenance, not open holes. **A** is the only one
-with a deadline attached.
+with a deadline attached, and **G** the only one that will sit red until upstream moves.
