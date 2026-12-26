@@ -75,9 +75,18 @@ Two jobs are failing. I reproduced both locally.
 
   **Not exploitable here.** The only `ImageMath` caller is `src/bgate_core/art/chroma.py`, and its expressions are deliberately division-free — the code comments say so outright ("Doubled to keep it division-free"). No `/` or `%` appears in any bound expression. This one wants triaging and documenting, not a code change; 13.0.0 is the newest Pillow published, so there is nowhere to upgrade to. It will also start failing the *floors* step, which was still green on Dec 21 — the advisory is newer than that run.
 
-### Dependabot does not watch npm
+### Dependabot raises npm alerts but opens no npm PRs
 
-`.github/dependabot.yml` covers `pip` and `github-actions` but has no `npm` ecosystem entry, even though `frontend/package-lock.json` is committed and its build output ships in the executable. That omission is precisely why the vite advisory sat unnoticed.
+`.github/dependabot.yml` covers `pip` and `github-actions` but has no `npm` ecosystem entry, even though `frontend/package-lock.json` is committed and its build output ships in the executable.
+
+To be precise about the two halves of Dependabot: **security alerts** are driven by the dependency graph, not by `dependabot.yml`, so the npm advisory *was* detected. Pushing to this repo prints it:
+
+```
+GitHub found 1 vulnerability on Thepizzapie/BuildersGate's default branch (1 critical).
+https://github.com/Thepizzapie/BuildersGate/security/dependabot/18
+```
+
+That is almost certainly the vite finding — one critical is exactly what `npm audit` reports locally, though I could not read the alert body to confirm (the session token lacks `security_events`). So the failure mode is narrower than "nothing was watching": the alert fired, and nobody saw it, because no **version update** entry exists to turn it into a pull request the way the `pip` entry does.
 
 ### Silent failure is the dominant maintainability risk
 
@@ -175,7 +184,9 @@ A gate that has been red for three weeks is a gate that has stopped working — 
     labels: ["dependencies"]
 ```
 
-This is the gap that let a critical advisory sit in a committed lockfile. Consider a second entry for `src/templates/web/2d` and `/3d` so the scaffolded templates do not drift either — those are the ones that run a real dev server.
+The alert already exists (#18); what is missing is the entry that turns it into a PR someone reviews. Consider a second entry for `src/templates/web/2d` and `/3d` so the scaffolded templates do not drift either — those are the ones that run a real dev server.
+
+Worth checking the alert inbox directly at **Settings → Code security → Dependabot alerts** while you are there; a scheduled audit cannot read it, and an alert nobody opens is the same as no alert.
 
 ### 3. Extend CodeQL to JavaScript/TypeScript — security
 
@@ -211,4 +222,4 @@ Separately, `src/bgate_mcp/server.py` at 11,357 lines should be carved along the
 
 The code itself is in better shape than its size suggests: lint-clean, four TODOs in 250k lines, no SQL injection, careful path containment, and an auth model that closes DNS rebinding properly.
 
-The real finding is process, not code. The repo built a genuinely good security pipeline — floor audits, release-lock audits, CodeQL, Dependabot — and then stopped watching it. It has been failing for three weeks, Dependabot never covered the ecosystem where the critical advisory landed, and CodeQL never covered the 64k LOC where the XSS surface lives.
+The real finding is process, not code. The repo built a genuinely good security pipeline — floor audits, release-lock audits, CodeQL, Dependabot — and then stopped watching it. It has been failing for three weeks, the one critical advisory raised an alert that never became a pull request, and CodeQL never covered the 64k LOC where the XSS surface lives.
