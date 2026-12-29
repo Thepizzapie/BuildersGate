@@ -80,7 +80,9 @@ Fixes, in order:
 
 ### ② Add npm to Dependabot (SECURITY, HIGH — and it is why ① happened)
 
-`.github/dependabot.yml` configures `pip` and `github-actions` only. **There is no `npm` entry**, so nothing opened a PR for the vite advisory; it surfaced only when the weekly audit job went red, after the fact. The front end ships — `release-exe.yml` runs `npm ci` and bundles the output.
+`.github/dependabot.yml` configures `pip` and `github-actions` only. **There is no `npm` entry** for `frontend/`. The front end ships — `release-exe.yml` runs `npm ci` and bundles the output.
+
+GitHub's own alerting *did* fire: pushing to this repo prints `GitHub found 1 vulnerability on Thepizzapie/BuildersGate's default branch (1 critical)`, which is Dependabot alert #18 (the vite advisory). But **there is no open Dependabot pull request** — so the alert is sitting in the Security tab with nothing proposing the fix. Adding the npm entry below covers the version-update path; separately, check that **Dependabot security updates** are enabled under Settings → Code security, since that toggle (not `dependabot.yml`) is what opens a PR against an alert. I could not read the alert list or those settings from this session — `GET /dependabot/alerts` returns 403 for this token.
 
 ```yaml
   - package-ecosystem: "npm"
