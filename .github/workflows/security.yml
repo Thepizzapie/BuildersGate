@@ -25,6 +25,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # One notice, not a package: Pillow 13.0.0 and older crash on an ImageMath
+  # divide or modulo by -1, and no fixed release exists. The only ImageMath here
+  # (bgate_core/art/chroma.py) divides by 2 and by 3. Delete this line and raise
+  # the Pillow floor in pyproject.toml when a release after 13.0.0 is out.
+  AUDIT_SKIP: --ignore-vuln CVE-2026-137940
+
 jobs:
   deps:
     name: pip-audit
@@ -59,7 +66,7 @@ jobs:
           .auditenv/bin/python -m pip install --upgrade pip
           .auditenv/bin/python -m pip install .
           .auditenv/bin/python -m pip install pip-audit
-          .auditenv/bin/python -m pip_audit
+          .auditenv/bin/python -m pip_audit $AUDIT_SKIP
 
       - name: Audit the FLOORS, the oldest versions a user can legally install
         # THE STEP ABOVE CANNOT FAIL THE WAY THIS ONE CAN. `pip install .`
@@ -81,7 +88,7 @@ jobs:
           .floorenv/bin/python scripts/dep_floors.py > floors.txt
           echo "--- floors under audit ---"; cat floors.txt
           .floorenv/bin/python -m pip install pip-audit
-          .floorenv/bin/python -m pip_audit -r floors.txt
+          .floorenv/bin/python -m pip_audit $AUDIT_SKIP -r floors.txt
 
       - name: Audit the release lock, the exact tree the .exe ships
         # `pip install .` above never sees the extras, and release-exe.yml
@@ -93,7 +100,7 @@ jobs:
         # --disable-pip reads the hashed pins without installing them, which
         # is what lets a Windows lock (comtypes, pythonnet) be audited here.
         run: |
-          .auditenv/bin/python -m pip_audit -r packaging/build-requirements.lock --require-hashes --disable-pip
+          .auditenv/bin/python -m pip_audit $AUDIT_SKIP -r packaging/build-requirements.lock --require-hashes --disable-pip
 
       - name: Audit the release extras' floors
         # The same floor argument as above, for the extras the release and
@@ -102,7 +109,7 @@ jobs:
         run: |
           .floorenv/bin/python scripts/dep_floors.py --extras desktop,build,record,stt > release-floors.txt
           echo "--- release extra floors under audit ---"; cat release-floors.txt
-          .floorenv/bin/python -m pip_audit -r release-floors.txt --no-deps --disable-pip
+          .floorenv/bin/python -m pip_audit $AUDIT_SKIP -r release-floors.txt --no-deps --disable-pip
 
   deps-desktop:
     name: pip-audit (.[desktop], Windows)
@@ -127,7 +134,7 @@ jobs:
           .auditenv/Scripts/python -m pip install --upgrade pip
           .auditenv/Scripts/python -m pip install ".[desktop]"
           .auditenv/Scripts/python -m pip install pip-audit
-          .auditenv/Scripts/python -m pip_audit
+          .auditenv/Scripts/python -m pip_audit $AUDIT_SKIP
 
   npm-frontend:
     name: npm audit (frontend)
