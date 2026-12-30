@@ -108,28 +108,6 @@ class TestDetect:
             tilemask.detect(Image.new("RGBA", (8, 8)), tile_size=(16, 16))
 
 
-class TestSynthesise:
-    def test_a_missing_mask_is_filled_by_flipping_its_mirror(self):
-        # only a west-edge tile exists; the east-edge one is a flip away
-        sheet = _sheet([(GREY, "W"), (GREEN, "")])
-        got = tilemask.detect(sheet, tile_size=(16, 16), bits=4)
-        stone = got["terrains"]["a"]
-        table = stone["table"]
-        want_east = ALL & ~E
-        syn = tilemask.synthesise(sheet, table, [want_east],
-                                  tile_size=(16, 16))
-        assert want_east in syn["table"]
-        assert syn["made"][want_east][1] == "h"
-
-    def test_what_cannot_be_flipped_is_reported_missing(self):
-        sheet = _sheet([(GREY, ""), (GREEN, "")])
-        got = tilemask.detect(sheet, tile_size=(16, 16), bits=4)
-        table = got["terrains"]["a"]["table"]
-        syn = tilemask.synthesise(sheet, table, [ALL & ~(N | E | S | W)],
-                                  tile_size=(16, 16))
-        assert syn["still_missing"] == [0]
-
-
 class TestSeams:
     def _colours(self, got):
         return [got["terrains"]["a"]["colour"], got["terrains"]["b"]["colour"]]

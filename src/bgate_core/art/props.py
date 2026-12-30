@@ -356,11 +356,10 @@ def room_role(room: dict, floor: set, doors: set) -> dict:
 #:   vault — a dead end big enough to be worth walking to: the payload
 #:   hall  — a room you cross: COVER, which is the only prop with a job
 #:   store — small and off the path: junk against the walls
-PURPOSES = ("entry", "vault", "hall", "store")
 
 
 def room_purpose(room: dict, role: dict, level: dict) -> str:
-    """Which of `PURPOSES` this room is, from the layout alone."""
+    """entry, vault, hall or store: what this room is, from the layout alone."""
     spawn = tuple(level.get("spawn") or ())
     if spawn and (room["x"] <= spawn[0] < room["x"] + room["w"]
                   and room["y"] <= spawn[1] < room["y"] + room["h"]):
@@ -891,7 +890,6 @@ def _connected(cells: set) -> bool:
 #: the places you would look for them, and the reason a torch can be drawn once
 #: and mounted on either wall instead of generated twice.
 FLIP_H = 1 << 12
-FLIP_V = 1 << 13
 
 #: How deep into its cell a wall mount sits, as a fraction of the tile.
 #:
@@ -923,12 +921,6 @@ def mount_origin(faces: str, tile_size, depth: float = MOUNT_DEPTH):
         return (0, 0)
     return (-int(round(tw * depth)) * step[0],
             -int(round(th * depth)) * step[1])
-
-#: Which way the art is DRAWN. A wall prop facing the other way is the same
-#: tile with `FLIP_H` set; one facing north or south is not a flip of an
-#: east-facing sprite at all, so it is drawn unflipped and says so.
-DRAWN_FACING = "e"
-
 
 def cells(plan: dict, atlas: dict, *, source: int,
           layer: str = "") -> dict:

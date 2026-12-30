@@ -15,9 +15,8 @@ enough to run on every frame, every time, no model call, no key required.
 
 Same build also shipped ghosts every one of those gates missed (ITEM 5): the
 sniper's death_0-2 carried a translucent cyan second head and arm (the model
-doubles the figure on any "falling" description — a known trigger, see
-``FALL_PROMPT_RISK`` below); death_3 had the rifle standing upright with no
-figure at all; relocate_0/1 had cyan smears the chroma key half-cut. And a
+doubles the figure on any "falling" description); death_3 had the rifle
+standing upright with no figure at all; relocate_0/1 had cyan smears the chroma key half-cut. And a
 gas-pump turret prop grew arms and legs in fire_1 and sweep_1 (ITEM 6) because
 nothing checked that a PROP's connected-component shape held still.
 
@@ -112,13 +111,6 @@ NEAR_DUP_MAX_DIFF_FRACTION = 0.03
 #: aspect moved ~0.6 -> ~1.1 in fire_1 when it grew arms.
 PROP_ASPECT_TOL = 0.30
 PROP_COMPONENT_GROWTH = 1
-
-#: Prompts describing a fall/death/collapse are a known doubling trigger —
-#: the model paints the figure mid-fall AND its start pose, overlapping. Any
-#: pose name or description containing one of these should prefer
-#: fall-from-pose compositing over a fresh generation (see sprites.py
-#: fall_from_pose). Substring match, case-insensitive.
-FALL_PROMPT_RISK = ("fall", "death", "die", "collapse", "ko", "faint")
 
 
 class FrameGateError(ValueError):

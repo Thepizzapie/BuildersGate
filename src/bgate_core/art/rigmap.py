@@ -284,14 +284,6 @@ def save(sheet: str | os.PathLike[str], data: dict, *,
     return out
 
 
-def delete(sheet: str | os.PathLike[str]) -> bool:
-    path = sidecar_path(sheet)
-    if path.is_file():
-        path.unlink()
-        return True
-    return False
-
-
 # ---------------------------------------------------------------------------
 # Reading the rig
 # ---------------------------------------------------------------------------
@@ -303,32 +295,6 @@ def grid_of(data: dict, sheet_size: Optional[tuple[int, int]] = None) -> Optiona
         w, h = sheet_size
         return {"cell_w": int(w), "cell_h": int(h), "cols": 1, "rows": 1}
     return None
-
-
-def frame_rc(data: dict, frame: int) -> tuple[int, int]:
-    """Frame index -> (row, col) under the rig's grid."""
-    grid = data.get("grid") or {"cols": 1}
-    cols = max(1, int(grid.get("cols") or 1))
-    return divmod(int(frame), cols)
-
-
-def anchors_for(data: dict, slot: str):
-    """The labelled anchors for one slot, as ``gear.Anchor`` objects.
-
-    Imported lazily so this module stays usable (labels, animations, coverage)
-    in a process that never touches the gear pipeline.
-    """
-    from bgate_core.art.gear import Anchor      # local: keeps gear optional here
-
-    want = slot_name(slot)
-    out = []
-    for lab in data.get("labels") or []:
-        if lab["slot"] != want:
-            continue
-        row, col = frame_rc(data, lab["frame"])
-        out.append(Anchor(row=row, col=col, x=float(lab["x"]), y=float(lab["y"]),
-                          source=lab.get("source") or AUTHORED, support=1))
-    return out
 
 
 def slots_used(data: dict) -> list[str]:

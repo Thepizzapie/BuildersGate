@@ -34,7 +34,7 @@ Three parts, in order:
      the gate; without it step 2 is a wish.
 
 Not everything wants this. A background plate with its background removed is
-nothing at all — see :data:`KEYED_KINDS` / :data:`PLATE_KINDS`.
+nothing at all — see :data:`KEYED_KINDS`.
 """
 from __future__ import annotations
 
@@ -95,9 +95,6 @@ KEYED_KINDS = frozenset({
 # Full-bleed: the background IS the asset. Keying these produces an empty file.
 # `concept` sits here deliberately — exploration wants to see the model's own
 # framing and lighting, and a concept pass is not a shippable sprite.
-PLATE_KINDS = frozenset({
-    "background", "tile", "ui", "concept", "plate", "backdrop", "splash",
-})
 
 
 def needs_key(task_kind: str) -> bool:

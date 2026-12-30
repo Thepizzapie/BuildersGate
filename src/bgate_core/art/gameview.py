@@ -182,11 +182,6 @@ def camera_clause(view: str | None, mount: str = "") -> str:
     return cams.get(str(mount or "").strip().lower()) or cams["default"]
 
 
-def tile_geometry(view: str | None = None) -> tuple[str, str]:
-    """``(shape, layout)`` names for `tilemap.write_tileset`."""
-    return spec(view)["tile"]
-
-
 def mounts(view: str | None = None) -> tuple:
     """The prop mounts that mean anything in this view."""
     return tuple(spec(view)["mounts"])

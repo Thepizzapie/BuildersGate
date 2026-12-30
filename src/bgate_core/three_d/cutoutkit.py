@@ -422,11 +422,9 @@ def generate_kit(root: str | os.PathLike[str], name: str, reference_path: str,
 SHEET_SIZE = (1536, 1024)
 SHEET_MARGIN = 16
 SHEET_LABEL = 26
-SHEET_FIGURE_W = 400
 SHEET_LAYOUT = "_sheet_layout"
 #: Sheet pixels per template pixel for the silhouettes: at most this, less
 #: when the cells are too small for it.
-SHEET_SCALE = 5.0
 SHEET_SCALE_MAX = 10.0
 SILHOUETTE_GREY = (150, 150, 150)
 #: Template px the clip grows the silhouette by, so the painted outline on

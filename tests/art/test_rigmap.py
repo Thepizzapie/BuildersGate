@@ -113,25 +113,6 @@ def test_save_round_trips_and_stamps_a_time(tmp_path):
 # ---------------------------------------------------------------------------
 # What downstream reads
 # ---------------------------------------------------------------------------
-def test_anchors_map_to_gear_anchors_with_authored_provenance():
-    from bgate_core.art.gear import MEASURED_SOURCES
-
-    data = rigmap.normalise(_rig(labels=[
-        {"slot": "main_hand", "frame": 5, "x": 9, "y": 3}]))
-    anchors = rigmap.anchors_for(data, "Main Hand")
-    assert len(anchors) == 1
-    a = anchors[0]
-    assert (a.row, a.col) == (1, 1)          # frame 5 of a 4-wide grid
-    assert (a.x, a.y) == (9.0, 3.0)
-    assert a.source == rigmap.AUTHORED
-    # Authored COUNTS as measured now: rigmap has always documented it as
-    # outranking every inferred source, but gear.py's ladder never learned it,
-    # so Anchor.measured was False for the one anchor a person explicitly
-    # placed. (This test used to pin that gap as if it were the contract.)
-    assert a.source in MEASURED_SOURCES
-    assert a.measured is True
-
-
 def test_coverage_names_the_frames_a_slot_is_missing_from():
     data = rigmap.normalise(_rig())
     cov = rigmap.coverage(data)

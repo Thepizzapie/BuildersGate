@@ -67,10 +67,6 @@ SCRIPT_MODEL = "gpt-4o-mini"
 SCRIPT_USD_PER_CALL = 0.002
 
 FRAME_STATUSES = ("empty", "generating", "drafted", "approved", "cut")
-# Mirrors the CHECK constraint on storyboard.status in db.py — kept as the
-# Python-side statement of the vocabulary even though the writes go through
-# named helpers, so the two cannot drift silently.
-BOARD_STATUSES = ("drafting", "boarded", "promoted", "abandoned")
 SOURCES = ("none", "generated", "uploaded", "pinned")
 
 # A board frame is a THUMBNAIL, not a deliverable. 1024x576 is 16:9 at a size
@@ -1299,6 +1295,3 @@ def _providers(root: str | os.PathLike[str]) -> list[str]:
             "hand: draw the frames yourself and attach them with "
             "storyboard_frame_attach.")
     return out
-
-
-

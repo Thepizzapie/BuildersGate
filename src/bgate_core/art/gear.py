@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Optional, Sequence
+from typing import Optional, Sequence
 
 from PIL import Image
 
@@ -48,8 +48,6 @@ AUTHORED = "authored"                  # a person pointed at the pixel (spriteed
 SLICE = "slice"                        # a person dragged a slice in Aseprite
 MEASURED = "measured"                  # >=2 gear sheets agreed; grip intersection
 MEASURED_SINGLE = "measured_single"    # one sheet only; centroid of the whole gear
-INFERRED_HAND = "inferred_hand"        # learned hand palette, clustered on the body
-INFERRED_SILHOUETTE = "inferred_silhouette"  # no palette match; body extremity
 # Human-authored tiers count as measured - rigmap has documented `authored` as
 # outranking every inferred source since it existed, but this tuple never
 # learned that, so Anchor.measured was False for the one kind of anchor a
@@ -79,11 +77,6 @@ class Grid:
     def box(self, row: int, col: int) -> tuple[int, int, int, int]:
         x, y = col * self.cell_w, row * self.cell_h
         return x, y, x + self.cell_w, y + self.cell_h
-
-    def iter_cells(self) -> Iterable[tuple[int, int]]:
-        for row in range(self.rows):
-            for col in range(self.cols):
-                yield row, col
 
 
 def _alpha_rows(img: Image.Image, threshold: int) -> tuple[int, int, list[list[bool]]]:
@@ -181,12 +174,6 @@ class Mask:
 
     def points(self) -> list[tuple[int, int]]:
         return [(i % self.w, i // self.w) for i, v in enumerate(self.bits) if v]
-
-    def centroid(self) -> Optional[tuple[float, float]]:
-        pts = self.points()
-        if not pts:
-            return None
-        return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
 
     def bbox(self) -> Optional[tuple[int, int, int, int]]:
         pts = self.points()

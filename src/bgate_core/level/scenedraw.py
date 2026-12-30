@@ -47,11 +47,9 @@ _COLOR_RE = re.compile(
 _RECT2_RE = re.compile(
     r"Rect2\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)")
 _EXT_ID_RE = re.compile(r'ExtResource\("([^"]+)"\)')
-_SUB_ID_RE = re.compile(r'SubResource\("([^"]+)"\)')
 
 # Node classes that put something on screen. Anything else is structure — it
 # still gets an entry (so it can be selected and moved) but draws as a marker.
-_IMAGE_TYPES = {"Sprite2D", "AnimatedSprite2D", "TextureRect", "NinePatchRect"}
 _RECT_TYPES = {"ColorRect", "Panel", "Button", "Label", "RichTextLabel",
                "ProgressBar"}
 _CONTROL_TYPES = _RECT_TYPES | {"TextureRect", "NinePatchRect", "Control",

@@ -70,12 +70,6 @@ SCAFFOLD_SCENES = (
 )
 SCAFFOLD_MARKERS = ("BGateDemo", "ScaffoldDemo", "TemplateRoot")
 
-#: How long an assertion is trusted before it is worth restating. Not an
-#: expiry — the digest binding is the real guard — but a gate reports an
-#: assertion older than this alongside the frame's age so a reader can tell a
-#: fresh look from an inherited one.
-STALE_DAYS = 30
-
 MAX_TEXT = 2000
 
 
@@ -199,38 +193,6 @@ def default_scene_state(root: str | os.PathLike[str]) -> dict:
 
 
 # ── the capture, and what may be said about it ──────────────────────────────
-
-def capture_default(root: str | os.PathLike[str], *, at: float = 1.5,
-                    timeout: int = 120, out_dir: str = "") -> dict:
-    """Launch EXACTLY the project default and capture the frame.
-
-    No ``scene`` argument, on purpose and permanently. The whole value of this
-    call is that it cannot be pointed somewhere more convenient.
-    """
-    from bgate_adapters import godot as _godot
-
-    state = default_scene_state(root)
-    if not state["game_dir"]:
-        return {"ok": False, "error": state["why"], **state}
-    if not state["scene"]:
-        return {"ok": False, "error": state["why"], **state}
-    if not state["exists"]:
-        return {"ok": False, "error": state["why"], **state}
-
-    out = Path(out_dir) if out_dir else (
-        Path(root) / ".bgate" / "evidence" / "default-scene")
-    got = _godot.evidence(state["game_dir"], str(out), at=at, timeout=timeout)
-    got.setdefault("scene", state["scene"])
-    got["declared_scene"] = state["scene"]
-    got["scaffold"] = state["scaffold"]
-    if state["scaffold"]:
-        got["ok"] = False
-        got["error"] = state["why"]
-    if got.get("beauty"):
-        got["beauty_digest"] = digest(got["beauty"])
-    record_capture(root, state["scene"], got)
-    return got
-
 
 def record_capture(root: str | os.PathLike[str], scene: str,
                    capture: dict) -> dict:
@@ -395,7 +357,7 @@ def unproven(root: str | os.PathLike[str]) -> list[dict]:
             claim=(f"nobody has captured {scene} — the scene the game actually "
                    "boots into. Every named-scene test in this project names a "
                    "scene somebody chose; this one is the scene the player gets"),
-            tool="sceneproof.capture_default",
+            tool="godot_evidence",
             inputs={"scene": scene},
             measured={"captured": bool(capture),
                       "error": (capture or {}).get("error", "")},

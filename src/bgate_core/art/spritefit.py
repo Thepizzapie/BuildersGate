@@ -76,24 +76,6 @@ def _bbox(frame: Image.Image) -> Optional[tuple[int, int, int, int]]:
     return alpha.getbbox()
 
 
-def measure(path: str | os.PathLike[str], cell: Sequence[int], *,
-            src_cell: Optional[Sequence[int]] = None) -> dict:
-    """Per-frame opaque boxes of a sheet, plus the anchor's standing height."""
-    with Image.open(path) as im:
-        img = im.convert("RGBA")
-    grid = tuple(int(v) for v in (src_cell or cell))
-    boxes = []
-    for (x, y) in _frames(img, grid):
-        frame = img.crop((x, y, x + grid[0], y + grid[1]))
-        bb = _bbox(frame)
-        boxes.append({"cell": [x, y], "box": list(bb) if bb else None,
-                      "height": (bb[3] - bb[1]) if bb else 0,
-                      "width": (bb[2] - bb[0]) if bb else 0,
-                      "feet": bb[3] if bb else None})
-    return {"path": str(path), "size": [img.width, img.height], "cell": list(grid),
-            "frames": boxes}
-
-
 def _palette_of(img: Image.Image) -> dict[tuple[int, int, int], int]:
     out: dict[tuple[int, int, int], int] = {}
     raw = img.tobytes()

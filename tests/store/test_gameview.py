@@ -65,11 +65,6 @@ class TestTheCamera:
 
 
 class TestWhatTheViewDecides:
-    def test_only_isometric_asks_for_diamond_tiles(self):
-        assert gv.tile_geometry("isometric") == ("isometric", "diamond_down")
-        assert gv.tile_geometry("top_down")[0] == "square"
-        assert gv.tile_geometry("side_scroller")[0] == "square"
-
     def test_gravity_changes_what_playable_even_means(self):
         """Under gravity, 'every floor cell is one connected region' is not the
         question — reachability by jump arc is."""

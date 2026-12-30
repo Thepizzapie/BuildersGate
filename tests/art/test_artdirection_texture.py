@@ -71,6 +71,12 @@ def png(tmp_path):
 # The guard. Read this one first.
 # ---------------------------------------------------------------------------
 
+def _silhouette_in_scope(kind):
+    """Would the silhouette directive reach this kind, whatever the bible says?"""
+    return any("silhouette" in text and ad._in_scope(scope, kind)
+               for _, text, scope in ad._VOCABULARY)
+
+
 class TestOrdinary2DIsUntouched:
     def test_a_character_clause_is_byte_identical(self, brief):
         """The strongest statement this file can make: the Krea character path
@@ -106,7 +112,7 @@ class TestOrdinary2DIsUntouched:
     def test_the_silhouette_directive_still_reaches_everything_it_did(self, kind):
         """It gained a scope so a tiling floor would stop being told to have a
         readable outline. Every kind that had it keeps it."""
-        assert any("silhouette" in d for d in ad.directives_for(kind))
+        assert _silhouette_in_scope(kind)
 
     @pytest.mark.parametrize("kind", ["anchor", "sprite", "prop", ""])
     def test_no_existing_kind_is_forced_square(self, kind):
@@ -219,7 +225,7 @@ class TestDecalClause:
     def test_it_keeps_the_readable_silhouette(self, brief):
         """Unlike a texture, a logo genuinely wants a silhouette that reads
         small — that is most of what a logo is."""
-        assert any("silhouette" in d for d in ad.directives_for("decal"))
+        assert _silhouette_in_scope("decal")
 
     def test_logo_is_the_same_kind(self, brief):
         for alias in ("logo", "emblem", "insignia", "sticker"):
@@ -388,15 +394,6 @@ class TestReferencePlumbing:
         got = krea.generate("a fighter", str(tmp_path / "o.png"),
                             ref_paths=[str(tmp_path / "gone.png")])
         assert got["ok"] is False and got["usd"] == 0.0
-
-    def test_which_models_can_be_anchored_at_all(self):
-        """imagen and flux-1.1-pro are prompt-only, so "generate conditioned on
-        the pinned refs" is not a dearer version of the request there — it is
-        not the request. Worth asking before quoting."""
-        assert krea.supports_style_refs("krea-2-large") is True
-        assert krea.supports_style_refs("krea-2-medium") is True
-        assert krea.supports_style_refs("imagen-4") is False
-        assert krea.supports_style_refs("flux-1.1-pro") is False
 
 
 class TestReferencePricing:

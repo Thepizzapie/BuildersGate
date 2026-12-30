@@ -323,7 +323,7 @@ def resolve_style(style: str = "", note: str = "") -> dict:
 # THE SECOND HALF IS ORDER, AND IT IS FREE. Cross-shot consistency degrades with
 # RECURRENCE DISTANCE: the further apart two shots of the same set are in the
 # generation run, the less they agree. Narrative order scatters a location's
-# shots through the sequence; :func:`generation_order` groups them, which is the
+# shots through the sequence; `generation_order` groups them, which is the
 # practitioner rule "generate all the shots in one location together" and costs
 # nothing but the order of a loop. The CUT stays in narrative order — see
 # :func:`assemble`, which reads `ORDER BY idx` and always will.
@@ -1654,40 +1654,6 @@ def _generation_order(shots: list[dict]) -> list[int]:
     unplaced = groups.pop("", [])
     out = [idx for group in groups.values() for idx in group]
     return out + unplaced
-
-
-def generation_order(root: str | os.PathLike[str], name: str) -> dict:
-    """The buying order for a sequence, and why it is not the listed order.
-
-    The caller here is whoever iterates a sequence to generate it — an agent
-    holding the cinematic seat, or a human going down the list — and there is
-    deliberately still no ``generate_all``. This tells them which index to buy
-    next; it does not buy anything.
-    """
-    seq = sequence(root, name)
-    live = [s for s in seq["shots"] if s["status"] != "cut"]
-    order = _generation_order(live)
-    narrative = [int(s["idx"]) for s in live]
-    return {
-        "sequence": seq["name"],
-        "order": order,
-        "narrative": narrative,
-        "regrouped": order != narrative,
-        "by_location": {
-            place["slug"]: [int(s["idx"]) for s in live
-                            if s.get("location") == place["slug"]]
-            for place in seq["locations"]},
-        "pending": [idx for idx in order
-                    if next(s["status"] for s in live
-                            if int(s["idx"]) == idx) in ("planned", "failed")],
-        "note": ("generate in this order, not in list order: two shots of one "
-                 "set agree with each other less the further apart they were "
-                 "generated, so a location's shots are bought together. The CUT "
-                 "is unaffected — assemble() joins by shot index, always."
-                 if order != narrative else
-                 "every location's shots are already contiguous, so the buying "
-                 "order is the list order"),
-    }
 
 
 # ---------------------------------------------------------------------------
