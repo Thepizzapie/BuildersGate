@@ -213,9 +213,6 @@ def _matches(entry: dict) -> Optional[bool]:
 # ---------------------------------------------------------------------------
 # The registry itself: the agent_runs table, one per project
 # ---------------------------------------------------------------------------
-COLUMNS = ("id", "project", "item_id", "pid", "proc_started", "proc_name",
-           "seat", "runner", "log", "started_at", "ended_at", "status",
-           "result_json", "cost_usd")
 
 
 def _key(root) -> str:

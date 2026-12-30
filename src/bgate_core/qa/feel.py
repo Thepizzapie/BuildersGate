@@ -79,7 +79,6 @@ HARNESS_KINDS = {"session_start", "session_end", "session_open", "session_close"
 #: win; it is an end whose outcome is unknown, and TRIVIAL stays unjudged.
 WIN_STATUS = re.compile(r"won|win|victory|shipped|cleared|survived|success|"
                         r"complete|draw|tie", re.I)
-FAILS = ("ONE_BUTTON", "FLAT", "NO_PRESSURE", "TRIVIAL", "UNFAIR", "UNMEASURED")
 
 
 def feel_dir(root: Any) -> Path:

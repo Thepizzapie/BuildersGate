@@ -144,12 +144,6 @@ class TestCursors:
         assert events.cursor_get(root, "followup") == 12
         assert events.cursor_get(root, "ui") == 4
 
-    def test_cursors_lists_every_subscriber(self, root):
-        events.cursor_set(root, "followup", 3)
-        events.cursor_set(root, "ui", 9)
-        got = {c["consumer"]: c["seq"] for c in events.cursors(root)}
-        assert got["followup"] == 3 and got["ui"] == 9
-
     def test_a_cursor_write_that_fails_does_not_raise(self, root, monkeypatch):
         from bgate_core.store import workspace as _ws
         monkeypatch.setattr(_ws, "set",

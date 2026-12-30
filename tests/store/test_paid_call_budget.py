@@ -20,9 +20,9 @@ def item(root):
 
 class TestPaidCallBudget:
     def test_default_budget_is_the_setting(self, root, item):
-        used, budget = _q.paid_call_budget(root, item["id"])
-        assert used == 0
-        assert budget == _settings.get(root, "dispatch.default_max_paid_calls")
+        first = _q.spend_paid_call(root, item["id"])
+        assert first["used"] == 1
+        assert first["budget"] == _settings.get(root, "dispatch.default_max_paid_calls")
 
     def test_spend_increments_and_refuses_at_the_cap(self, root, item):
         _q.update(root, item["id"], max_paid_calls=2)
@@ -41,11 +41,9 @@ class TestPaidCallBudget:
 
     def test_queue_update_raises_the_item_budget(self, root, item):
         _q.update(root, item["id"], max_paid_calls=1)
-        used, budget = _q.paid_call_budget(root, item["id"])
-        assert budget == 1
+        assert _q.spend_paid_call(root, item["id"])["budget"] == 1
         _q.update(root, item["id"], max_paid_calls=99)
-        used, budget = _q.paid_call_budget(root, item["id"])
-        assert budget == 99
+        assert _q.spend_paid_call(root, item["id"])["budget"] == 99
 
 
 class TestChromaGenerateGate:

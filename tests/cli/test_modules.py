@@ -123,8 +123,6 @@ class TestSeatScopedTools:
         assert modules.seat_tool_enabled("brainstorm_new", "")
         assert modules.seat_tool_enabled("queue_add", "")
         assert modules.seat_tool_enabled("music_generate", "mystery-seat")
-        assert "image" in modules.hidden_crafts("")
-        assert modules.hidden_crafts("mystery-seat") == []
 
     def test_brainstorm_is_the_sessions_craft(self):
         """A room is opened from the human's session; no seat's measured

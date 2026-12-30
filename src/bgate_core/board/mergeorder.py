@@ -32,7 +32,6 @@ from typing import Optional
 from ..store import db
 from ..store.util import rows
 
-OPEN = ("queued", "dispatched", "review", "parked", "integrating")
 HUMAN_SOURCE = "human-task"
 
 

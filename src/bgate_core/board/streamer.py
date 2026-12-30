@@ -45,7 +45,6 @@ from typing import Any, Iterable, Optional
 # it without a restart — a streamer realising mid-stream is the whole use case,
 # and "restart the server" is not a thing you can do with an audience watching.
 ENV_VAR = "BGATE_STREAMER"
-_TRUE = {"1", "true", "yes", "on"}
 _FALSE = {"0", "false", "no", "off"}
 
 HOME_TOKEN = "<home>"
@@ -583,12 +582,6 @@ def active(roots: Iterable[str] = (), *, force: Optional[bool] = None
     if _ACTIVE is None or _ACTIVE.roots != sorted(wanted, key=len, reverse=True):
         _ACTIVE = Redactor(roots=wanted)
     return _ACTIVE
-
-
-def scrub(value: Any, roots: Iterable[str] = ()) -> Any:
-    """Scrub if the mode is on, pass through untouched if it is not."""
-    filt = active(roots)
-    return filt.scrub(value) if filt else value
 
 
 def status(roots: Iterable[str] = ()) -> dict:

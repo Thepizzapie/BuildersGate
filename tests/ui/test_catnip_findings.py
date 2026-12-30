@@ -694,7 +694,7 @@ class TestLiveChannelsAndExhaustion:
         queue.mark_exhausted(root, int(item["id"]),
                              "it failed on a kie credit block twice")
         row = queue.get(root, int(item["id"]))
-        assert queue.is_exhausted(row)
+        assert row["exhausted_at"]
         assert "credit block" in row["exhausted_why"]
 
     def test_a_reopen_is_the_action_that_clears_exhaustion(self, root):
@@ -703,7 +703,7 @@ class TestLiveChannelsAndExhaustion:
         queue.set_status(root, item_id, "failed", result="died")
         queue.mark_exhausted(root, item_id, "budget spent")
         queue.reopen(root, item_id, "the blocker is fixed, try again")
-        assert not queue.is_exhausted(queue.get(root, item_id))
+        assert not queue.get(root, item_id)["exhausted_at"]
         assert queue.next_for(root, "gameplay")["id"] == item_id
 
     def test_queue_next_and_ready_no_longer_disagree(self, root):

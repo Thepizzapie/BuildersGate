@@ -23,8 +23,6 @@ ENV = "BGATE_ENFORCEMENT"
 SETTING = "enforcement.profile"
 DEFAULT_PROFILE = "standard"
 
-LADDERS = ("director", "lanes", "aegis", "gate")
-
 PROFILES: dict[str, dict[str, str]] = {
     "relaxed": {"director": "off", "lanes": "collide",
                 "aegis": "warn", "gate": "none"},

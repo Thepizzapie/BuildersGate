@@ -337,12 +337,3 @@ def summary(root: str | os.PathLike[str], owner: str) -> str:
         lines.append(f"  (+{len(got['harness'])} under .bgate/, Builders Gate's "
                      "own bookkeeping: gitignored, not your project's files)")
     return "\n".join(lines)
-
-
-def clear(root: str | os.PathLike[str], owner: str) -> bool:
-    """Drop one execution's record. For a re-run that should start clean."""
-    try:
-        path_for(root, owner).unlink()
-        return True
-    except OSError:
-        return False

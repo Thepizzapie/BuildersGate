@@ -116,10 +116,6 @@ def _require() -> Path:
     return found
 
 
-def games_dir() -> Path:
-    return _require() / GAMES_DIRNAME
-
-
 def modules_dir(engine: str) -> Path:
     engine = str(engine or "").strip().lower()
     if not engine or any(ch in engine for ch in "/\\."):

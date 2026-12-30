@@ -55,7 +55,6 @@ def set_limits(root: str | os.PathLike[str], **fields) -> dict:
 # hand to 9800 s / 800 turns and it held; that is now the shipped default
 # rather than a value only known from a support chat.
 DEFAULT_RUNTIME_CEILING_S = 9800
-DEFAULT_MAX_TURNS = 800
 
 
 def concurrency_cap(root: str | os.PathLike[str]) -> int:
@@ -77,19 +76,6 @@ def runtime_ceiling(root: str | os.PathLike[str], item: dict) -> int:
     if override:
         return int(override)
     return int(limits(root).get("max_runtime_s") or DEFAULT_RUNTIME_CEILING_S)
-
-
-def max_turns(root: str | os.PathLike[str], item: dict) -> int:
-    """Turn-count ceiling for one run. 0 means uncapped.
-
-    Mirrors ``runtime_ceiling``: an item's own ``max_turns`` wins, otherwise
-    the project default. See ``DEFAULT_MAX_TURNS`` for why 800.
-    """
-    override = (item or {}).get("max_turns")
-    if override:
-        return int(override)
-    stored = limits(root).get("max_turns")
-    return int(stored) if stored else DEFAULT_MAX_TURNS
 
 
 # GRIPE 40 (EXIT 67 postmortem, 2026-09-21): hours were burned on ONE item
@@ -159,14 +145,6 @@ def turn_cap_for_item(root: str | os.PathLike[str], item: dict) -> int:
     size = size_of(item or {})
     _runtime_s, turns = ceiling_for_size(root, size)
     return turns
-
-
-def budget_fraction(elapsed_s: float, ceiling_s: int) -> float:
-    """How far through its budget a run is, in [0, +inf). 0.0 when the
-    ceiling is 0 (uncapped) — there is no fraction of "no limit" to report."""
-    if not ceiling_s:
-        return 0.0
-    return max(0.0, float(elapsed_s)) / float(ceiling_s)
 
 
 # The two checkpoints the "LAND WHAT YOU HAVE" steer fires at, and the text

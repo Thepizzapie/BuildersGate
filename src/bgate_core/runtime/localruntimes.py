@@ -400,10 +400,6 @@ def by_id(runtime_id: str) -> Runtime:
         + ", ".join(r.id for r in runtimes()))
 
 
-def ids() -> tuple[str, ...]:
-    return tuple(r.id for r in runtimes())
-
-
 # ---------------------------------------------------------------------------
 # Reading the configuration
 # ---------------------------------------------------------------------------
@@ -558,11 +554,6 @@ def status_for(root, runtime_id: str, *, probe: bool = True) -> dict:
             pass
     return _one_status(one, root, envfile.file_vars(root) if root else {},
                        probe=probe)
-
-
-def ready(root: Optional[str | os.PathLike[str]] = None) -> list[str]:
-    """The ids that could generate right now."""
-    return [row["id"] for row in status(root) if row["available"]]
 
 
 # ---------------------------------------------------------------------------

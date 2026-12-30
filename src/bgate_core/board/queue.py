@@ -2167,11 +2167,6 @@ def mark_exhausted(root: str | os.PathLike[str], item_id: int,
     return get(root, item_id)
 
 
-def is_exhausted(item: dict) -> bool:
-    """Has the harness stopped retrying this item? Never raises."""
-    return bool((item or {}).get("exhausted_at"))
-
-
 def was_stopped(item: dict) -> bool:
     """Did a human end this run, as opposed to it dying?
 
@@ -2503,27 +2498,6 @@ def set_run_fields(root: str | os.PathLike[str], item_id: int, **fields) -> dict
         conn.execute(f"UPDATE work_item SET {assignments} WHERE id = ?",
                      [*sets.values(), item_id])
     return get(root, item_id)
-
-
-def paid_call_budget(root: str | os.PathLike[str], item_id: int) -> tuple[int, int]:
-    """(paid calls made so far, the budget that applies) for one item.
-
-    The budget is the item's own ``max_paid_calls`` when set, else the
-    project setting ``dispatch.default_max_paid_calls`` (30). Read-only; use
-    :func:`spend_paid_call` at the actual spend seam, which checks and
-    increments atomically.
-    """
-    from ..store import settings as _settings
-    row = db.connect(root).execute(
-        "SELECT paid_calls, max_paid_calls FROM work_item WHERE id = ?",
-        (item_id,)).fetchone()
-    if row is None:
-        return 0, int(_settings.get(root, "dispatch.default_max_paid_calls") or 30)
-    used = int(row["paid_calls"] or 0)
-    budget = row["max_paid_calls"]
-    if budget is None:
-        budget = int(_settings.get(root, "dispatch.default_max_paid_calls") or 30)
-    return used, int(budget)
 
 
 def spend_paid_call(root: str | os.PathLike[str], item_id: int) -> dict:

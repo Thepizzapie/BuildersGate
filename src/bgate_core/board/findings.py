@@ -71,10 +71,6 @@ IMPOSSIBLE = "impossible"
 
 KINDS = (BLOCKING, JUDGEMENT, UNFINISHED, IMPOSSIBLE)
 
-#: Kinds that stop a release. All of them — the distinction is about who acts,
-#: not about whether the gate holds.
-BLOCKS = KINDS
-
 MAX_TEXT = 2000
 
 

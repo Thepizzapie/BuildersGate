@@ -88,14 +88,6 @@ def _required(value, field: str) -> str:
     return text[:MAX_TEXT]
 
 
-def _int_or_none(value) -> Optional[int]:
-    try:
-        n = int(value)
-    except (TypeError, ValueError):
-        return None
-    return n or None
-
-
 def _giver_id(root, giver) -> Optional[int]:
     """Resolve a giver to an entity id, or refuse by name.
 

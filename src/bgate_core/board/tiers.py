@@ -9,7 +9,6 @@ So callers never name a model. They say WHAT they are making and HOW GOOD it
 needs to be:
 
     tiers.resolve("animation", "draft")    -> ("krea", "krea-2-medium", ...)
-    tiers.bump("animation", "draft")       -> "standard"
 
 THE LADDERS ARE MEASURED, NOT GUESSED. Same prompt, same anchor, same 4-frame
 duck animation for the Project Manager Paladin:
@@ -231,19 +230,6 @@ def _openai_price(model: str) -> float:
     return imagegen.price_per_image("medium")
 
 
-def bump(kind: str, tier: str = DEFAULT_TIER) -> str:
-    """One step better. Already at the top? Stay there — the caller asked for
-    more quality, not for an error."""
-    _check(kind, tier)
-    return TIERS[min(TIERS.index(tier) + 1, len(TIERS) - 1)]
-
-
-def lower(kind: str, tier: str = DEFAULT_TIER) -> str:
-    """One step cheaper, floored at the bottom of the ladder."""
-    _check(kind, tier)
-    return TIERS[max(TIERS.index(tier) - 1, 0)]
-
-
 def flat_rungs(kind: str) -> list[str]:
     """Tiers that resolve to the same model as the rung below.
 
@@ -265,8 +251,3 @@ def ladder(kind: str) -> list[dict]:
     """Every rung for one kind, cheapest first — what a UI renders as a slider."""
     _check(kind, TIERS[0])
     return [resolve(kind, t) for t in TIERS]
-
-
-def estimate(kind: str, tier: str = DEFAULT_TIER, count: int = 1) -> float:
-    """What `count` generations of this kind cost at this tier."""
-    return round(resolve(kind, tier)["usd"] * max(0, int(count)), 4)

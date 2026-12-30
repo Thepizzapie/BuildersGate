@@ -536,26 +536,9 @@ def unclassified(tool_names) -> list[str]:
 # arbitration and evidence crafts plus the whole spine and delegates
 # generation; `tool_unlock(craft)` registers a craft on the spot and
 # BGATE_SEAT_TOOLS=all registers everything at boot.
-DIRECTOR = "director"
 
 SESSION_CRAFTS: tuple[str, ...] = (
     "verdicts", "brainstorm", "playtest", "quest", "dialogue")
-
-
-def effective_seat(seat: str) -> str:
-    """The seat a registry is built for: no BGATE_SEAT is the director."""
-    return (seat or "").strip().lower() or DIRECTOR
-
-
-def hidden_crafts(seat: str) -> list[str]:
-    """Crafts the seatless session does NOT hold, what `tool_unlock` could add.
-
-    A dispatched seat answers from seattools, which lists families rather than
-    crafts, so it has nothing to report here; an unknown seat holds everything.
-    """
-    if (seat or "").strip():
-        return []
-    return sorted(c for c in CRAFTS if c not in SESSION_CRAFTS)
 
 
 def seat_tool_enabled(tool_name: str, seat: str) -> bool:

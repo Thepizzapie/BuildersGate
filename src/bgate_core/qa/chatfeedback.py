@@ -81,8 +81,6 @@ from ..store.util import rows
 MARKERS = ("!fb", "!feedback", "!bug", "!idea")
 
 CAPTURE_MODES = ("all", "marked")
-STATUSES = ("open", "closed")
-ITEM_STATUSES = ("new", "promoted", "dismissed", "retracted")
 
 MAX_TITLE = 120
 MAX_PROMPT = 400

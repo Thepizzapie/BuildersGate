@@ -128,9 +128,6 @@ def route(text: str) -> str:
     return "unassigned"
 
 
-_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
-
-
 # Seconds of silence that end one spoken thought. A playtest comment is a
 # continuous 5-15s ramble about ONE thing; then a pause, then the next thing.
 # Merging segments separated by less than this keeps one issue as ONE item
