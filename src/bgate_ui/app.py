@@ -42,6 +42,7 @@ from bgate_ui.agents import followup as _followup
 from bgate_ui.agents import phases as _phases
 from bgate_ui.pumps import steerpump as _steerpump
 from bgate_ui import routes as _routes
+from bgate_ui.routes import uiseat as _uiseat
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
@@ -325,6 +326,8 @@ async def _coi_headers(request, call_next):
     # and net::ERR_BLOCKED_BY_CLIENT, with the game itself perfectly fine
     # when opened at /play directly. It applies to the document and to every
     # asset under it (.js, .wasm, .pck), so it is set on the whole prefix.
+    if request.url.path.startswith("/api/") and _uiseat.holder():
+        response.headers[_uiseat.HEADER] = "away"
     if request.url.path.startswith("/play"):
         response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
         # And CORS, for the same reason one layer up: the engine FETCHES its
@@ -556,7 +559,11 @@ def _sql_page(root: Path, source: str, order: str, params, limit: int,
 
 
 @app.get("/", response_class=HTMLResponse)
-def index() -> str:
+def index():
+    away = _uiseat.holder()
+    if away:
+        return HTMLResponse(_inject_identity(_inject_token(_uiseat.resting(away))),
+                            headers={"Cache-Control": "no-store"})
     html = (_STATIC / "index.html").read_text(encoding="utf-8")
     # The per-seat JS modules change often; a browser that caches them shows
     # stale code after an edit (this bit us with the art lightbox fix). Stamp
@@ -573,7 +580,8 @@ def index() -> str:
     except ValueError:
         bust = str(int(time.time()))
     html = re.sub(r'(/static/[\w/-]+\.(?:js|css))', r"\1?v=" + bust, html)
-    return _inject_identity(_inject_token(_inject_settings(html)))
+    html = _inject_identity(_inject_token(_inject_settings(html)))
+    return html.replace("</head>", _uiseat.WATCH + "</head>", 1)
 
 
 _EDITIONS = ("selfhost", "connected", "builder", "publisher")
@@ -651,6 +659,7 @@ def health() -> dict:
     return {"ok": True, "service": "builders-gate",
             "version": _version(),
             "source": _source_root(),
+            "pid": os.getpid(),
             "root": str(root) if root else "",
             "project": Path(root).name if root else ""}
 

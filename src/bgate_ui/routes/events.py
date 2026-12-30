@@ -44,6 +44,7 @@ from bgate_core.store import events as _events
 from bgate_core.store import settings as _settings
 from bgate_ui import api
 from bgate_ui.deps import root
+from bgate_ui.routes import uiseat as _uiseat
 
 router = APIRouter()
 
@@ -238,9 +239,14 @@ async def _stream(request: Request, project, start: Optional[int],
                          "ping_s": PING_S}, event_id=seq)
     sent = 0
     last_ping = time.monotonic()
+    told = False
     while True:
         if await request.is_disconnected():
             return
+        if bool(_uiseat.holder()) != told:
+            told = not told
+            if told:
+                yield _sse("ui.away", {})
         batch = await asyncio.to_thread(
             _events.since, project, seq, wanted, STREAM_BATCH)
         for ev in batch.get("events") or []:
