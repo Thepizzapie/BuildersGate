@@ -9,6 +9,15 @@ repository at first publication. There is no earlier release history to record.
 
 ## [Unreleased]
 
+### Removed
+- **Code nothing used.** Unreachable helpers across the adapters, core, board
+  and dashboard; page scripts and styles that drew into elements the React shell
+  replaced; the floor's banter, its radio player and the persona panel, none of
+  which a screen could open. No MCP tool, command or setting went with them.
+- Five dashboard endpoints with no caller: `/api/orchestrator/overview`,
+  `/api/orchestrator/lineage/{id}`, `/api/scene/tree`, the
+  `/api/seats/persona` pair and `/api/tasks/{id}/refs/resolved`.
+
 ### Changed
 - **QA reviews milestones, not every item.** A finished maker item no longer
   gets its own QA agent. When a human checkpoint item completes, one QA round
@@ -23,6 +32,14 @@ repository at first publication. There is no earlier release history to record.
   per-item gate back on.
 
 ### Fixed
+- **The dashboard knows its project at once.** The first `/api/state` answer
+  could land before the page's bundle had run and was dropped, so the shell read
+  "no project" for up to 30 seconds after a load.
+- **The page says so when the server stops answering**, instead of going quiet.
+- **`--help` prints help on every command.** On several, `adopt`, `serve` and
+  `panic` among them, it ran the command.
+- **Generated gear icons conform to the pinned palette again.** The step was
+  called with the wrong arguments and its error was swallowed.
 - **A failing feel check stops the content it is about.** The hold read an
   item's kind alone, so art, level and gameplay items filed with no kind or
   as fixes kept dispatching on top of a FEEL FAIL. Those three seats now wait
