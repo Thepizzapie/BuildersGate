@@ -177,10 +177,6 @@ with clear floor in front of it, and nothing is standing there."""
 # runs three cells deep has half the floor of its neighbour and a horizon well
 # below theirs, so a row of them reads as though the camera moved. Asking for a
 # shallower wall in words was tried on the office and changed nothing.
-#
-# gen_floor_layers.level_wall does it by measurement instead: it finds where the
-# wall actually meets the floor and slides the picture up to put that line where
-# it belongs. See there for why that is safe to do to a finished drawing.
 TEMPLATE = """Redraw this room interior at high resolution.
 
 The reference image IS this room. Keep it: the same furniture, in the same

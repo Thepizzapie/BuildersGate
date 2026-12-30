@@ -444,59 +444,6 @@ def wall_base(im: Image.Image, x0: int, x1: int) -> int:
 # room reads as a room seen from above: enough wall to carry what hangs on it,
 # little enough that the floor is the subject. audio and art landed here on
 # their own, which is the only reason to believe the number.
-WALL_TARGET = 2.0
-
-
-def level_wall(room: str) -> dict:
-    """Slide a room's layers so its back wall meets the floor at WALL_TARGET.
-
-    WHY THIS IS SAFE TO DO TO A FINISHED DRAWING, which is the only real
-    question. The picture is square on - the whole prompt is built around that -
-    so the wall is a band across the top, the floor is everything below it, and
-    both are uniform in the direction being changed. Sliding the image up by N
-    rows therefore costs the top N rows of WALL, which is the least informative
-    strip in the frame, and needs N rows of FLOOR at the bottom, which is the
-    most repeatable. Neither is stretched: nothing is rescaled, so the panelling
-    keeps its proportions and the trophies keep their shapes.
-
-    THE TWO LAYERS MOVE TOGETHER OR NOT AT ALL. They are registered to each
-    other by construction, and a shift applied to one would put every piece of
-    furniture N pixels off the floor it stands on.
-    """
-    floor_p = OUT / f"{room}-floor.png"
-    props_p = OUT / f"{room}-props.png"
-    if not floor_p.exists():
-        return {"room": room, "ok": False, "error": "no floor layer"}
-
-    base = Image.open(floor_p).convert("RGB")
-    at = wall_base(base, int(2.75 * CELL_PX), int(5.25 * CELL_PX))
-    want = int(round(WALL_TARGET * CELL_PX))
-    dy = at - want
-    if abs(dy) < CELL_PX * 0.15:
-        return {"room": room, "ok": True, "was": at, "now": at, "moved": 0}
-    if dy < 0:
-        # A wall SHALLOWER than the target would need wall invented above it,
-        # and inventing wall is how a seam appears. Left alone: too much floor
-        # is a much smaller error than a fabricated band across the top.
-        return {"room": room, "ok": True, "was": at, "now": at, "moved": 0,
-                "why": "wall is already shallower than the target"}
-
-    w, h = base.size
-    # The floor rows to repeat: taken from just above the bottom rather than the
-    # very last row, which carries the picture's own dark border.
-    strip = base.crop((0, h - 8 - dy, w, h - 8))
-    out = Image.new("RGB", (w, h))
-    out.paste(base.crop((0, dy, w, h)), (0, 0))
-    out.paste(strip, (0, h - dy))
-    out.save(floor_p)
-
-    if props_p.exists():
-        pr = Image.open(props_p).convert("RGBA")
-        moved = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        moved.paste(pr.crop((0, dy, w, h)), (0, 0))
-        moved.save(props_p)
-
-    return {"room": room, "ok": True, "was": at, "now": want, "moved": dy}
 
 
 def add_door(room: str, force: bool) -> dict:
