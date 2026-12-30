@@ -38,7 +38,7 @@ def _clean_env(monkeypatch):
 
 class TestRegistry:
     def test_the_2d_and_3d_runtimes_are_both_there(self):
-        ids = L.ids()
+        ids = {r.id for r in L.runtimes()}
         assert "comfy-image" in ids
         # Generated from imageto3d.BACKENDS' own local rows — a backend added
         # there must appear here with no edit to localruntimes.
