@@ -660,6 +660,9 @@ async function pollState(){
     // /api/state for itself, this poll is already the shell's single reader of
     // the most expensive endpoint on the server, and a second copy would be a
     // few hundred milliseconds out of step. So the payload is pushed.
+    // Kept as well as pushed: a local server answers before the bundle has run,
+    // and main.tsx picks this up when it does.
+    window.BGStateLast = s;
     window.BGState?.push(s);
   }catch(e){ showOffline("backend unreachable"); }
 }

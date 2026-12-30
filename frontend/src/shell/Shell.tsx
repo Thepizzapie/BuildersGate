@@ -399,14 +399,14 @@ export function Shell() {
           {/* THE ONLY OFFLINE SIGNAL WAS IN THE NAV FOOTER, which is the part
               that goes to zero width when you collapse. A dashboard that has
               lost its server must say so in the chrome that is always there. */}
-          <span className={`bg4-dot ${state.project ? "ok" : "bad"}`}
+          <span className={`bg4-dot ${state.project ? "ok" : state.hydrated ? "bad" : ""}`}
                 title={state.project
                   ? `${state.project.name} · connected`
-                  : "no project — the dashboard is not talking to a server"} />
+                  : state.hydrated ? "no project open" : "connecting…"} />
           {/* Switching project lives on the RAIL, next to the theme switch,
               because the nav column beside it collapses to zero width and took
               the only project control with it. */}
-          <ProjectSwitch name={state.project?.name || "no project"}
+          <ProjectSwitch name={state.project?.name || (state.hydrated ? "no project" : "connecting…")}
                          connected={!!state.project} />
           <Grounds />
           <button className="bg4-area" title="Settings" aria-label="Settings"

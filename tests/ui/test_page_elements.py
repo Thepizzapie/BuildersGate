@@ -27,3 +27,12 @@ def test_every_element_looked_up_by_id_is_made_somewhere():
     assert len(wanted) > 50, "the scan found almost nothing, so it proves nothing"
     # floor-overlay.html is its own page and carries its own mount point.
     assert wanted - made - {"floor-overlay"} == set()
+
+
+def test_a_state_answer_that_beats_the_bundle_is_not_lost():
+    """The first poll can land before the React bundle has published BGState.
+    Dropped, the shell reads "no project" until the next poll, 30 s later."""
+    page = (FRONTEND / "public" / "index.html").read_text(encoding="utf-8")
+    main = (FRONTEND / "src" / "main.tsx").read_text(encoding="utf-8")
+    assert "window.BGStateLast = s" in page
+    assert main.index("window.BGState = { push }") < main.index("push(window.BGStateLast)")

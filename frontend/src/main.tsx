@@ -126,9 +126,12 @@ declare global {
     /* pollState() in index.html reads /api/state for the whole shell and pushes
        it here, rather than every island fetching the same body again. */
     BGState?: { push: typeof push };
+    /** The last /api/state answer, for when it beats this bundle to the page. */
+    BGStateLast?: Record<string, unknown>;
   }
 }
 window.mountIslands = mountIslands;
 window.BGState = { push };
+if (window.BGStateLast) push(window.BGStateLast);
 
 mountIslands();

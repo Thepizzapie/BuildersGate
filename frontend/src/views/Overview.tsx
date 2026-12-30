@@ -60,7 +60,7 @@ export default function Overview() {
     <main ref={host} className="ov-brief">
       <section className={`ov-callout ${attentionCount ? "needs" : "clear"}`}>
         <div className="ov-callout-copy"><span className="ov-kicker">Studio briefing</span>
-          <h2>{attentionCount ? `${attentionCount} decision${attentionCount === 1 ? "" : "s"} need you` : "The studio can keep moving"}</h2>
+          <h2>{attentionCount ? `${attentionCount} ${attentionCount === 1 ? "decision needs" : "decisions need"} you` : "The studio can keep moving"}</h2>
           <p>{attentionCount ? "Questions, approvals, blocked work, and failures are grouped in one place."
             : liveAgents.length ? `${liveAgents.length} agent${liveAgents.length === 1 ? " is" : "s are"} executing the current plan.`
             : queued.length ? `${queued.length} queued item${queued.length === 1 ? " is" : "s are"} ready for dispatch.`
