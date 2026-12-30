@@ -60,6 +60,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from bgate_core.runtime import proc as _proc
+
 # Windows: never flash a console window out of a background call.
 _NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
@@ -428,6 +430,23 @@ def _scratch(project_dir: Path) -> Path:
     return out
 
 
+def _finish(args: list, timeout: float, env: Optional[dict] = None) -> int:
+    """Run the editor to its end and return its exit code.
+
+    What it has to say goes to its -logFile. Past the limit everything it
+    started goes with it: the editor's workers outlive it, and with piped
+    output they also held the caller until they were done.
+    """
+    editor = _proc.popen(args, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         env={**os.environ, **(env or {})})
+    try:
+        return editor.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _proc.kill_tree(editor)
+        raise
+
+
 def _batch(project_dir: str, verb: list[str], *, timeout: int,
            stem: str, graphics: bool = False,
            env: Optional[dict[str, str]] = None, quit: bool = True) -> dict:
@@ -458,11 +477,7 @@ def _batch(project_dir: str, verb: list[str], *, timeout: int,
         args.insert(1, "-nographics")
     started = time.monotonic()
     try:
-        proc = subprocess.run(args, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace",
-                              timeout=timeout, creationflags=_NO_WINDOW,
-                              env={**os.environ, **(env or {})})
-        code = proc.returncode
+        code = _finish(args, timeout, env)
         timed_out = False
     except subprocess.TimeoutExpired:
         code, timed_out = -1, True
@@ -535,10 +550,7 @@ def scaffold_prepare(dest: str | os.PathLike[str], *, timeout: int = 1200) -> di
             "-createProject", str(target), "-logFile", str(log_path)]
     started = time.monotonic()
     try:
-        proc = subprocess.run(args, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace",
-                              timeout=timeout, creationflags=_NO_WINDOW)
-        code = proc.returncode
+        code = _finish(args, timeout)
     except subprocess.TimeoutExpired:
         return {"ok": False, "timeout": True, "log_path": str(log_path),
                 "error": f"the editor did not finish creating the project "
