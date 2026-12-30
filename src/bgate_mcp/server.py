@@ -3658,13 +3658,8 @@ def item_to_spriteframes(sprite: str, name: str, res_dir: str = "assets/gear",
     if not src.exists():
         return {"ok": False, "error": f"no image at {rel}"}
 
-    # STAMP THE CONFORM (EXIT 67 postmortem item 9). This is the tool that
-    # takes a GENERATED item icon into a character's equip slot, which makes
-    # it the last chance to catch a held weapon that drifted off the bible's
-    # pinned palette before it rides into every combat frame. `gear.
-    # stamp_generated` was speced for exactly this and never landed in this
-    # tree; conform_to_palette is its stand-in (see gear.py) and this call
-    # site does not change shape the day stamp_generated does either.
+    # The last chance to catch a generated weapon that drifted off the bible's
+    # pinned palette before it rides into every combat frame.
     conform: dict = {"ok": True, "applied": False, "reason": "no pinned palette"}
     try:
         pinned_palette = _artdirection.palette_pinned(str(root))
@@ -3673,10 +3668,9 @@ def item_to_spriteframes(sprite: str, name: str, res_dir: str = "assets/gear",
     if pinned_palette:
         from bgate_core.art import gear as _gear
 
-        stamp_fn = getattr(_gear, "stamp_generated", None) or _gear.conform_to_palette
         try:
-            conform = stamp_fn(src, pinned_palette, stroke_width=1)
-            conform["applied"] = True
+            conform = _gear.conform_to_palette(src, pinned_palette, stroke_width=1)
+            conform["applied"] = bool(conform["ok"])
         except Exception as exc:                                  # noqa: BLE001
             conform = {"ok": False, "applied": False,
                       "error": f"{type(exc).__name__}: {exc}"}

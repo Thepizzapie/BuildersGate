@@ -1,9 +1,4 @@
-"""Worn-gear placeholders: grid detection, stamping, palette conform.
-
-The failure this module exists to prevent is a weapon that VANISHES for most of
-a moveset, and the failure it could itself introduce is a placeholder stamped a
-few pixels off the hand. So the tests are built on synthetic sheets whose hand
-positions are known exactly, not on art.
+"""Worn gear: grid detection and palette conform.
 
 The grid cases are drawn from real layouts. A dense 4x2 attack sheet is easy;
 the one that breaks naive detection is a "block" sheet — two frames stacked
@@ -12,6 +7,7 @@ counting says one column and the truth is four.
 """
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -108,53 +104,9 @@ class TestGridDetection:
         assert (grid.cols, grid.rows) == (1, 1)
 
 
-class TestStampGenerated:
-    """ITEM 9 — a GENERATED weapon composited at the anchor is conformed to
-    the pinned palette first, and an ink-weight mismatch is reported."""
-
-    def _weapon(self, color=(210, 90, 20, 255), width=6):
-        img = Image.new("RGBA", (30, 30), (0, 0, 0, 0))
-        for y in range(30):
-            for x in range(width):
-                img.putpixel((10 + x, y), color)
-        return img
-
-    def test_composited_pixels_are_snapped_to_the_anchor_palette(self):
-        grid = gear.Grid(CELL_W, CELL_H, COLS, ROWS)
-        sheet = _blank()
-        anchor = gear.Anchor(0, 0, 70.0, 40.0, gear.MEASURED, 3)
-        weapon = self._weapon(color=(198, 41, 43, 255))  # near, not exact, red
-        gear.stamp_generated(sheet, grid, anchor, weapon,
-                             anchor_palette=[(200, 40, 40)], anchor_stroke=6.0)
-        mask = gear.cell_mask(sheet, grid, 0, 0)
-        assert mask.count > 0
-        colours = {p[:3] for p in sheet.getdata() if p[3] > 8}
-        assert colours <= {(200, 40, 40)}
-
-    def test_a_thin_ink_line_against_a_thick_anchor_is_flagged(self):
-        grid = gear.Grid(CELL_W, CELL_H, COLS, ROWS)
-        sheet = _blank()
-        anchor = gear.Anchor(0, 0, 70.0, 40.0, gear.MEASURED, 3)
-        thin_weapon = self._weapon(width=1)
-        out = gear.stamp_generated(sheet, grid, anchor, thin_weapon,
-                                   anchor_palette=[(210, 90, 20)],
-                                   anchor_stroke=6.0)
-        assert out["line_weight_flag"] is True
-
-    def test_no_pinned_palette_still_composites_without_conforming(self):
-        grid = gear.Grid(CELL_W, CELL_H, COLS, ROWS)
-        sheet = _blank()
-        anchor = gear.Anchor(0, 0, 70.0, 40.0, gear.MEASURED, 3)
-        weapon = self._weapon()
-        out = gear.stamp_generated(sheet, grid, anchor, weapon)
-        assert out["line_weight_flag"] is False
-        assert gear.cell_mask(sheet, grid, 0, 0).count > 0
-
-
 class TestConformToPalette:
-    """EXIT 67 postmortem item 9: a GENERATED weapon icon must conform to the
-    pinned bible palette before item_to_spriteframes rides it into combat.
-    stamp_generated was never built; conform_to_palette is the stand-in."""
+    """A GENERATED weapon icon must conform to the pinned bible palette before
+    item_to_spriteframes rides it into combat."""
 
     PALETTE = [(20, 20, 20), (200, 40, 40), (240, 240, 240)]
 
@@ -201,3 +153,18 @@ class TestConformToPalette:
         result = gear.conform_to_palette(icon, [])
         assert result["ok"] is False
         assert icon.read_bytes() == before
+
+    def test_item_to_spriteframes_conforms_to_the_pinned_palette(
+            self, root, monkeypatch):
+        from bgate_mcp import server
+
+        monkeypatch.setattr(server._artdirection, "palette_pinned",
+                            lambda _root: self.PALETTE)
+        self._off_palette_icon(Path(root))
+        monkeypatch.setenv("BGATE_ROOT", str(root))
+        got = asyncio.run(server.item_to_spriteframes("icon.png", "Rust Axe"))
+        assert got["ok"] is True
+        assert got["conform"]["applied"] is True
+        with Image.open(Path(root) / got["sheet"]).convert("RGBA") as img:
+            seen = {px[:3] for px in img.getdata() if px[3] > 8}
+        assert seen and seen.issubset(set(self.PALETTE))

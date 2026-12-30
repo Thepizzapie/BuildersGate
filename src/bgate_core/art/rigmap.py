@@ -17,9 +17,6 @@ never initialised.
 
 What the format buys, downstream:
 
-  * ``anchors_for()`` yields ``gear.Anchor`` objects with source ``authored``,
-    which gear.py's provenance ladder counts as measured. A labelled sheet
-    stops guessing.
   * ``spriteframes_text()`` writes a real Godot 4 SpriteFrames over an
     ARBITRARY grid — rows and columns, per-animation frame lists, per-animation
     loop and fps. sprites.py can only emit a horizontal strip in sheet order,
