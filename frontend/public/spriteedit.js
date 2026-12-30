@@ -1179,9 +1179,8 @@ window.SpriteEdit = (() => {
   function snapshot(label){
     if (!S) return;
     const ctx = lctx();
-    const e = step(ctx.getImageData(0, 0, S.w, S.h), label || S._pendingLabel);
+    const e = step(ctx.getImageData(0, 0, S.w, S.h), label);
     e.li = S.li;
-    S._pendingLabel = null;
     S.undo.push(e);
     S.undoBytes += e.data.data.length;
     while (S.undoBytes > UNDO_BYTES && S.undo.length > 1){
@@ -1190,10 +1189,6 @@ window.SpriteEdit = (() => {
     S.redo.length = 0;
     refreshHistory();
   }
-
-  // Tools call snapshot() from deep inside pointer handling where the operation
-  // name is not in scope; they set the label just before instead.
-  function labelNext(label){ if (S) S._pendingLabel = label; }
 
   function setOnion(mode){
     if (!S) return;

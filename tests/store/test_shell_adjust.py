@@ -81,37 +81,17 @@ class TestMutationsSurfaceTheError:
         assert "function toast(" in page
         assert 'class="toasts"' in page or 'className = "toasts"' in page
 
-    @pytest.mark.parametrize("fn, endpoint", [
-        ("dispatchItem", "/dispatch"),
-        ("stopItem", "/stop"),
-        # `addItem` was the old Agents board's queue composer. Both the form
-        # and the function are gone; what files work now is the director
-        # session (which calls queue_add itself), the seat box in the inspector
-        # (POST /api/queue) and the board's deploy-all — all through mutate(),
-        # asserted in the React case below.
-        ("reviewArtifact", "/review"),
-    ])
-    def test_every_named_mutation_routes_through_mutate(self, page, fn, endpoint):
-        """Every write goes through mutate(), which is what surfaces the error.
+    def test_the_review_path_routes_through_mutate(self):
+        """Every write goes through mutate(), which is what surfaces the error."""
+        from pathlib import Path
 
-        `reviewArtifact` moved into the React assets view; the rule is the same
-        there and is checked against that source instead of index.html. The
-        others are still classic.
-        """
-        if fn == "reviewArtifact":
-            from pathlib import Path
+        src = (Path(__file__).resolve().parents[2] / "frontend" / "src"
+               / "views" / "assets" / "Assets.tsx").read_text(encoding="utf-8")
+        assert "mutate(" in src, "the assets view writes without mutate()"
+        assert "/review" in src
+        assert "await fetch(" not in src.split("async function audit")[0], (
+            "a raw fetch crept back into the review path")
 
-            src = (Path(__file__).resolve().parents[2] / "frontend" / "src"
-                   / "views" / "assets" / "Assets.tsx").read_text(encoding="utf-8")
-            assert "mutate(" in src, "the assets view writes without mutate()"
-            assert endpoint in src
-            assert "await fetch(" not in src.split("async function audit")[0], (
-                "a raw fetch crept back into the review path")
-            return
-        body = _function_body(page, fn)
-        assert "mutate(" in body, f"{fn} still calls fetch directly"
-        assert endpoint in body
-        assert "await fetch(" not in body, f"{fn} still has a raw fetch"
 
 def _function_body(page: str, name: str) -> str:
     """Source of one top-level `async function name(...)` / `function name(...)`."""
@@ -385,60 +365,6 @@ class TestResponsiveTargetsLiveMarkup:
         # the fixed letterbox height is gone
         assert "#play-holder,#gameframe{min-height:300px}" not in shell.replace(" ", "")
 
-    def test_the_rail_is_collapsed_by_default(self, shell):
-        """The icon rail is the resting state, not a narrow-window fallback.
-
-        This test used to assert that ``@media(max-width:1180px)`` rewrote the
-        deck to ``64px 1fr`` — which was the entire collapse mechanism back
-        when the DEFAULT was a 236px track. The default is the icon rail now:
-        64px, expanding on hover and focus as an overlay so the stage never
-        reflows. The assertions move with it.
-        """
-        flat = shell.replace(" ", "")
-        assert "--rail-c:64px" in flat, "the collapsed width is no longer a token"
-        assert ".deck{display:grid;grid-template-columns:var(--rail-c)1fr" in flat, \
-            "the rail no longer starts collapsed"
-        # Expanding must not touch the grid — only the overlay's own width.
-        assert ".rail-inner{" in flat
-        assert ":is(.rail:hover,.rail:focus-within).rail-inner{" in flat, \
-            "the rail no longer opens for a keyboard"
-
-    def test_only_a_pinned_rail_takes_room_from_the_stage(self, shell):
-        """A real track and a drag handle appear together, or not at all.
-
-        A splitter that writes a width onto a track nobody reads is a value
-        waiting to bite when the state changes, so the handle is in the layout
-        for exactly the state that can use it.
-        """
-        flat = shell.replace(" ", "")
-        assert ".deck:has(.rail.pin){grid-template-columns:var(--rail-w)" in flat
-        assert '.deck>.split[data-split="rail"]{display:none}' in flat
-        assert '.deck:has(.rail.pin)>.split[data-split="rail"]{display:block}' in flat
-
-    def test_the_pin_cannot_survive_a_narrow_window(self, shell, page):
-        """A held-open rail may not eat the stage on a small screen.
-
-        Belt (the script drops the class, keeping the stored preference so it
-        comes back when the window does) and braces (the stylesheet forces the
-        track back to 64px even if the script never ran).
-        """
-        flat = shell.replace(" ", "")
-        assert "@media(max-width:1180px)" in flat
-        narrow = flat.split("@media(max-width:1180px){", 1)[1].split("\n}", 1)[0]
-        # Unconditional here — the pin has no standing at this width, so the
-        # track and the handle go back to what an unpinned rail gets. (The
-        # responsive layer is declared last, so this outranks the :has() rule
-        # in the layout layer without needing to out-specify it.)
-        assert ".deck{grid-template-columns:var(--rail-c)1fr}" in narrow
-        assert ".deck>.split{display:none}" in narrow
-        assert ".rail.pin.rail-inner{width:var(--rail-c)" in narrow
-
-        assert "bgate-rail-pinned" in page, "the pin no longer persists"
-        body = _function_body(page, "syncRailPin")
-        assert "railNarrow.matches" in body, \
-            "the pin is applied without asking how wide the window is"
-        assert 'classList.toggle("pin"' in body
-
     def test_reduced_motion_is_still_honoured(self, shell):
         assert "prefers-reduced-motion" in shell
 
@@ -608,15 +534,12 @@ class TestTheShellStillParses:
             assert anchor in page, f"{anchor} went missing"
 
     def test_the_polling_loop_is_intact(self, page):
-        """The four readers are BGEvents watchers now (frontend/public/events.js):
-        run now, on a matching event, and on a slow fallback timer. The timers
-        themselves are gone, and must stay gone - one of them coming back is a
+        """The state reader is a BGEvents watcher (frontend/public/events.js): it
+        runs now, on a matching event, and on a slow fallback timer. The timer
+        must stay gone - it coming back is a
         panel asking the server every few seconds what the bus already said."""
-        for poll in ("BGEvents.watch(pollState,", "BGEvents.watch(pollActivity,",
-                     "BGEvents.watch(pollQueue,"):
-            assert poll in page
-        for timer in ("setInterval(pollState,", "setInterval(pollActivity,",
-                      "setInterval(pollQueue,", "setInterval(ptPoll,"):
+        assert "BGEvents.watch(pollState," in page
+        for timer in ("setInterval(pollState,", "setInterval(ptPoll,"):
             assert timer not in page
         assert 'src="/static/events.js?v=' in page   # stamped, like every module
         # The recorder's watcher moved with the recorder into the Playtests

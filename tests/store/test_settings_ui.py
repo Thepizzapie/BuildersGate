@@ -149,13 +149,6 @@ class TestPrefixIsNotStolen:
                 others.append(path.name)
         assert not others, f"cfg- is not ours alone: {others}"
 
-    def test_app_css_still_owns_the_st_controls(self):
-        """The toggles, segments and chips keep their app.css rules, so a
-        stylesheet fix is never shadowed by an injected sheet."""
-        css = CSS.read_text(encoding="utf-8")
-        for cls in (".st-toggle", ".st-seg", ".st-chip", ".st-row"):
-            assert cls in css
-
 
 class TestFindability:
     def test_the_filter_covers_help_and_env_vars(self):

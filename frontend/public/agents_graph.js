@@ -1177,8 +1177,7 @@
           const text = (el && el.value || "").trim();
           if (!text) { if (window.toast) toast("type a steer first"); return; }
           if (el) el.value = "";
-          if (window._sendSteer) { await window._sendSteer(Number(id), text, el); }
-          else await M(`/api/queue/${id}/steer`, { body: { text } });
+          await M(`/api/queue/${id}/steer`, { body: { text } });
           return;
         }
         if (what === "dispatch") {

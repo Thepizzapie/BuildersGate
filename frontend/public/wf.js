@@ -1287,8 +1287,7 @@
       if (!node) { insp.innerHTML = `<div class="wf-insp-empty">Select a step to configure it.</div>`; return; }
       const def = this._stepDef(node.type);
       const ctx = { esc, get, post, toast,
-        commit: (n) => { const w = (this._wf.nodes || []).find(x => x.id === (n || node).id); if (w) { w.config = (n || node).config; w.title = (n || node).title; } this.persist(); if (this._nc) this._nc._renderNode(this._nc.nodes.get((n || node).id)); },
-        activeItem: (window.BGWS ? BGWS.activeItem : null) };
+        commit: (n) => { const w = (this._wf.nodes || []).find(x => x.id === (n || node).id); if (w) { w.config = (n || node).config; w.title = (n || node).title; } this.persist(); if (this._nc) this._nc._renderNode(this._nc.nodes.get((n || node).id)); } };
       let html = `<div class="wf-insp-h"><span style="color:${def.accent || "var(--ember)"}">${esc(def.glyph || "◇")}</span> ${esc(def.label || node.type)}</div>`;
       try { html += (def.config ? def.config(node, ctx) : `<div class="wf-insp-p">No options.</div>`); }
       catch (e) { html += `<div class="wf-insp-p">config error: ${esc(e.message)}</div>`; }
