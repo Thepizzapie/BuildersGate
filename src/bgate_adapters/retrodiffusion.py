@@ -11,8 +11,7 @@ API facts from the vendor's own agent reference (api-examples llms.txt,
 verified live 2026-08-17): base https://api.retrodiffusion.ai/v1, header
 X-RD-Token, prompts describe the SUBJECT only (never say "pixel art" - the
 style carries it), input_image is raw base64 RGB WITHOUT transparency,
-animations want the async job flow, check_cost dry-runs for free, failures
-are auto-refunded.
+animations want the async job flow, failures are auto-refunded.
 """
 from __future__ import annotations
 
@@ -35,10 +34,6 @@ ENV_KEY = "RETRO_DIFFUSION_API_KEY"
 ACTIONS = ("walking", "idle", "jump", "crouch", "attack", "destroy",
            "custom_action", "subtle_motion")
 
-#: Flat prices, from the published table. RD bills prepaid USD and refunds
-#: failures; check_cost() is the free authoritative quote.
-ACTION_COST = {"custom_action": 0.25, "subtle_motion": 0.25}
-DEFAULT_ACTION_COST = 0.14
 
 FRAME_COUNTS = (4, 6, 8, 10, 12, 16)
 
@@ -168,23 +163,6 @@ def _b64_rgb(path: str | os.PathLike[str], bg: tuple[int, int, int]) -> str:
 # ---------------------------------------------------------------------------
 # Animation
 # ---------------------------------------------------------------------------
-def check_cost(action: str, size: tuple[int, int], *, root: Any = None) -> dict:
-    """The authoritative price for one animation, free of charge.
-
-    A dry run validates price, not pixels, so no input image is sent; if the
-    style insists on one anyway (422), the published flat table answers.
-    """
-    body = _animation_body("cost probe", action, "", size, 4)
-    body["check_cost"] = True
-    try:
-        got = _post("/inferences", body, root=root)
-        return {"usd": got.get("balance_cost"),
-                "balance": got.get("remaining_balance")}
-    except RetroDiffusionError:
-        return {"usd": ACTION_COST.get(action, DEFAULT_ACTION_COST),
-                "balance": None}
-
-
 def _trim_prompt(prompt: str, limit: int = PROMPT_MAX_CHARS) -> str:
     """Motion prompt, bounded. See PROMPT_MAX_CHARS for why this exists.
 
@@ -328,72 +306,6 @@ def animate(start_frame: str | os.PathLike[str], action: str, *,
         "frames": frames, "size": [int(size[0]), int(size[1])]})
 
 
-def submit(start_frame: str | os.PathLike[str], action: str, *,
-           frames: int = 8, size: Optional[tuple[int, int]] = None,
-           prompt: str = "", palette: Optional[str | os.PathLike[str]] = None,
-           bg: tuple[int, int, int] = (255, 255, 255),
-           root: Any = None) -> dict:
-    """POST the job and return its task id. DOES NOT WAIT.
-
-    The blocking half of animate() is what made this pipeline fragile: a
-    tool that holds an MCP call open for minutes is killed by the client's
-    idle ceiling, orphaned by any server restart, and billed either way -
-    RD charges when the job runs, so a call that dies after submitting pays
-    full price and throws the result away. Submitting and collecting
-    separately means no call is ever long enough to be killed.
-
-    Returns {ok, task_id}. Pair with collect().
-    """
-    from PIL import Image
-
-    src = Path(start_frame)
-    if not src.is_file():
-        raise RetroDiffusionError(f"no start frame at {src}")
-    if size is None:
-        with Image.open(src) as im:
-            size = im.size
-    body = _animation_body(prompt or "smooth, natural motion", action,
-                           _b64_rgb(src, bg), size, frames)
-    if palette:
-        body["input_palette"] = _b64_rgb(palette, (0, 0, 0))
-    body["async"] = True
-    got = _post("/inferences", body, root=root)
-    task = got.get("task_id")
-    if not task:
-        raise RetroDiffusionError(f"job not accepted: {got}")
-    return {"ok": True, "task_id": task,
-            "size": [int(size[0]), int(size[1])], "frames": frames}
-
-
-def collect(task_id: str, *, root: Any = None) -> dict:
-    """Read a submitted job ONCE. Never blocks.
-
-    Returns {ok: True, ...} when the sheet is ready, {ok: False,
-    pending: True} while it is still running, and raises only when the job
-    genuinely failed. The caller decides how long to keep asking, which is
-    the point - patience belongs to the agent, not to a socket.
-    """
-    status = _get(f"/inferences/tasks/{task_id}", root=root)
-    state = status.get("status")
-    if state not in ("succeeded", "failed"):
-        return {"ok": False, "pending": True, "status": state,
-                "task_id": task_id}
-    if state == "failed":
-        raise RetroDiffusionError(
-            f"animation job {task_id} failed: {status.get('error')}",
-            provider="retrodiffusion",
-            billing=_http.is_billing(0, str(status.get("error"))))
-    result = status.get("result") or {}
-    images = result.get("base64_images") or []
-    if not images:
-        raise RetroDiffusionError(
-            f"job {task_id} succeeded but returned no images")
-    return {"ok": True, "pending": False, "sheet_b64": images[0],
-            "usd": result.get("balance_cost"),
-            "balance": result.get("remaining_balance"),
-            "task_id": task_id}
-
-
 def key_background(img, *, tolerance: int = 28) -> "object":
     """Flood-key an RD sheet's flat background to transparency. Returns RGBA.
 
@@ -435,142 +347,6 @@ def key_background(img, *, tolerance: int = 28) -> "object":
                 seen[ny, nx] = True; q.append((ny, nx))
     a[seen] = 0
     return Image.fromarray(a)
-
-
-# ---------------------------------------------------------------------------
-# Tiles
-# ---------------------------------------------------------------------------
-#: The tile styles, with the size range each accepts. `tileset` returns a
-#: TERRAIN SET - two terrains and the edges between them - which is the
-#: autotile family, not one texture; measured on a $0.10 call that came back
-#: as a 4x5 grass/stone sheet.
-TILE_STYLES = {
-    "tileset": {"style": "rd_tile__tileset", "usd": 0.10, "px": (16, 32)},
-    "tileset_advanced": {"style": "rd_tile__tileset_advanced", "usd": 0.10,
-                         "px": (16, 32), "extra_prompt": True},
-    "single": {"style": "rd_tile__single_tile", "usd": 0.02, "px": (16, 64)},
-    "variation": {"style": "rd_tile__tile_variation", "usd": 0.02,
-                  "px": (16, 128), "needs_input": True},
-    "object": {"style": "rd_tile__tile_object", "usd": 0.02, "px": (16, 96)},
-    "scene_object": {"style": "rd_tile__scene_object", "usd": 0.02,
-                     "px": (64, 384)},
-}
-
-
-def tileset(prompt: str, *, kind: str = "tileset", tile_px: int = 32,
-            extra_prompt: str = "", input_image: Optional[str] = None,
-            palette: Optional[str] = None, root: Any = None,
-            timeout: float = 300.0) -> dict:
-    """A tile sheet from one of RD's tile styles. Returns {ok, png, usd, ...}.
-
-    ``prompt`` describes the MATERIAL ("mossy grey stone dungeon floor"), never
-    the rendering - the style carries the pixel art, same contract as the
-    animation call. ``kind`` picks from :data:`TILE_STYLES`; ``variation``
-    needs ``input_image`` and is how a missing mask gets filled from a tile
-    that already exists.
-
-    Synchronous: tile calls return in seconds, unlike the animation jobs.
-    """
-    spec = TILE_STYLES.get(kind)
-    if spec is None:
-        raise RetroDiffusionError(
-            f"unknown tile kind {kind!r} — one of {sorted(TILE_STYLES)}")
-    lo, hi = spec["px"]
-    if not (lo <= tile_px <= hi):
-        raise RetroDiffusionError(
-            f"{kind} draws {lo}-{hi}px tiles, not {tile_px}")
-    if spec.get("needs_input") and not input_image:
-        raise RetroDiffusionError(f"{kind} needs an input_image to vary")
-
-    body = {"prompt": prompt, "prompt_style": spec["style"],
-            "width": int(tile_px), "height": int(tile_px), "num_images": 1}
-    if extra_prompt and spec.get("extra_prompt"):
-        body["extra_prompt"] = extra_prompt
-    if input_image:
-        body["input_image"] = _b64_rgb(input_image, (255, 255, 255))
-    if palette:
-        body["input_palette"] = _b64_rgb(palette, (0, 0, 0))
-
-    got = _post("/inferences", body, root=root, timeout=timeout)
-    images = got.get("base64_images") or []
-    if not images:
-        raise RetroDiffusionError("tile call returned no images")
-    return {"ok": True, "png_b64": images[0],
-            "usd": got.get("balance_cost"),
-            "balance": got.get("remaining_balance"),
-            "kind": kind, "tile_px": int(tile_px)}
-
-
-#: THE UI STYLES. Distinct from :data:`TILE_STYLES` because they are a
-#: different model family with a different size contract, and because a UI
-#: element is not a tile: a nine-slice panel, a socket frame and an item icon
-#: all want to be drawn as INTERFACE, flat and readable at 1x, not as a piece
-#: of a world seen in perspective.
-#:
-#: `px` is the size range the style accepts. rd_pro's two are 256-only, which
-#: is the vendor's constraint and not a choice made here.
-UI_STYLES = {
-    "ui": {"style": "rd_fast__ui", "usd": 0.01, "px": (64, 384)},
-    "ui_element": {"style": "rd_plus__ui_element", "usd": 0.02, "px": (64, 384)},
-    "item_sheet": {"style": "rd_plus__item_sheet", "usd": 0.02, "px": (64, 384)},
-    "ui_panel": {"style": "rd_pro__ui_panel", "usd": 0.04, "px": (256, 256)},
-    "inventory_items": {"style": "rd_pro__inventory_items", "usd": 0.04,
-                        "px": (256, 256)},
-}
-
-
-def ui(prompt: str, *, kind: str = "ui_element", px: int = 128,
-       height: Optional[int] = None, count: int = 1,
-       palette: Optional[str] = None, input_image: Optional[str] = None,
-       strength: Optional[float] = None, root: Any = None,
-       timeout: float = 180.0) -> dict:
-    """One or more UI elements from RD's interface styles.
-
-    Returns ``{ok, png_b64_list, usd, balance, kind, size}``.
-
-    WHY THIS EXISTS AND WHY IT IS NOT `tileset`. This adapter shipped with
-    animation and tile styles only, and the project's standing rule was that RD
-    ANIMATES and never generates. The director lifted that for interface art
-    specifically: RD is the only provider here trained on pixel UI, and a
-    button drawn by a general image model is a picture of a button.
-
-    ``prompt`` describes the ELEMENT ("a bevelled slot frame for an ability
-    card, empty centre"), never the rendering - the style carries the pixel
-    art, the same contract `animate` and `tileset` follow. Saying "pixel art"
-    in the prompt makes the output worse, per the vendor's own reference.
-
-    Synchronous, like the tile calls.
-    """
-    spec = UI_STYLES.get(kind)
-    if spec is None:
-        raise RetroDiffusionError(
-            f"unknown ui kind {kind!r} - one of {sorted(UI_STYLES)}")
-    lo, hi = spec["px"]
-    h = int(height if height is not None else px)
-    for name, val in (("width", int(px)), ("height", h)):
-        if not (lo <= val <= hi):
-            raise RetroDiffusionError(
-                f"{kind} draws {lo}-{hi}px, not {val} ({name})")
-    body = {"prompt": prompt, "prompt_style": spec["style"],
-            "width": int(px), "height": h, "num_images": max(1, int(count))}
-    if palette:
-        body["input_palette"] = _b64_rgb(palette, (0, 0, 0))
-    # THE CONCEPT ART, AS THE ACTUAL REFERENCE. Prompting a UI style blind gets
-    # you a plausible button; handing it the project's own pinned concept gets
-    # you THIS project's button. `.bgate/refs/` is full of them and generating
-    # without one is leaving the art direction on the table.
-    if input_image:
-        body["input_image"] = _b64_rgb(input_image, (255, 255, 255))
-        if strength is not None:
-            body["strength"] = float(strength)
-    got = _post("/inferences", body, root=root, timeout=timeout)
-    images = got.get("base64_images") or []
-    if not images:
-        raise RetroDiffusionError("ui call returned no images")
-    return {"ok": True, "png_b64_list": images,
-            "usd": got.get("balance_cost"),
-            "balance": got.get("remaining_balance"),
-            "kind": kind, "size": (int(px), h)}
 
 
 # ---------------------------------------------------------------------------

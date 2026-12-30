@@ -50,8 +50,6 @@ from typing import Optional
 # Tiny linear algebra — enough to compose bones, no numpy in Blender's Python
 # ---------------------------------------------------------------------------
 
-Vec = tuple
-
 
 def v_add(a, b):
     return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
@@ -184,7 +182,6 @@ LEFT, RIGHT = "Left", "Right"
 SIDES = (LEFT, RIGHT)
 
 # Bone roles by Godot humanoid name. Every generator below speaks in these.
-TRUNK = ("Hips", "Spine", "Chest", "UpperChest", "Neck", "Head")
 
 
 class RigFrame:

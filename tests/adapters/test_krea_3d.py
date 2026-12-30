@@ -52,14 +52,6 @@ class TestTheCatalogue:
         like an outage. microsoft/, tripo/ and tencent/ are not guessable."""
         assert krea.MODELS_3D[model]["path"] == path
 
-    def test_models_3d_hides_the_supports_set(self):
-        """It is a catalogue for a caller choosing a model, not the validator's
-        working state."""
-        listed = krea.models_3d()
-        assert set(listed) == set(krea.MODELS_3D)
-        assert all("supports" not in spec for spec in listed.values())
-        assert all(spec.get("note") for spec in listed.values())
-
     def test_the_default_is_the_one_with_a_decimation_target(self):
         spec = krea.MODELS_3D[krea.DEFAULT_MODEL_3D]
         assert "decimation_target" in spec["supports"]

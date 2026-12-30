@@ -1166,12 +1166,6 @@ DEFAULT_VIDEO_MODEL = "seedance-2"
 IMAGE_MODELS = tuple(k for k, v in MODELS.items() if v["kind"] == "image")
 VIDEO_MODELS = tuple(k for k, v in MODELS.items() if v["kind"] == "video")
 
-# What a finished job's file is called when the caller did not say. The market
-# API hands back a URL whose extension is the truth; these are only the fallback
-# for a URL that carries none.
-_SUFFIX = {"image": ".png", "video": ".mp4"}
-
-
 # ---------------------------------------------------------------------------
 # Suno. Its own vocabulary, because it is its own API.
 # ---------------------------------------------------------------------------
@@ -1308,16 +1302,6 @@ def cost_usd(credits: Optional[int]) -> Optional[float]:
         return round(float(credits) * rate, 6)
     except (TypeError, ValueError):
         return None
-
-
-def price_for(model: str = DEFAULT_IMAGE_MODEL) -> Optional[float]:
-    """Always None, and the signature exists so callers can ask.
-
-    Mirrors krea.price_for_3d: a caller enforcing a budget must treat None as
-    unknown and ask a human, not fall back to zero.
-    """
-    _spec(model)
-    return None
 
 
 # ---------------------------------------------------------------------------
@@ -2961,19 +2945,6 @@ def _expires_at(days: int) -> str:
             + timedelta(days=int(days))).isoformat(timespec="seconds")
 
 
-def doctor_row() -> dict:
-    """One row for `bgate doctor`, in the optional-capability sense: absent means
-    three paths are unavailable and nothing else breaks."""
-    got = available()
-    return {
-        "name": "kie",
-        "available": bool(got.get("available")),
-        "detail": ("images, Suno music and Seedance video"
-                   if got.get("available") else (got.get("reason") or "")),
-        "optional": True,
-    }
-
-
 # SOUND EFFECTS, NOT MUSIC. The same Suno surface has a sounds endpoint
 # (docs.kie.ai/suno-api/generate-sounds: POST /api/v1/generate/sounds with
 # {prompt, model, soundLoop, soundTempo, soundKey}), polled through the same
@@ -3048,4 +3019,3 @@ def generate_sound(prompt: str, out_dir: str | os.PathLike[str], *,
             "credits_consumed": spent,
             "credits_source": "balance_delta" if spent is not None else "unavailable",
             "accounted": spent is not None}
-

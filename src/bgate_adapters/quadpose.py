@@ -39,8 +39,6 @@ except ImportError:  # spliced after humanpose's source inside Blender
 LEGS = ("LeftFront", "RightFront", "LeftBack", "RightBack")
 FRONT = ("LeftFront", "RightFront")
 BACK = ("LeftBack", "RightBack")
-QUAD_TRUNK = ("Hips", "Spine", "Chest", "Neck", "Head")
-QUAD_TAIL = ("Tail1", "Tail2")
 
 
 def is_quadruped(bones: dict) -> bool:
@@ -107,9 +105,6 @@ class QuadFrame(RigFrame):
 
     def paw_height(self, leg):
         return v_dot(self.paw(leg), self.up)
-
-    def shoulder_height(self, leg):
-        return v_dot(self.bones[leg + "UpperLeg"]["head"], self.up)
 
     def summary(self):
         legs = self.legs()

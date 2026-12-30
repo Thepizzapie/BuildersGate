@@ -58,11 +58,6 @@ class TestAvailable:
     def test_availability_never_returns_the_key(self, keyed):
         assert "not-a-real-key" not in json.dumps(kie.available())
 
-    def test_the_doctor_row_carries_the_reason_when_absent(self):
-        row = kie.doctor_row()
-        assert row["name"] == "kie" and row["optional"] is True
-        assert row["available"] is False and "KIE_API_KEY" in row["detail"]
-
 
 class TestRequestConstruction:
     """What goes on the wire matches docs.kie.ai, field for field."""
@@ -349,7 +344,6 @@ class TestSpend:
     def test_no_rate_configured_means_no_price_never_zero(self):
         assert kie.usd_per_credit() is None
         assert kie.cost_usd(30) is None
-        assert kie.price_for("nano-banana") is None
 
     def test_a_declared_rate_costs_the_credits_the_job_actually_used(
             self, monkeypatch):

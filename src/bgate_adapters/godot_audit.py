@@ -42,8 +42,6 @@ _SCAFFOLD_MARKS = (
     ('path="res://scripts/player.gd"', "the scaffold's player script"),
 )
 
-_NODE_RE = re.compile(r'^\[node name="([^"]+)"(?: type="([^"]+)")?(?: parent="([^"]*)")?'
-                      r'(?: instance=ExtResource\("([^"]+)"\))?[^\]]*\]', re.M)
 _SUB_RE = re.compile(r'^\[sub_resource type="([^"]+)" id="([^"]+)"\]', re.M)
 _EXT_RE = re.compile(r'^\[ext_resource type="([^"]+)"(?: uid="[^"]*")? path="([^"]+)" id="([^"]+)"\]', re.M)
 _LOCAL_RE = re.compile(r'^resource_local_to_scene = true', re.M)

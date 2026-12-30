@@ -49,10 +49,6 @@ class TestDiscovery:
         probe = aseprite.available()
         assert probe["available"] is False and "missing file" in probe["reason"]
 
-    def test_version_parsing(self):
-        assert aseprite.parsed_version("Aseprite 1.3.18.2-x64") == (1, 3, 18, 2)
-        assert aseprite.parsed_version("garbage") == ()
-
 
 # ---------------------------------------------------------------------------
 # The anim-spec encoding master() sends to Lua

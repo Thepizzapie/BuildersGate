@@ -1650,14 +1650,6 @@ def _gd_value(value) -> str:
     return _gd_literal(value)
 
 
-def _render_subresources(nodes: dict) -> str:
-    """Godot's variant-text form of the `_subresources` dictionary."""
-    if not nodes:
-        return "_subresources={}"
-    return _render_subresources_value(
-        {"nodes": {f"PATH:{path}": opts for path, opts in nodes.items()}})
-
-
 def _render_subresources_value(value: dict) -> str:
     """The whole key line, for an already-merged `_subresources` dictionary."""
     return "_subresources=" + _gd_value(value) if value else "_subresources={}"

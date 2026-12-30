@@ -55,7 +55,6 @@ RUNNER = Path(__file__).with_name("_blender_runner.py")
 # and the choice between them is made INSIDE Blender, by _bg_engine below,
 # against the enum that install actually offers, a version number parsed out
 # here would be one more thing to get wrong on the next rename.
-EEVEE = "BLENDER_EEVEE_NEXT"          # canonical spelling for this codebase
 EEVEE_ALIASES = ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE")
 
 ENGINES = ("BLENDER_WORKBENCH", *EEVEE_ALIASES, "CYCLES")

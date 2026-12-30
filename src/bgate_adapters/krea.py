@@ -467,16 +467,6 @@ def refs_from_paths(paths, strength: float = 0.5) -> list[dict]:
     return [style_ref(p, strength) for p in (paths or []) if str(p).strip()]
 
 
-def supports_style_refs(model: str = DEFAULT_MODEL) -> bool:
-    """Can this model condition on reference images at all?
-
-    Worth asking BEFORE quoting a price: imagen and flux-1.1-pro are
-    prompt-only, so "generate conditioned on the pinned refs" is not a slower
-    or dearer version of the request on those — it is not the request.
-    """
-    return bool((MODELS.get(model) or {}).get("style_refs"))
-
-
 def pixels_for(size: str, *, lo: int = 512, hi: int = 2368) -> tuple[int, int]:
     """WxH clamped to what the pixel-sized models accept."""
     try:
@@ -1230,12 +1220,6 @@ MODELS_3D: dict[str, dict] = {
 }
 
 DEFAULT_MODEL_3D = "trellis-2"
-
-
-def models_3d() -> dict:
-    """The 3D catalogue, for a caller choosing a model."""
-    return {name: {k: v for k, v in spec.items() if k != "supports"}
-            for name, spec in MODELS_3D.items()}
 
 
 def price_for_3d(model: str = DEFAULT_MODEL_3D) -> Optional[float]:
