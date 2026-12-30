@@ -13,10 +13,10 @@ Nothing here is bgate-specific beyond the paths: it talks to 127.0.0.1:7788,
 the dashboard's own loopback API, so a panel can only do what the dashboard can
 already do, and only while `bgate serve` is up.
 
-    python tools/panel_api.py art --prompt "..." --filename mug.png --kind prop
-    python tools/panel_api.py music --prompt "..." --name tension
-    python tools/panel_api.py queue --seat art --title "..." --brief "..."
-    python tools/panel_api.py board
+    python scripts/panel_api.py art --prompt "..." --filename mug.png --kind prop
+    python scripts/panel_api.py music --prompt "..." --name tension
+    python scripts/panel_api.py queue --seat art --title "..." --brief "..."
+    python scripts/panel_api.py board
 """
 from __future__ import annotations
 

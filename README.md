@@ -6,15 +6,16 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Dev streams on Twitch](https://img.shields.io/badge/twitch-thepizzzapie-9146FF)](https://twitch.tv/thepizzzapie)
 
-**An MCP server for building games with a coding agent.** It gives that agent 251
-tools scoped to one game project: a design database, a work queue, reference-pinned
-art and music generation, Godot and Blender adapters, and playtest capture. All
+**An MCP server for building games with a coding agent.** It gives that agent over
+350 tools scoped to one game project: a design database, a work queue,
+reference-pinned art and music generation, Godot, web, Unity and Blender adapters,
+and playtest capture. All
 state lives in one SQLite file inside the project. `bgate connect` wires it into
 Claude Code, Codex, Gemini CLI, VS Code, Cursor, Windsurf or opencode in one
 command.
 
 You run several Claude Code sessions at once, each holding a seat — art, gameplay,
-narrative, QA, audio, tech. They share one database, so they do not contradict each
+level, narrative, QA, audio, tech. They share one database, so they do not contradict each
 other, and file locks stop two of them editing the same asset. A local dashboard
 shows what each one is doing, and is where you dispatch work and approve output.
 
@@ -48,7 +49,7 @@ lab, and a brainstorm room the seats can be invited into.
   Code](https://claude.com/claude-code) is what it is developed against, and the
   board dispatches work to Claude Code or Codex
 - [Godot 4.x](https://godotengine.org), plus the Web export templates for
-  `bgate publish`
+  `bgate publish`. A web game needs Node 20+ instead, a Unity game its own editor
 - Optional: [Blender 4.2+](https://blender.org); `ffmpeg`/`ffprobe` for playtest
   capture; `faster-whisper` and `sounddevice` for transcription
 - Optional: `OPENAI_API_KEY` or `KREA_API_KEY` for art, `KIE_API_KEY` for music,
@@ -71,8 +72,8 @@ bgate serve                               # dashboard on http://127.0.0.1:7788
 ```
 
 `bgate init` creates a new directory named after the project rather than scaffolding
-into the one you are standing in. `bgate adopt` points it at a Godot project you
-already have, and never rewrites a file you wrote.
+into the one you are standing in. `bgate adopt` points it at a Godot, web or Unity
+game you already have, and never rewrites a file you wrote.
 
 `bgate doctor` exits 1 if anything on its list is missing, including rows nobody
 needs on day one. Read the rows, not the exit code: `python` and `godot` green is
@@ -105,7 +106,7 @@ list, the server is not connected.
 |---|---|
 | `bgate serve` | The dashboard in a browser tab |
 | `bgate app` | The same dashboard in a native window (`pip install -e ".[desktop]"`) |
-| `bgate adopt` | Point it at an existing Godot project |
+| `bgate adopt` | Point it at a game you already have: Godot, web or Unity |
 | `bgate projects` / `bgate use <name>` | List projects, switch the active one |
 | `bgate publish` | Build a static arcade site from every game on the machine |
 | `bgate connect` | Wire your coding agent to the MCP server, or say why it is not |
@@ -150,7 +151,7 @@ pinned references, and who holds which locks. Every tool takes an optional
 |---|---|
 | [`src/`](src/) | Every importable package, and the Godot templates that ship beside them |
 | [`frontend/`](frontend/) | The dashboard's UI source. `src/` is the React shell, `public/` the classic modules |
-| [`tests/`](tests/) | 6,500 tests, grouped to mirror the packages. `-m "not slow"` skips the ones driving real Blender and whisper |
+| [`tests/`](tests/) | Over 6,000 tests, grouped to mirror the packages. `-m "not slow"` skips the ones driving real Blender and whisper |
 | [`docs/`](docs/) | Setup, reference, design notes, and findings from real production runs |
 
 [`docs/reference.md`](docs/reference.md) has the full tree, package by package.
@@ -162,9 +163,9 @@ games on one Windows machine.
 
 | State | What |
 |---|---|
-| Covered by tests and daily use | The MCP server and its tools. Seats, lanes, locks, the hook. The Godot adapter. Both image providers. The dashboard. Playtest capture. `bgate publish` |
-| Works, proven by hand | The Blender adapter and the glTF round trip. Its tests are `slow`-marked or skip without Blender. Nothing here generates 3D geometry |
-| Newer | Music through kie.ai, Deepgram speech, the streamer chat integration, the local-runtime panels |
+| Covered by tests and daily use | The MCP server and its tools. Seats, lanes, locks, the hook. The Godot adapter. The image providers. The dashboard. Playtest capture. `bgate publish` |
+| Works, proven by hand | The Blender adapter and the glTF round trip. Its tests are `slow`-marked or skip without Blender. 3D models generated from a picture, through a provider you hold a key for |
+| Newer | The Unity adapter, music through kie.ai, Deepgram speech, the streamer chat integration, the local-runtime panels |
 | Uneven | Error surfacing in the dashboard. Godot version detection reports "unknown" on some builds |
 
 ## Docs

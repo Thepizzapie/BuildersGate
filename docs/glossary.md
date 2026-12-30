@@ -13,12 +13,12 @@ Ordered roughly by when you will meet them. New here? Read
 A standard way for an AI coding assistant to call tools that live outside
 itself. You register a server once, and its tools appear to the assistant
 alongside "read a file". Builders Gate is one such server (`src/bgate_mcp/server.py`,
-close to 200 tools), running on your machine over stdin/stdout with no network
+over 350 tools), running on your machine over stdin/stdout with no network
 service and no cloud account.
 
 **Seat**
 A fixed job title an agent adopts for a session: director, narrative, gameplay,
-tech, art, audio, cinematic, qa. Eight, and the roster is fixed. A seat is an
+level, tech, art, audio, cinematic, qa. Nine, and the roster is fixed. A seat is an
 identity, not a process: a session declares `BGATE_SEAT=art` and inherits art's
 mission, writable paths and brief (`src/bgate_core/board/seats.py`).
 
