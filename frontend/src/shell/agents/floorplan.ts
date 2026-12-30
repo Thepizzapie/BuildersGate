@@ -60,11 +60,7 @@ export type PropKind =
   | "screen"    // wall display
   | "arcade"    // upright cabinet
   | "frame"
-  /* THE ONE PROP THAT IS A CONTROL. Everything else on this floor is scenery
-     the reader looks at; the radio in the lounge is a thing they click, and it
-     turns the studio's soundtrack on and off. It carries no sprite: the
-     renderer draws it, because it has to draw a DIFFERENT state depending on
-     whether it is playing, and a still image cannot say that. */
+  /* No sprite: the renderer draws it. */
   | "radio";
 export type Prop = {
   kind: PropKind;
@@ -121,11 +117,6 @@ export type Persona = {
   /** What this seat goes by. Drawn on the nameplate instead of the title, so a
    *  project's narrative seat can be called Dave. */
   name?: string;
-  /** THIS SEAT'S OWN BANTER, which is the part that is actually a personality
-   *  rather than a decor choice. When this character is the one talking in the
-   *  lounge it says these instead of the shared pool, so two projects' art
-   *  seats are different people rather than differently-carpeted rooms. */
-  lines?: string[];
   /** Which character sprite set walks around the room. */
   cast?: string;
   /** carpet | tile | wood | vinyl | concrete. */
@@ -633,8 +624,6 @@ export function planFloor(seats: Seat[]): FloorPlan {
     // first standing row, so an idle character is drawn in front of it
     { kind: "plant", x: C1 + 1.25, y: R1 + 0.2, w: 0.9, h: 0.9,
       sprite: `${S}/prop-plant.png` },
-    /* THE RADIO. Click target, hand-drawn, two states. Do not move it: the hit
-       test in floorRender finds it by kind, but the reader finds it by memory. */
     { kind: "radio", x: C1 + ROOM_W / 2 - 0.75, y: R1 + 2.9, w: 1.5, h: 1.1 },
   ];
   rooms.push({

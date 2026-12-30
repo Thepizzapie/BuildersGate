@@ -64,7 +64,6 @@ declare global {
     /** The shell's pollers. An island that has just changed server state asks
      *  for the next poll now instead of waiting out the interval. */
     pollState?(): Promise<void> | void;
-    pollQueue?(): Promise<void> | void;
     /** The full-screen image lightbox. */
     show?(rel: string): void;
     /** Prefill the director's box. Registered by the agents console WHILE IT IS
@@ -122,19 +121,7 @@ export function compose(task: { seat?: string; title?: string; brief?: string })
 }
 
 export function pollState(): void { window.pollState?.(); }
-export function pollQueue(): void { window.pollQueue?.(); }
 export function lightbox(rel: string): void { window.show?.(rel); }
-
-/** The status bar's vault chip, while an audit is running.
- *
- *  It belongs to the shell, not to this view, but the button that starts the
- *  work is here — and the whole point of naming that button after the badge was
- *  that a press and the badge are the same subject. The next pollState() puts
- *  the real number back. */
-export function vaultChip(text: string): void {
-  const b = document.querySelector("#sb-vault b");
-  if (b) b.textContent = text;
-}
 
 /** GET a JSON endpoint through the page's own reader — which carries the auth
  *  token, unwraps the envelope, and reports a failure as `__error` on the

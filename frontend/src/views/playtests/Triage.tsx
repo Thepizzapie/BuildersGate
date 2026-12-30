@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/Icon";
-import { mutate, pollQueue, pollState, previewURL, toast } from "../../bridge";
+import { mutate, pollState, previewURL, toast } from "../../bridge";
 import { askConfirm } from "../../ask";
 import {
   KINDS, SEATS, clock, heard, partition, realEvents, scored,
@@ -140,7 +140,7 @@ export function Triage({ data, reload, seek, close }: Props) {
   /* ── mutations ────────────────────────────────────────────────────────── */
   async function finish() {
     await reload();
-    pollState(); pollQueue();
+    pollState();
   }
 
   async function promote(id: number) {

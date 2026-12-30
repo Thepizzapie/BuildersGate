@@ -31,58 +31,18 @@
 .bgl-count.s-blocked, .bgl-count.s-failed, .bgl-count.s-multirun { color: var(--bad); border-color: var(--bad-line) }
 .bgl-err, .bgl-empty { font: 400 12px var(--sans); color: var(--text-3); padding: 12px }
 
-.bgl-scroll { flex: 1; overflow: auto; min-height: 0 }
-.bgl-canvas { position: relative; min-width: 100% }
-.bgl-svg { position: absolute; left: 0; top: 0; overflow: visible }
-
 /* FLUID: a reorder slides; nothing is redrawn from scratch. */
-.bgl-edge { fill: none; stroke-width: 2; opacity: .55; transition: d .45s ease, opacity .3s }
-.bgl-edge.live { opacity: .95; stroke-dasharray: 5 4; animation: bgl-flow 1.2s linear infinite }
-.bgl-edge.dead { stroke: var(--bad) !important; stroke-dasharray: 2 4 }
 @keyframes bgl-flow { to { stroke-dashoffset: -18 } }
-
-.bgl-dot { cursor: pointer; transition: transform .45s ease }
-.bgl-dot.s-waiting circle:first-child, .bgl-dot.s-held circle:first-child { stroke-dasharray: 3 2 }
-.bgl-dot.s-held circle:first-child { stroke: var(--text-3) }
-.bgl-dot.s-failed circle:first-child, .bgl-dot.s-blocked circle:first-child { stroke: var(--bad); fill: var(--bad) }
-.bgl-dot.s-cancelled, .bgl-dot.s-parked { opacity: .45 }
-.bgl-dot.picked circle:first-child, .bgl-dot.picked rect { stroke-width: 3.5 }
 .bgl-pulse { fill: none; stroke-width: 2; transform-origin: 0 0; animation: bgl-pulse 1.6s ease-out infinite }
 @keyframes bgl-pulse { from { opacity: .9; transform: scale(.7) } to { opacity: 0; transform: scale(1.7) } }
-
-.bgl-row {
-  position: absolute; right: 0; top: 0; height: 30px;
-  display: flex; align-items: center; gap: 7px; padding: 0 10px 0 4px;
-  font: 400 12px var(--sans); color: var(--text-2); cursor: pointer;
-  transition: transform .45s ease, background .2s; border-radius: 4px;
-  white-space: nowrap; overflow: hidden;
-}
-.bgl-row:hover { background: var(--surface-2) }
-.bgl-row.picked { background: var(--surface-2); color: var(--text) }
-.bgl-row.s-done, .bgl-row.s-cancelled { color: var(--text-3) }
-.bgl-row.s-running { color: var(--text) }
 .bgl-id { font: 500 10px var(--mono); color: var(--text-3); flex: none }
-.bgl-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis }
-.bgl-seatchip { font: 500 10px var(--mono); flex: none }
 .bgl-state { font: 500 10px var(--mono); color: var(--text-3); flex: none; min-width: 56px; text-align: right }
 .bgl-state.s-running { color: var(--accent) }
 .bgl-state.s-ready { color: var(--good) }
 .bgl-state.s-checkpoint, .bgl-state.s-review { color: #ffbb45 }
 .bgl-state.s-blocked, .bgl-state.s-failed { color: var(--bad) }
-.bgl-tag { font: 500 10px var(--mono); flex: none; border-radius: 8px; padding: 0 5px;
-  border: 1px solid var(--line); color: var(--text-3); display: inline-flex; align-items: center }
-.bgl-tag.cp { color: #ffbb45; border-color: #7a5a22 }
-.bgl-tag.runs { color: var(--warn); border-color: var(--warn-line) }
-.bgl-tag.runs.hot { color: var(--bad); border-color: var(--bad-line) }
-.bgl-tag.clock { color: var(--accent); border-color: transparent }
 
 /* The run timeline, expanded view only: one bar per run across the window. */
-.bgl-runs { position: relative; flex: none; width: 34%; height: 8px;
-  background: var(--surface-2); border-radius: 4px; margin-left: 6px }
-.bgl-runs i { position: absolute; top: 0; height: 8px; border-radius: 4px; background: var(--text-3) }
-.bgl-runs i.r-done, .bgl-runs i.r-ok, .bgl-runs i.r-succeeded { background: var(--good) }
-.bgl-runs i.r-failed, .bgl-runs i.r-killed, .bgl-runs i.r-error { background: var(--bad) }
-.bgl-runs i.r-open { animation: bgl-grow 1.4s ease-in-out infinite alternate }
 @keyframes bgl-grow { from { opacity: .55 } to { opacity: 1 } }
 
 .bgl-detail {
@@ -144,31 +104,14 @@
 .bgp2-fold { font: 500 11px var(--mono); fill: var(--accent); cursor: pointer }
 
 /* ── Merge order: what lands first, git-style ───────────────────────────── */
-.bgo { padding: 8px 14px 16px; overflow: auto; flex: 1; min-height: 0 }
 .bgo-sum { display: flex; gap: 16px; font: 500 11px var(--mono); color: var(--text-3); margin: 4px 0 10px }
 .bgo-sum b { color: var(--text); font-size: 14px; margin-right: 3px }
 .bgo-sum .you b { color: #ffbb45 }
-.bgo-canvas { position: relative; min-width: 100% }
 .bgo-svg { position: absolute; left: 0; top: 0; overflow: visible }
-.bgo-edge { fill: none; stroke-width: 2; opacity: .5; transition: d .45s ease }
-.bgo-edge.crit { opacity: .95; stroke-width: 2.6 }
-.bgo-edge.live { stroke-dasharray: 5 4; animation: bgl-flow 1.1s linear infinite; opacity: .95 }
 .bgo-dot { cursor: pointer; transition: transform .45s ease }
-.bgo-wh { position: absolute; right: 0; height: 30px; display: flex; align-items: flex-end; gap: 10px;
-  padding-bottom: 4px; border-bottom: 1px solid var(--line); transition: top .45s ease; overflow: hidden }
-.bgo-goal { font: 600 12px var(--sans); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.bgo-gsub { font: 500 11px var(--mono); color: var(--text-3); white-space: nowrap; flex: none }
-.bgo-row { position: absolute; right: 0; height: 40px; display: flex; align-items: center; gap: 10px;
-  padding: 0 6px; border-radius: 6px; cursor: pointer; transition: top .45s ease }
-.bgo-row:hover, .bgo-row.picked { background: var(--surface-2) }
-.bgo-rank { font: 600 13px var(--mono); color: var(--text-3); width: 26px; text-align: right; flex: none }
-.bgo-row.crit .bgo-rank { color: var(--accent) }
-.bgo-row.human .bgo-rank { color: #ffbb45 }
-.bgo-main { min-width: 0; flex: 1 }
 .bgo-t { font: 500 13px var(--sans); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .bgo-id { font: 500 11px var(--mono); color: var(--text-3) }
 .bgo-why { font: 500 11px var(--mono); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.bgo-row.crit .bgo-why { color: var(--text-2) }
 .bgp2-card.s-human .bgp2-face, .bgp2-card.s-question .bgp2-face {
   fill: color-mix(in srgb, #ffbb45 10%, var(--surface-2)); stroke: #ffbb45; stroke-dasharray: 5 3 }
 .bgp2-card.s-human .bgp2-edge, .bgp2-card.s-question .bgp2-edge { fill: #ffbb45 }
@@ -210,10 +153,6 @@
 .bgp-claim div { white-space: pre-wrap; font-family: var(--mono); margin-top: 4px }
 
 /* History in the order view: landed rows above, a divider, then what lands next. */
-.bgo-row.landed .bgo-t { color: var(--text-2) }
-.bgo-row.landed .bgo-rank { color: #4fd18b }
-.bgo-wh.now { border-top: 1px dashed var(--accent); align-items: center; height: 16px }
-.bgo-wh.now .bgo-goal { color: var(--accent); font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase }
 .bgo-chores { all: unset; cursor: pointer; color: var(--text-3); text-decoration: underline dotted }
 .bgo-chores:hover { color: var(--text) }
 

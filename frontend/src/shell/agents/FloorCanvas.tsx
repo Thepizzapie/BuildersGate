@@ -20,21 +20,13 @@ import { type Occupant } from "./occupancy";
 import { type Nav } from "./route";
 import { FloorRenderer } from "./floorRender";
 
-export function FloorCanvas({ plan, people, spots, nav, picked, onPick,
-                              musicOn = false, onRadio, banter = null }: {
+export function FloorCanvas({ plan, people, spots, nav, picked, onPick }: {
   plan: FloorPlan;
   people: Occupant[];
   spots: Map<string, Spot>;
   nav: Nav;
   picked: string;
   onPick: (who: Occupant) => void;
-  /** Is the lounge radio playing. Drawn, not just tracked. */
-  musicOn?: boolean;
-  /** Clicked the lounge radio. Omitted on a mount that has no soundtrack to
-   *  switch - the stream overlay - and then the radio is scenery. */
-  onRadio?: () => void;
-  /** What the lounge is saying and who is saying it, or null for silence. */
-  banter?: { seat: string; line: string } | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<FloorRenderer | null>(null);
@@ -45,8 +37,6 @@ export function FloorCanvas({ plan, people, spots, nav, picked, onPick,
   pickRef.current = onPick;
   const peopleRef = useRef(people);
   peopleRef.current = people;
-  const radioRef = useRef(onRadio);
-  radioRef.current = onRadio;
 
   useEffect(() => {
     if (!canvas.current) return;
@@ -55,14 +45,6 @@ export function FloorCanvas({ plan, people, spots, nav, picked, onPick,
       const who = peopleRef.current.find((p) => p.seat === seat);
       if (who) pickRef.current(who);
     };
-    /* ALWAYS INSTALLED, AND THE REF DECIDES WHETHER IT DOES ANYTHING. This
-       mount effect runs ONCE, and at that moment the track manifest has not
-       been fetched yet - so `onRadio` is undefined, and binding the handler
-       conditionally pinned it to null for the life of the pane. The radio drew
-       correctly, hovered correctly, and answered no click ever. The renderer
-       needs to know whether a radio is live for its cursor, so the null case is
-       expressed by the ref being empty rather than by the hook being absent. */
-    r.onRadio = () => radioRef.current?.();
     engine.current = r;
     r.resize();
     r.start();
@@ -74,10 +56,9 @@ export function FloorCanvas({ plan, people, spots, nav, picked, onPick,
   useEffect(() => {
     const r = engine.current;
     if (!r) return;
-    r.radioLive = !!onRadio;
-    r.update({ plan, people, spots, nav, picked, musicOn, banter });
+    r.update({ plan, people, spots, nav, picked });
     r.resize();
-  }, [plan, people, spots, nav, picked, musicOn, onRadio, banter]);
+  }, [plan, people, spots, nav, picked]);
 
   return <canvas className="bg4-canvas" ref={canvas} />;
 }

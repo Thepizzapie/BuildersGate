@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Badge, Button, Group, Table, TextInput } from "@mantine/core";
 import { useAppState, type AssetGroup } from "../../store";
-import { askText, mutate, pollQueue, pollState, previewURL, seatColor, toast, vaultChip } from "../../bridge";
+import { askText, mutate, pollState, previewURL, seatColor, toast } from "../../bridge";
 import { setUrlParams, urlParam } from "../../shell/urlState";
 import { Ti } from "../../shell/Ti";
 import { AssetDrawer } from "./AssetDrawer";
@@ -83,11 +83,11 @@ export default function Assets() {
       label: "What should the next revision improve?", ok: "Queue regeneration" });
     if (reason == null) return;
     const result = await mutate(`/api/artifacts/${id}/regenerate`, { body: { reason }, ok: "regeneration queued" });
-    if (result.ok) { pollState(); pollQueue(); }
+    if (result.ok) pollState();
   }
 
   async function audit() {
-    setAuditing(true); vaultChip("hashing…");
+    setAuditing(true);
     let payload: { counts?: Record<string, number> } | null = null;
     let failed = "";
     try {
@@ -96,7 +96,7 @@ export default function Assets() {
       else payload = await response.json();
     } catch { failed = "backend unreachable — is the dashboard still running?"; }
     setAuditing(false);
-    if (failed) { vaultChip("audit failed"); toast(failed); return; }
+    if (failed) { toast(failed); return; }
     const next = payload?.counts || {};
     const off = (next.modified || 0) + (next.missing || 0) + (next.pending || 0);
     toast(off ? `${off} tracked file(s) need attention — ${next.modified || 0} changed, ${next.missing || 0} missing, ${next.pending || 0} pending`
@@ -192,7 +192,6 @@ export default function Assets() {
         </Table.Tbody>
       </Table></div>
     </section>}
-    <div className="gallery" id="gallery" hidden />
   </div>;
 }
 

@@ -144,13 +144,6 @@ body:has(.bg4) {
 .bg4-navitem .n {
   margin-left: auto; font: 500 10px var(--mono); color: var(--text-3);
 }
-.bg4-navgroup { margin-top: 18px }
-.bg4-navfoot {
-  margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px;
-  font: 500 10px/1.6 var(--mono); color: var(--text-3);
-}
-.bg4-navfoot .ok { color: var(--good, #4ec98f) }
-.bg4-navfoot .bad { color: var(--bad) }
 
 /* ── the screen header ────────────────────────────────────────────────────── */
 .bg4-head {
@@ -159,7 +152,6 @@ body:has(.bg4) {
   background: var(--solid-1); border-bottom: 1px solid var(--line);
   min-width: 0;
 }
-.bg4-title { font: 450 13px var(--sans); color: var(--text); white-space: nowrap }
 .bg4-note {
   font: 500 10px var(--mono); color: var(--text-3);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -262,7 +254,6 @@ body:has(.bg4) .stage {
   border-right: 1px solid var(--line);
 }
 body:has(.bg4) .stage-body { flex: 1; min-height: 0; overflow-y: auto }
-body:has(.bg4) .statusbar { display: none }
 
 /* ── the inspector, as a pop-out ──────────────────────────────────────────
    A COLUMN WAS THE FIRST DRAFT AND IT WAS WRONG for this app: 340px is a
@@ -439,73 +430,7 @@ button.bg4-runhealth-row { width: 100%; cursor: pointer; }
 .bg4-send:disabled { opacity: .5; cursor: default }
 
 /* ── the board ────────────────────────────────────────────────────────────── */
-.bg4-board { padding: 16px; overflow: auto; height: 100% }
 .bg4-lane { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 20px }
-.bg4-lanecard {
-  flex: none; width: 190px; border-radius: 6px; background: var(--solid-2);
-  border: 1px solid var(--line-strong);
-}
-.bg4-lanecard .h {
-  display: flex; align-items: center; gap: 9px; padding: 9px 12px;
-  border-bottom: 1px solid var(--line);
-}
-.bg4-lanecard .h i { font-size: 17px; line-height: 1 }
-.bg4-lanecard .nm {
-  font: 500 10px var(--mono); letter-spacing: .18em;
-  text-transform: uppercase;
-}
-.bg4-lanecard .live {
-  margin-left: auto; font: 500 9px var(--mono); letter-spacing: .14em;
-  text-transform: uppercase; color: var(--text-3); border: 1px solid var(--line);
-  border-radius: 9999px; padding: 2px 8px;
-}
-.bg4-lanecard .load {
-  padding: 9px 12px; font: 500 10px var(--mono); color: var(--text-3);
-}
-.bg4-tasks { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 }
-.bg4-task {
-  width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 6px;
-  background: var(--solid-2); padding: 10px 12px; cursor: pointer;
-}
-.bg4-task.live { border-color: color-mix(in srgb, var(--accent) 35%, transparent) }
-.bg4-task.warn { border-color: color-mix(in srgb, var(--warn, #ffbb45) 40%, transparent) }
-.bg4-task .line { display: flex; align-items: center; gap: 10px; min-width: 0 }
-.bg4-task .line i { font-size: 15px; line-height: 1; flex: none; color: var(--accent) }
-.bg4-task.warn .line i { color: var(--warn, #ffbb45) }
-.bg4-task .ttl {
-  flex: 1; min-width: 0; font: 400 12px var(--sans); color: var(--text);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.bg4-task .badge {
-  flex: none; font: 500 10px var(--mono); letter-spacing: .12em;
-  text-transform: uppercase; padding: 3px 8px; border-radius: 9999px;
-  color: var(--accent); background: var(--accent-soft);
-}
-.bg4-task.warn .badge {
-  color: var(--warn, #ffbb45);
-  background: color-mix(in srgb, var(--warn, #ffbb45) 12%, transparent);
-}
-.bg4-task .note {
-  margin-top: 6px; font: 500 10px var(--mono); color: var(--text-3);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.bg4-task .bg4-bar { margin-left: 0 }
-
-/* A CARD THAT NEEDS A PERSON LOOKS DIFFERENT FROM ONE THAT IS JUST WAITING.
-   `waiting` is the board working and nobody should touch it; `blocked`, `held`
-   and `exhausted` each need somebody, and all three used to render exactly
-   like an ordinary queued row. The border is the tell, because a badge alone
-   is the thing people were already not reading. */
-.bg4-task .badge.needs {
-  color: var(--warn, #ffbb45);
-  background: color-mix(in srgb, var(--warn, #ffbb45) 14%, transparent);
-}
-.bg4-task .note.wait {
-  display: flex; align-items: center; gap: 6px;
-  white-space: normal; line-height: 1.45;
-}
-.bg4-task .note.wait i { flex: none; font-size: 12px }
-.bg4-task .note.wait.needs { color: var(--warn, #ffbb45) }
 
 /* ── the execution path ───────────────────────────────────────────────────
    DEPENDENCY DIRECTION IS THE DOMINANT AXIS. The chain runs down the panel
@@ -858,8 +783,6 @@ body:has(.bg4) :is(#view-agents, #view-brainstorm, #view-seats) > [data-react] {
   display: grid; place-items: center; width: 24px; height: 24px; flex: none;
   border-radius: 5px;
 }
-.bg4-lineage { padding-left: 10px; border-left: 1px solid var(--line) }
-.bg4-lineage-row .dot { width: 6px; height: 6px; border-radius: 50%; flex: none }
 .bg4-msg .foot {
   margin-top: 6px; font: 500 10px var(--mono); color: var(--text-3);
 }
@@ -1197,17 +1120,6 @@ body:has(.bg4) :is(#view-agents, #view-brainstorm, #view-seats) > [data-react] {
 .bg4-console-quiet b { font: 450 13px var(--sans); color: var(--text-2) }
 .bg4-console-quiet span { font: 400 12px/1.7 var(--sans); color: var(--text-3) }
 
-/* The delegation graph. Scrolls in both axes — a fan-out is whatever shape it
-   is, and squeezing it into the rail's width would make every label unreadable
-   to avoid one scrollbar. */
-.bg4-graph { flex: 1; min-height: 0; overflow: auto; padding: 10px }
-.bg4-graph .nd { cursor: pointer }
-.bg4-graph .nd:hover rect:first-of-type { fill: var(--surface-3) }
-.bg4-graph text { font-family: var(--mono); pointer-events: none }
-.bg4-graph .id { font-size: 9px; fill: var(--text-3) }
-.bg4-graph .ti { font-size: 10px; fill: var(--text) }
-.bg4-graph .st { font-size: 9px }
-
 /* ── the adjustable board rail ─────────────────────────────────────────────
    THE BOARD GETS THE ROOM, NOT THE EMPTY CONSOLE.
 
@@ -1292,18 +1204,6 @@ body:has(.bg4) :is(#view-agents, #view-brainstorm, #view-seats) > [data-react] {
    A tool result is one line of JSON. The collapsed row shows the first 160
    characters — which for a failure is the opening brace and `"ok": false`,
    with the reason starting exactly where the slice ends. So the row opens. */
-.bg4-steprow {
-  display: flex; align-items: baseline; gap: 8px; width: 100%;
-  border: 0; background: transparent; padding: 0; cursor: pointer;
-  color: inherit; text-align: left;
-}
-.bg4-steprow:disabled { cursor: default }
-.bg4-steprow:hover:not(:disabled) .lab { color: var(--accent) }
-.bg4-steprow .err {
-  font: 500 9px var(--mono); letter-spacing: .12em; text-transform: uppercase;
-  color: var(--bad); border: 1px solid var(--bad-line); border-radius: 3px;
-  padding: 1px 5px;
-}
 /* A failed step reads as failed from the gutter, without opening it — a run
    that continued past a refusal is the case this exists to surface. */
 .bg4-step.bad .dot { color: var(--bad); border-color: var(--bad-line) }
@@ -1435,14 +1335,6 @@ html.bg-framed body { padding-top: 44px }
    It was static text and there was no other way to switch, so a second game on
    the same machine was unreachable from inside the app. */
 .bg4-projswitch { position: relative; display: flex }
-.bg4-projbtn {
-  display: flex; align-items: center; gap: 6px; width: 100%;
-  background: none; border: 0; padding: 0; cursor: pointer; text-align: left;
-  color: inherit; font: inherit;
-}
-.bg4-projbtn .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis }
-.bg4-projbtn .cv { flex: none; font-size: 9px; color: var(--text-3) }
-.bg4-projbtn:hover .nm { color: var(--text) }
 
 /* Opens UPWARD: the footer sits at the bottom of the rail, so a menu dropping
    down would render off-screen. */
@@ -1507,8 +1399,8 @@ html.bg-framed body { padding-top: 44px }
    The rule: STRUCTURE gets --line, everything INSIDE a panel gets --line-soft.
    A list row and a panel boundary were the same colour, so a list of four rows
    read as four panels. */
-.bg4-set, .bg4-settings-group, .bg4-row, .bg4-panel > * + * { border-color: var(--line-soft) }
-.bg4-card, .bg4-panel, .bg4-settings-split { border-radius: 12px }
+.bg4-set, .bg4-settings-group, .bg4-row { border-color: var(--line-soft) }
+.bg4-settings-split { border-radius: 12px }
 
 /* ── first-run card, on Mantine ──────────────────────────────────────────────
    The only bespoke pieces left are the two that Mantine has no component for:
@@ -1530,12 +1422,7 @@ html.bg-framed body { padding-top: 44px }
 
 /* ── ORBIT'S GLASS, WIRED TO THE SHELL THAT ACTUALLY EXISTS ──────────────────
    The theme defines --glass-1/2/3 and --glass-filter (blur 28px, saturate
-   165%), and before this exactly three rules in the product consumed them:
-   `.rail-inner`, `.statusbar` and `.nc-node`. The first two are DEAD MARKUP —
-   the rail and the status bar became .bg4-rail and .bg4-head when the shell
-   moved into React, and the glass did not come with them. So the theme whose
-   entire premise is "glass on vanta black" was rendering glass on the graph
-   nodes and nowhere else.
+   165%). The rules below spend them on .bg4-rail, .bg4-head and what floats.
 
    Everything else in the theme got the alpha fill WITHOUT the blur, which is
    not glass — it is a hole. Nobody notices on a panel lying flat on the page,
@@ -1566,15 +1453,7 @@ html.bg-framed body { padding-top: 44px }
   -webkit-backdrop-filter: var(--glass-filter);
 }
 
-:root[data-theme="orbit"] :is(
-    .bg4-projmenu, .nt-drawer, .inspector, .asset-drawer, .toast, .bgs-pop,
-    .bs-drawer, .bs-drawer-h, .ask-card, .ask-pickbox, .pk-card, .fr-card,
-    .review-shell, .wl-modal-card,
-    .mantine-Menu-dropdown, .mantine-Popover-dropdown,
-    .mantine-Select-dropdown, .mantine-Combobox-dropdown,
-    .mantine-MultiSelect-dropdown, .mantine-Autocomplete-dropdown,
-    .mantine-HoverCard-dropdown, .mantine-Modal-content,
-    .mantine-Drawer-content) {
+:root[data-theme="orbit"] :is(.bg4-projmenu,.nt-drawer,.toast,.bgs-pop,.bs-drawer,.bs-drawer-h,.ask-card,.ask-pickbox,.pk-card,.fr-card,.review-shell,.mantine-Menu-dropdown,.mantine-Popover-dropdown,.mantine-Select-dropdown,.mantine-Combobox-dropdown,.mantine-MultiSelect-dropdown,.mantine-Autocomplete-dropdown,.mantine-HoverCard-dropdown,.mantine-Modal-content,.mantine-Drawer-content) {
   /* FROSTED. The engine does support backdrop-filter — proven with an
      isolated probe served from this very app: a page of hard diagonal stripes
      behind a blurred pane came back as a smooth wash, and
@@ -1824,9 +1703,6 @@ body.ptn-open .bg4 {
     linear-gradient(180deg,#170d1d 0%,#100914 100%);
   border-color:color-mix(in srgb,var(--accent) 34%,var(--line));
   box-shadow:inset 0 0 0 1px rgba(255,200,87,.025),var(--shadow-3);
-}
-:root[data-theme="mythic"] .bg4-brand {
-  background:radial-gradient(circle at 50% 40%,rgba(211,108,255,.18),transparent 64%);
 }
 :root[data-theme="mythic"] :is(.bg4-navitem[aria-current="true"],.bg4-nav .active,.bg4-rail .active) {
   color:var(--text); background:linear-gradient(90deg,rgba(211,108,255,.16),rgba(255,200,87,.06));

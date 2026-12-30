@@ -164,16 +164,6 @@ const WALL_H = 0.85;
 const LIGHT_DX = -0.18;
 const LIGHT_DY = 0.42;
 
-/* Where the floor's own UI sprites live. Separate from the env sprites because
-   these are chrome the building is drawn WITH rather than things standing in
-   it. */
-const UI = "/static/img/floor/ui";
-
-/* THE NINE-SLICE MARGIN OF bubble-box.png, IN THAT SPRITE'S OWN PIXELS.
-   Measured off the generated art's alpha channel (65px corner notch at the
-   1024 generation size, shipped at quarter scale) rather than chosen. If the
-   bubble sprite is ever regenerated this number is regenerated with it. */
-const BUBBLE_MARGIN = 16;
 const PLATE_BG = "rgba(24,23,28,0.88)";
 const PLATE_TEXT = "#bab6ae";
 
@@ -273,15 +263,6 @@ export type DrawState = {
   spots: Map<string, Spot>;
   nav: Nav;
   picked: string;
-  /* Whether the lounge radio is playing. It is the ONE piece of state on this
-     floor that is not a fact about the board, and it is here because the radio
-     is drawn differently when it is on - a control that looks identical in both
-     states is a switch nobody can read. */
-  musicOn: boolean;
-  /* WHAT THE LOUNGE IS SAYING AND WHO IS SAYING IT, or null for silence.
-     Chosen by the pane, not here - the renderer must not decide who talks any
-     more than it decides who is running. */
-  banter: { seat: string; line: string } | null;
 };
 
 type CharState = {
@@ -304,29 +285,10 @@ export class FloorRenderer {
   /* Milliseconds since the renderer started, for anything that animates on its
      own clock rather than a character's. */
   private clock = 0;
-  /* Is the pointer over the lounge radio. Tracked so the one clickable prop on
-     the floor can say so, and so the cursor can change over it - a canvas has
-     no :hover, and without this the radio is a picture of a radio. */
-  private hoverRadio = false;
   /* Which character the pointer is over, so the tooltip is only rewritten when
      it changes rather than on every mousemove. */
   private hoverPerson = "";
-  /* Which line the bubble is currently showing, and when it appeared - the fade
-     is a property of the LINE changing, and the line changes on a 15s hook tick
-     that knows nothing about frames. */
-  private bubbleFor = "";
-  private bubbleAt = 0;
-
   onClick: ((seat: string) => void) | null = null;
-  /** Clicked the lounge radio. Separate from onClick because it selects
-   *  nothing - it is a switch, not a way into the inspector. */
-  onRadio: (() => void) | null = null;
-  /** Is there a soundtrack to switch at all. Drives the radio's hover state and
-   *  its tooltip; the prop is still drawn either way, because a lounge with no
-   *  radio in it because nobody ran the generator is a stranger floor than a
-   *  lounge with a radio nobody has loaded a tape into. */
-  radioLive = false;
-
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const ctx = canvas.getContext("2d");
@@ -351,17 +313,6 @@ export class FloorRenderer {
     const my = (e.clientY - rect.top) * (this.canvas.height / rect.height);
     const pad = this.padding();
     return { x: (mx - pad.x) / this.cell, y: (my - pad.y) / this.cell };
-  }
-
-  private radioAt(x: number, y: number): boolean {
-    for (const room of this.data?.plan.rooms || []) {
-      for (const prop of room.props) {
-        if (prop.kind !== "radio") continue;
-        if (x >= prop.x - 0.5 && x < prop.x + prop.w + 0.5
-            && y >= prop.y - 0.5 && y < prop.y + prop.h + 0.5) return true;
-      }
-    }
-    return false;
   }
 
   /** Which character is under this point, or "". Nearest-to-camera first, so a
@@ -410,28 +361,14 @@ export class FloorRenderer {
       }
     }
 
-    const hot = this.radioAt(at.x, at.y);
-    if (hot === this.hoverRadio && !who) return;
-    this.hoverRadio = hot;
-    if (who) return;
-    /* NO TOOLTIP WHEN THERE IS NOTHING TO PLAY. `radioLive` is false when no
-       track set has been generated, and a radio that offers to turn on and then
-       does nothing is worse than one that says nothing. */
-    this.canvas.title = hot && this.radioLive
-      ? (this.data.musicOn ? "turn the radio off" : "turn the radio on")
-      : "";
   };
 
   private handleLeave = () => {
-    this.hoverRadio = false;
     this.hoverPerson = "";
     this.canvas.title = "";
   };
 
   private handleClick = (e: MouseEvent) => {
-    /* Guarded on the DATA only. The radio is a switch that needs no selection
-       target, so a mount with no onClick - the stream overlay - can still
-       answer a click on it. */
     if (!this.data) return;
     const at = this.cellAt(e);
 
@@ -454,14 +391,6 @@ export class FloorRenderer {
     const hit = this.personAt(at.x, at.y);
     if (hit && this.onClick) {
       this.onClick(hit);
-      return;
-    }
-
-    /* THE RADIO NEXT, because it sits INSIDE the lounge and the lounge is
-       itself a click target. Last-drawn-wins is what a reader expects from a
-       thing drawn on top of another thing. */
-    if (this.radioAt(at.x, at.y)) {
-      this.onRadio?.();
       return;
     }
 
@@ -1227,41 +1156,6 @@ export class FloorRenderer {
     sh(ctx.createLinearGradient(W2 - t2, 0, W2 - t2 - drop, 0));
     ctx.fillRect(W2 - t2 - drop, t2, drop, H2 - t2 * 2);
 
-    /* THE SPEECH BUBBLE, above everything including the nameplates, because a
-       line half behind a plate is a line nobody reads.
-
-       THIS IS DRAWN AS SPEECH, WITH A TAIL, POINTING AT A PERSON - which the
-       floor plan explicitly forbade, and the ban is lifted by the user rather
-       than forgotten. Worth recording WHY it was safe to lift: the objection
-       was never the shape of the box, it was that a canned line could be
-       mistaken for an agent's real output. That is prevented by WHEN this can
-       exist, not by how it looks. floorIsQuiet gates it on every seat idle,
-       nothing running, queued, dispatched or in review, no gate, no question,
-       the director not mid-reply and nothing on the handover desk - so at the
-       moment a bubble is on screen there is provably no real output anywhere
-       for it to be confused with, and the instant any of that changes the line
-       is cleared on the same frame. */
-    /* THE BUBBLE FADES RATHER THAN BLINKING. A line that appears instantly at
-       full opacity reads as a UI element being switched on; one that lifts and
-       fades in over a third of a second reads as somebody starting to talk. The
-       fade runs on the renderer's own clock, not on a React transition, because
-       the line arrives from a hook that fires every fifteen seconds and nothing
-       should re-render for an animation. */
-    if (this.data.banter && this.data.banter.line) {
-      const ch = this.chars.get(this.data.banter.seat);
-      if (ch) {
-        if (this.bubbleFor !== this.data.banter.line) {
-          this.bubbleFor = this.data.banter.line;
-          this.bubbleAt = this.clock;
-        }
-        const age = this.clock - this.bubbleAt;
-        const fade = Math.min(1, age / 320);
-        this.drawBubble(ch, this.data.banter.line, fade);
-      }
-    } else {
-      this.bubbleFor = "";
-    }
-
     /* ── the air ──────────────────────────────────────────────────────────────
 
        DUST IN THE LIGHT, and it is the only thing on this floor that moves when
@@ -1788,15 +1682,12 @@ export class FloorRenderer {
 
   private drawRadio(px: number, py: number, pw: number, ph: number) {
     const { ctx } = this;
-    const on = !!this.data?.musicOn;
-    const hot = this.hoverRadio && this.radioLive;
-    const t = this.clock;
 
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(px + pw * 0.05, py + ph * 0.88, pw * 0.9, ph * 0.18);
 
     /* The body. */
-    ctx.fillStyle = on ? "#5a4a3a" : "#403a34";
+    ctx.fillStyle = "#403a34";
     ctx.fillRect(px, py, pw, ph);
     ctx.fillStyle = "rgba(255,255,255,0.16)";
     ctx.fillRect(px, py, pw, Math.max(1, ph * 0.2));
@@ -1804,50 +1695,22 @@ export class FloorRenderer {
     /* Two speaker cones and a dial between them. */
     const r = Math.min(pw, ph) * 0.19;
     const cy = py + ph * 0.58;
+    ctx.fillStyle = "#2a2620";
     for (const cxp of [px + pw * 0.26, px + pw * 0.74]) {
       ctx.beginPath();
       ctx.arc(cxp, cy, r, 0, Math.PI * 2);
-      ctx.fillStyle = on ? "#ff6a3d" : "#2a2620";
-      ctx.globalAlpha = on ? 0.55 + 0.25 * Math.sin(t / 260) : 1;
       ctx.fill();
-      ctx.globalAlpha = 1;
     }
-    ctx.fillStyle = on ? "#ffd8a8" : "#6a625a";
+    ctx.fillStyle = "#6a625a";
     ctx.fillRect(px + pw * 0.44, cy - r * 0.5, pw * 0.12, r);
 
     /* The antenna, leaning the way an antenna leans. */
-    ctx.strokeStyle = on ? "#ffd8a8" : "#6a625a";
+    ctx.strokeStyle = "#6a625a";
     ctx.lineWidth = Math.max(1, pw * 0.035);
     ctx.beginPath();
     ctx.moveTo(px + pw * 0.86, py + ph * 0.1);
     ctx.lineTo(px + pw * 1.08, py - ph * 0.5);
     ctx.stroke();
-
-    /* Notes, only while it is playing. Three of them on staggered phases so it
-       reads as a stream rather than a pulse. */
-    if (on) {
-      ctx.fillStyle = "#ff6a3d";
-      for (let i = 0; i < 3; i++) {
-        const phase = ((t / 1400) + i / 3) % 1;
-        ctx.globalAlpha = Math.max(0, 0.85 - phase);
-        const nx = px + pw * (0.5 + 0.42 * Math.sin(phase * 5 + i * 2));
-        const ny = py - ph * (0.25 + phase * 1.7);
-        const nr = Math.max(1, pw * 0.075);
-        ctx.beginPath();
-        ctx.arc(nx, ny, nr, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillRect(nx + nr * 0.7, ny - nr * 2.6, Math.max(1, nr * 0.5), nr * 2.6);
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    if (hot) {
-      ctx.strokeStyle = "#ff6a3d";
-      ctx.lineWidth = 1.5;
-      ctx.globalAlpha = 0.8;
-      ctx.strokeRect(px - 2, py - 2, pw + 4, ph + 4);
-      ctx.globalAlpha = 1;
-    }
   }
 
   private drawCharacter(p: Occupant, ch: CharState) {
@@ -1980,133 +1843,6 @@ export class FloorRenderer {
       ctx.textAlign = "left";
       ctx.textBaseline = "alphabetic";
     }
-  }
-
-  /* ONE SPEECH BUBBLE, NINE-SLICED FROM A GENERATED SPRITE.
-   *
-   * THE ART IS GENERATED, THE GEOMETRY IS MEASURED. The balloon was drawn by
-   * nano-banana-2 and its slice margins were read OFF ITS OWN ALPHA CHANNEL
-   * rather than eyeballed - box 870x485 with 65px corner notches at the
-   * generated size, scaled to a quarter and shipped at 218x121 with a 16px
-   * margin. Eyeballing that number is how a nine-slice ends up with one corner
-   * a pixel wider than the other three, which nothing catches until a wide line
-   * stretches it.
-   *
-   * NINE-SLICE IS WHY THE CORNERS ARE A SEPARATE DRAW. A bubble holds one line
-   * or three, so the box has to stretch - but stretching the whole sprite
-   * smears the corner notches and the border thickness with it. The four
-   * corners are blitted at their true size, the four edges are stretched along
-   * one axis only, and the middle is stretched both ways. That is what lets one
-   * 218px sprite be any size without ever looking scaled.
-   *
-   * THE TAIL IS A SEPARATE SPRITE, not part of the nine-slice, because it has
-   * to sit under the box at the SPEAKER's x rather than at the box's centre -
-   * when the clamp pushes a bubble sideways to keep it inside the building, the
-   * tail still has to point at whoever is talking.
-   *
-   * IF THE SPRITE HAS NOT LOADED, NOTHING IS DRAWN. Not a fallback rectangle: a
-   * different-looking bubble appearing for the first two seconds of a session
-   * is worse than a line that starts a moment late, and the sprite is a local
-   * file that will be there on the next frame.
-   */
-  private drawBubble(ch: CharState, line: string, fade: number) {
-    const { ctx, cell } = this;
-    const box = getImg(`${UI}/bubble-box.png`);
-    const tail = getImg(`${UI}/bubble-tail.png`);
-    if (!box || !tail) return;
-
-    const px = (n: number) => Math.round(n);
-    const font = Math.max(7, Math.round(cell * 0.34));
-    ctx.font = `500 ${font}px "Segoe UI", Arial, sans-serif`;
-
-    /* Wrapped here because a canvas has no line box: fillText runs a sentence
-       off the side of the building rather than turning it over. */
-    /* NARROW ON PURPOSE. A bubble is drawn over a room eight cells wide, so a
-       box wider than about five cells covers the room it is standing in - which
-       was the whole objection to putting banter on the floor. Narrow forces the
-       wrap to two short lines, which is the shape the short pool was written
-       for. */
-    const maxW = Math.min(cell * 5, this.canvas.width * 0.22);
-    const lines: string[] = [];
-    let run = "";
-    for (const word of line.split(" ")) {
-      const test = run ? `${run} ${word}` : word;
-      if (ctx.measureText(test).width > maxW && run) { lines.push(run); run = word; }
-      else run = test;
-    }
-    if (run) lines.push(run);
-
-    const M = BUBBLE_MARGIN;
-    const padX = Math.max(M * 0.7, font * 0.55);
-    const padY = Math.max(M * 0.5, font * 0.34);
-    const lineH = px(font * 1.28);
-    const textW = Math.max(...lines.map((l) => ctx.measureText(l).width));
-    const boxW = Math.max(px(textW + padX * 2), M * 2 + 4);
-    const boxH = Math.max(px(lines.length * lineH + padY * 2), M * 2 + 2);
-
-    const feetY = ch.y * cell;
-    const headY = feetY - cell * 2.7;
-    /* SCALED FROM THE CELL, NOT FROM A CONSTANT. This read `cell / 26`, a
-       reference size that meant nothing to anything else on the floor: at a
-       28px cell the tail came out bigger than the character it pointed at. A
-       tail is a detail on a speech bubble, so it is sized as a fraction of a
-       cell like every other detail here. */
-    const tailW = Math.max(3, cell * 0.42);
-    const tailH = px(tailW * (tail.naturalHeight / tail.naturalWidth));
-    /* Rises as it fades in. A bubble that appears at its final position reads
-       as a panel being switched on; one that lifts reads as somebody speaking. */
-    let bx = px(ch.x * cell - boxW / 2);
-    let by = px(headY - boxH - tailH - cell * (0.15 + (1 - fade) * 0.45));
-
-    const plan = this.data!.plan;
-    const edge = px(cell * 0.25);
-    bx = Math.max(edge, Math.min(bx, px(plan.cols * cell - boxW - edge)));
-    by = Math.max(edge, by);
-
-    ctx.globalAlpha = fade;
-    ctx.imageSmoothingEnabled = false;
-
-    /* The tail first, so the box's bottom edge covers where they meet. */
-    const tw = px(tailW);
-    const tx = Math.max(bx + M, Math.min(px(ch.x * cell - tw / 2), bx + boxW - M - tw));
-    ctx.drawImage(tail, tx, by + boxH - 1, tw, tailH);
-
-    /* THE NINE SLICES. Source margins are the measured M; destination corners
-       are drawn at that same size so they never scale. */
-    const sw = box.naturalWidth;
-    const sh = box.naturalHeight;
-    const midSW = sw - M * 2;
-    const midSH = sh - M * 2;
-    const midDW = boxW - M * 2;
-    const midDH = boxH - M * 2;
-    const put = (sx: number, sy: number, sW: number, sH: number,
-                 dx: number, dy: number, dW: number, dH: number) => {
-      if (sW <= 0 || sH <= 0 || dW <= 0 || dH <= 0) return;
-      ctx.drawImage(box, sx, sy, sW, sH, dx, dy, dW, dH);
-    };
-    put(0, 0, M, M, bx, by, M, M);
-    put(M, 0, midSW, M, bx + M, by, midDW, M);
-    put(sw - M, 0, M, M, bx + boxW - M, by, M, M);
-    put(0, M, M, midSH, bx, by + M, M, midDH);
-    put(M, M, midSW, midSH, bx + M, by + M, midDW, midDH);
-    put(sw - M, M, M, midSH, bx + boxW - M, by + M, M, midDH);
-    put(0, sh - M, M, M, bx, by + boxH - M, M, M);
-    put(M, sh - M, midSW, M, bx + M, by + boxH - M, midDW, M);
-    put(sw - M, sh - M, M, M, bx + boxW - M, by + boxH - M, M, M);
-
-    ctx.imageSmoothingEnabled = true;
-
-    /* PALE TEXT ON THE DARK BALLOON, and NOT IN A SEAT COLOUR. Everything else
-       on this floor belonging to a seat is tinted with it; this deliberately is
-       not, because the one property it must keep is not looking like that seat
-       reporting something real. */
-    ctx.fillStyle = "#d6d2ca";
-    ctx.textBaseline = "top";
-    lines.forEach((l, i) => {
-      ctx.fillText(l, bx + padX, by + padY + i * lineH + px(lineH * 0.08));
-    });
-    ctx.textBaseline = "alphabetic";
-    ctx.globalAlpha = 1;
   }
 
   private drawPlate(room: PlanRoom, occ?: Occupant) {
