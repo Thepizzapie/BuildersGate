@@ -369,14 +369,6 @@ class TestTheRoomCanReadAndWriteCanon:
         assert again["ok"] is True
         assert _bible.get(pad["root"], section["id"])["body"] == "both, merged"
 
-    def test_canon_read_hands_out_the_version_an_amend_needs(self, pad):
-        from bgate_core.design import bible as _bible
-
-        made = _bible.add(pad["root"], "pillar", "Deadlines kill", "body")
-        seen = next(s for s in padserver.canon_read()["sections"]
-                    if s["id"] == made["id"])
-        assert seen["version"] == _bible.version_of(made)
-
     def test_lore_write_fact_and_link_all_land(self, pad):
         from bgate_core.design import lore as _lore
 

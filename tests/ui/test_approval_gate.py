@@ -16,7 +16,6 @@ import pytest
 
 from bgate_core.store import artifacts
 from bgate_ui import api
-from bgate_ui.agents import dispatch
 
 
 @pytest.fixture(autouse=True)

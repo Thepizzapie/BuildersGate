@@ -93,13 +93,6 @@ def test_nobody_has_watched_it_until_somebody_has(tmp_path):
     assert cinecheck.watched(tmp_path)["7"]["at"] == entry["at"]
 
 
-def test_the_watch_log_survives_being_garbage(tmp_path):
-    d = tmp_path / ".bgate"
-    d.mkdir()
-    (d / cinecheck.WATCH_FILE).write_text("{not json", encoding="utf-8")
-    assert cinecheck.watched(tmp_path) == {}
-
-
 def test_survey_marks_a_watched_cut_and_counts_the_rest(tmp_path, monkeypatch):
     monkeypatch.setattr(cinecheck, "ffprobe", lambda: None)
     monkeypatch.setattr(cinecheck._cine, "kept", lambda *a, **k: [

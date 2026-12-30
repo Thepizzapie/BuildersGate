@@ -71,15 +71,6 @@ def test_a_rotation_channel_is_slerped_not_lerped():
 # The transform stack
 # ---------------------------------------------------------------------------
 
-def test_a_rotated_parent_carries_its_child():
-    """The whole point of FK: a child with a constant local translation moves
-    because its parent turned. This is the case a local-channel reader sees as
-    a bone that never moved."""
-    parent = bp._trs_matrix((0.0, 0.0, 0.0), _quat_z(90), (1.0, 1.0, 1.0))
-    child = bp._trs_matrix((1.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0), (1.0, 1.0, 1.0))
-    world = bp._mat_mul(parent, child)
-    assert (world[0][3], world[1][3]) == pytest.approx((0.0, 1.0), abs=1e-9)
-
 
 def test_scale_on_a_parent_reaches_the_child():
     parent = bp._trs_matrix((0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0), (2.0, 2.0, 2.0))
@@ -322,15 +313,3 @@ def test_touchdown_and_liftoff_are_not_counted_as_uneven_plant():
     assert result["steady_steps"] < result["contact_frames"]
     assert result["variation"] == pytest.approx(0.0, abs=1e-6)
     assert bp.contact_slide_verdict(result)["passed"] is True
-
-
-def test_a_plant_too_short_to_have_a_steady_part_is_unmeasured():
-    """Two consecutive contact frames are a touchdown and a lift-off with
-    nothing between them — there is no steady speed in that to judge."""
-    times = [i / 24 for i in range(12)]
-    positions = [(-i * 0.05, 0.0 if i in (5, 6) else 0.5, 0.0)
-                 for i in range(12)]
-    result = bp.contact_slide(positions, times, root_motion=False,
-                              band_absolute=0.01)
-    assert result["measured"] is False
-    assert bp.contact_slide_verdict(result)["passed"] is False

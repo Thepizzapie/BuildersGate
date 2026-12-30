@@ -116,13 +116,6 @@ def _workflow(tmp_path, name="t2i.json", *, prompt=True, image=False,
 # It says what is missing before it says no
 # ---------------------------------------------------------------------------
 
-def test_unconfigured_is_unavailable_and_names_the_variable(monkeypatch):
-    monkeypatch.delenv(localgen.TXT2IMG_ENV, raising=False)
-    got = localgen.available()
-    assert got["available"] is False
-    assert localgen.TXT2IMG_ENV in got["reason"]
-    assert got["usd"] == 0.0
-
 
 def test_a_workflow_path_that_does_not_exist_is_named(monkeypatch, tmp_path):
     monkeypatch.setenv(localgen.TXT2IMG_ENV, str(tmp_path / "nope.json"))

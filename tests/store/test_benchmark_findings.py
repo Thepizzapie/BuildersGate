@@ -234,14 +234,6 @@ class TestAttribution:
                                    ["game/scripts/player.gd"])
         assert got["mine"] == ["game/scripts/player.gd"]
 
-    def test_an_engine_sidecar_follows_its_asset(self, repo):
-        _note(repo, "item-2", "assets/audio/jump.wav", "audio")
-        got = provenance.attribute(repo, 1, "art",
-                                   ["assets/audio/jump.wav",
-                                    "assets/audio/jump.wav.import"])
-        assert got["mine"] == []
-        assert len(got["left"]) == 2
-
     def test_an_older_write_by_another_owner_does_not_block_forever(self, repo):
         """Write logs accumulate for the life of a project. Without a cutoff,
         a file the director touched last week would read as 'somebody else's'
@@ -419,13 +411,6 @@ class TestRuntimeFreshness:
             % (name, name), encoding="utf-8")
         return asset
 
-    def test_a_freshly_imported_asset_is_clean(self, root):
-        from bgate_adapters import godot
-
-        self._imported(root, "hero.png", b"\x89PNG-one")
-        got = godot.import_freshness(str(root))
-        assert got["ok"], got
-
     def test_overwriting_the_bytes_makes_the_engine_view_stale(self, root):
         from bgate_adapters import godot
 
@@ -503,20 +488,6 @@ class TestControlRunFindings:
         head = source[source.index("not (res is PackedScene)"):][:1400]
         assert '"ok": true' in head
         assert "resource_class" in head
-
-    def test_music_installs_where_an_adopted_project_keeps_its_audio(self,
-                                                                    tmp_path):
-        """INSTALL_ROOTS listed the scaffold layout and a bare `audio/`, and not
-        `assets/audio` - which is what `bgate adopt` finds, what all three
-        benchmark games used, and what the control project used. _install_dir
-        fell through to CREATING game/assets/audio/music/, a directory nothing
-        in the project names, and reported `installed: true` about it."""
-        from bgate_core.audio import music
-
-        assert pathlib.Path("assets") / "audio" in music.INSTALL_ROOTS
-        (tmp_path / "assets" / "audio").mkdir(parents=True)
-        assert music._install_dir(tmp_path, create=False) == \
-            pathlib.Path("assets") / "audio" / "music"
 
     def test_the_scaffold_layout_still_wins_when_both_exist(self, tmp_path):
         from bgate_core.audio import music

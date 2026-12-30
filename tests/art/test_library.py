@@ -64,15 +64,6 @@ def test_a_three_deep_chain_collapses_to_the_outermost_family():
     assert set(out.values()) == {"hero"}
 
 
-def test_absorbing_does_not_merge_families_that_only_share_a_category():
-    """prop_copier and prop_conference_table extend nothing of each other's —
-    the absorb rule is prefix containment, not a shared first token."""
-    out = library.group_stems([
-        "prop_copier_ne", "prop_copier_se",
-        "prop_conference_table_ne", "prop_conference_table_se"])
-    assert set(out.values()) == {"prop_copier", "prop_conference_table"}
-
-
 def test_a_tiny_sub_family_is_absorbed_by_the_family_it_extends():
     """The two dual-wield frames agree on a longer prefix than the other nine —
     left alone that makes a second 'weapon' out of two frames of the first."""

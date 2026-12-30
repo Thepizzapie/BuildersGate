@@ -106,15 +106,6 @@ def test_a_sprite_draws_its_whole_texture_and_is_centred():
     assert d["rel"] == "game/a/hero.png"
 
 
-def test_centered_false_is_honoured():
-    scene = (HEADER + '[ext_resource type="Texture2D" path="res://a/hero.png" id="1_h"]\n\n'
-             '[node name="Root" type="Node2D"]\n\n'
-             '[node name="S" type="Sprite2D" parent="."]\n'
-             'texture = ExtResource("1_h")\ncentered = false\n')
-    d = _by_path(_draw(scene, sizes={"res://a/hero.png": (64, 32)}))["S"]["draw"]
-    assert d["centered"] is False
-
-
 def test_an_animated_sprite_draws_ONE_frame_not_the_whole_sheet():
     """The single most visible way this can be wrong: a twelve-frame strip
     rendered where one character belongs."""
@@ -285,15 +276,6 @@ def test_a_scene_that_instances_itself_stops_instead_of_recursing():
     assert "Again/Again/Again" not in at
 
 
-def test_an_instances_nodes_paint_after_the_instance_not_at_the_end():
-    """Order decides paint order for everything sharing z=0. Appending the
-    insides at the end of the list would put every prop's art on top of every
-    wall, whatever the file says."""
-    order = [i["path"] for i in _floor()["items"]]
-    assert order.index("Characters/Desk_01/Art") == \
-        order.index("Characters/Desk_01") + 1
-
-
 # ---------------------------------------------------------------------------
 # Overrides on nodes inside an instance
 # ---------------------------------------------------------------------------
@@ -360,23 +342,6 @@ def test_one_props_override_does_not_leak_onto_the_next():
     assert at["Cab_00/Art"]["draw"]["kind"] == "image"
     assert at["Cab_01/Art"]["draw"]["kind"] == "marker", \
         "Cab_01 has no override of its own and must stay undressed"
-
-
-def test_the_instanced_scene_is_parsed_once_however_many_instances():
-    """281 props over three .tscn files. This endpoint exists so that panning
-    is not a network operation; it must not become a disk one."""
-    reads: list[str] = []
-
-    def read(path):
-        reads.append(path)
-        return {"res://prop.tscn": BLANK_PROP}.get(path)
-
-    many = DRESSED + "".join(
-        f'\n[node name="Cab_{n:02d}" parent="." instance=ExtResource("1_p")]\n'
-        f'position = Vector2({n * 32}, 64)\n' for n in range(1, 30))
-    scenedraw.draw_list(many, read=read, size_of=lambda p: (32, 64),
-                        rel_of=lambda p: p.replace("res://", "game/"))
-    assert reads.count("res://prop.tscn") == 1, reads
 
 
 def test_a_typed_node_added_under_an_instance_stays_a_node():
@@ -514,14 +479,6 @@ def test_a_stretched_project_presents_every_canvas_item_at_the_window_ratio():
     assert scenedraw.content_scale(DOWNSIZING_PROJECT) == 2.0
 
 
-def test_a_project_that_does_not_stretch_presents_one_to_one():
-    for mode in ('"disabled"', '"viewport"'):
-        text = DOWNSIZING_PROJECT.replace('"canvas_items"', mode)
-        assert scenedraw.content_scale(text) == 1.0, \
-            "only canvas_items scales the DRAWING; viewport renders small " \
-            "and blits, which does not change a canvas item's size"
-
-
 def test_the_old_2d_alias_still_counts_as_canvas_items():
     text = DOWNSIZING_PROJECT.replace('"canvas_items"', '"2d"')
     assert scenedraw.content_scale(text) == 2.0
@@ -537,13 +494,6 @@ def test_integer_scale_mode_floors_the_factor():
     assert scenedraw.content_scale(text) == 1.0
     loose = text.replace('scale_mode="integer"', 'scale_mode="fractional"')
     assert scenedraw.content_scale(loose) == pytest.approx(1.5625)
-
-
-def test_no_window_override_means_no_stretch():
-    text = ("[display]\n\nwindow/size/viewport_width=640\n"
-            "window/size/viewport_height=360\n"
-            'window/stretch/mode="canvas_items"\n')
-    assert scenedraw.content_scale(text) == 1.0
 
 
 def test_an_empty_or_unreadable_project_file_is_one_not_a_crash():

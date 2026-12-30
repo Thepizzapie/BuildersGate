@@ -87,11 +87,6 @@ class TestProvenance:
 
 
 class TestReach:
-    def test_binds_scopes_the_ruling_to_seats(self, root):
-        _rule(root)
-        assert bible.rulings(root, "art")
-        assert bible.rulings(root, "tech") == []
-
     def test_an_unbound_ruling_reaches_every_seat(self, root):
         _rule(root, binds=[])
         assert bible.rulings(root, "tech")

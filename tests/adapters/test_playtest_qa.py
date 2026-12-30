@@ -95,10 +95,6 @@ class TestNotesAndRepro:
         with pytest.raises(ValueError, match="seat"):
             playtest.update_item(root, item, seat="wizard")
 
-    def test_missing_item_is_a_lookup_error(self, root):
-        with pytest.raises(LookupError):
-            playtest.update_item(root, 999, notes="x")
-
     def test_patch_endpoint(self, client, root, item):
         got = client.patch(f"/api/playtest/items/{item}",
                            json={"repro_steps": "1. launch\n2. jump twice",

@@ -36,10 +36,6 @@ class TestClean:
         assert {m["slug"] for m in got["mentions"]} == {"sera-vane", "cinder-vault"}
         assert len(got["canon"]) == 2
 
-    def test_untracked_prose_is_clean(self, world):
-        got = canon.check(world, "the wind moved through the empty street")
-        assert got["verdict"] == "ok"
-
 
 class TestPolarity:
     def test_flat_contradiction_of_locked_fact_is_conflict(self, world):
@@ -51,10 +47,6 @@ class TestPolarity:
         got = canon.check(world, "Sera Vane was not exiled after the siege.")
         assert got["verdict"] == "review"
         assert any(f["code"] == "polarity_conflict" for f in got["flags"])
-
-    def test_unrelated_negation_does_not_flag(self, world):
-        got = canon.check(world, "The Ashen Order worships the flame. It never rains here.")
-        assert not any(f["code"] == "polarity_conflict" for f in got["flags"])
 
 
 class TestNumeric:

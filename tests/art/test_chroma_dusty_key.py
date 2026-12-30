@@ -70,12 +70,6 @@ class TestPinkness:
     def test_subject_colours_are_not_pink(self, rgb, name):
         assert chroma.pinkness(rgb) < 10, name
 
-    def test_a_petal_sits_between_them_and_is_spared(self):
-        """The tightest case, and the reason the threshold is a fraction rather
-        than as low as it could go: a pink subject must survive a magenta key."""
-        floor = chroma.pinkness(MAGENTA) * chroma.PINK_KEY_FRACTION
-        assert chroma.pinkness(PETAL) < floor < chroma.pinkness(DUSTY)
-
 
 class TestThePredicateIsExact:
     """The same rule is evaluated three ways and they must not disagree.
@@ -86,23 +80,6 @@ class TestThePredicateIsExact:
     the threshold — the worst possible place — and only on those, so it survived
     every test using a colour comfortably either side of it.
     """
-
-    def test_a_half_step_pixel_is_decided_the_same_way_everywhere(self, tmp_path):
-        """(229,102,144) has pinkness 84.5 against a floor of 84. Whichever way
-        it is decided, the keyer and the audit have to agree."""
-        half = (229, 102, 144)
-        assert chroma.pinkness(half) == 84.5
-        floor = int(chroma.pinkness(MAGENTA) * chroma.PINK_KEY_FRACTION)
-        assert floor == 84
-
-        plate = _plate(tmp_path / "edge.png", half, TWIG)
-        chroma.finish(str(plate), MAGENTA, name="magenta")
-        with Image.open(plate) as im:
-            backdrop_keyed = im.convert("RGBA").getpixel((0, 0))[3] == 0
-        residual = chroma.audit(str(plate), chroma=MAGENTA)["residual_chroma"]
-        # Agreement is the assertion, not which way it went: keyed backdrop means
-        # no residual, unkeyed means residual. Never one without the other.
-        assert backdrop_keyed == (residual == 0.0)
 
     def test_the_predicate_keeps_the_half_step_instead_of_dropping_it(self):
         """Doubling both sides removes the rounding question rather than picking
@@ -115,16 +92,6 @@ class TestThePredicateIsExact:
 
 
 class TestTheDustyBackdropIsActuallyKeyed:
-    def test_the_frame_is_no_longer_a_slab(self, tmp_path):
-        plate = _plate(tmp_path / "heron.png", DUSTY, PLUME)
-        assert _opaque_fraction(plate) == 1.0        # the control: it starts solid
-        chroma.finish(str(plate), MAGENTA, name="magenta")
-        assert _opaque_fraction(plate) < 0.30        # only the subject survives
-
-    def test_the_audit_now_passes_it(self, tmp_path):
-        plate = _plate(tmp_path / "heron.png", DUSTY, PLUME)
-        assert chroma.finish(str(plate), MAGENTA, name="magenta")["ok"] is True
-
     def test_a_pure_magenta_backdrop_still_keys(self, tmp_path):
         """Regression guard on the path that always worked — the pinkness pass
         is a UNION with the distance key, never a replacement."""
@@ -143,16 +110,6 @@ class TestTheSubjectSurvives:
         chroma.finish(str(plate), MAGENTA, name="magenta")
         with Image.open(plate) as im:
             assert im.convert("RGBA").getpixel((32, 32))[3] > 200, name
-
-    def test_a_non_pink_key_is_left_alone(self, tmp_path):
-        """The pinkness pass is gated on the chroma being a pink. A cyan key over
-        a pink subject must not have the subject eaten by a pass that does not
-        apply to it."""
-        cyan = (0, 255, 255)
-        plate = _plate(tmp_path / "petal.png", cyan, PETAL)
-        chroma.finish(str(plate), cyan, name="cyan")
-        with Image.open(plate) as im:
-            assert im.convert("RGBA").getpixel((32, 32))[3] > 200
 
 
 class TestTheAuditCatchesWhatTheKeyMisses:

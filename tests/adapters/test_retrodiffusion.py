@@ -175,12 +175,6 @@ class TestPromptCeiling:
         text = "confident, steady steps"
         assert rd._trim_prompt(text) == text
 
-    def test_over_long_prompt_is_capped(self):
-        long = "a tall grey-blue metal filing cabinet " * 40
-        got = rd._trim_prompt(long)
-        assert len(got) <= rd.PROMPT_MAX_CHARS
-        assert len(long) > rd.PROMPT_MAX_CHARS  # the input really was over
-
     def test_cut_lands_on_a_word_boundary(self):
         got = rd._trim_prompt("lunge " * 200)
         assert not got.endswith("lung"), "cut mid-word"

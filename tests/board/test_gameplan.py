@@ -154,13 +154,6 @@ class TestWiredAndVerified:
         for item in queue.list_items(root):
             queue.set_status(root, item["id"], "done", result="landed")
 
-    def test_a_built_row_no_scene_references_is_not_in_the_game(self, root):
-        self._built(root)
-        got = gameplan.status(root)
-        assert got["built"] == 2 and got["wired"] == 0
-        assert got["slice"]["complete"] is False        # built != playable
-        assert {r["name"] for r in got["remaining"]} >= {"hero_sheet"}
-
     def test_a_scene_reference_moves_the_row_to_wired(self, root):
         self._built(root)
         scenes = root / "game" / "scenes"

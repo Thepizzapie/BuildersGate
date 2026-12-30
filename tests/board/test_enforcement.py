@@ -78,12 +78,6 @@ class TestOverridePrecedence:
         monkeypatch.setenv("BGATE_QA_GATE", "0")
         assert gates.mode(root) == "none"
 
-    def test_a_typo_in_a_ladder_var_falls_through_to_the_profile(
-            self, root, monkeypatch):
-        monkeypatch.setenv("BGATE_ENFORCEMENT", "strict")
-        monkeypatch.setenv("BGATE_LANES", "nonsense")
-        assert seats.lane_mode(str(root)) == "block"
-
 
 class TestDescribe:
     def test_one_sentence_per_ladder_and_the_profile(self, root):

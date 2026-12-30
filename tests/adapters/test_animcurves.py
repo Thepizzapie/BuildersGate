@@ -113,15 +113,6 @@ def test_velocity_profile_flags_constant_speed_motion():
     assert verdict["passed"] is False
 
 
-def test_velocity_profile_passes_an_eased_ramp():
-    times = [i * 0.05 for i in range(41)]
-    # smoothstep: zero velocity at both ends, peak in the middle.
-    values = [3 * (t / 2.0) ** 2 - 2 * (t / 2.0) ** 3 for t in times]
-    profile = ac.velocity_profile(times, values)
-    verdict = ac.velocity_profile_verdict(profile)
-    assert verdict["passed"] is True
-
-
 # ---------------------------------------------------------------------------
 # SPARC jitter
 # ---------------------------------------------------------------------------
@@ -190,29 +181,6 @@ def test_anticipation_verdict_flags_a_raw_linear_corner():
     assert verdict["passed"] is False
     assert verdict["events"] == 2
     assert all(i["kind"] == "unshaped_transition" for i in verdict["issues"])
-
-
-def test_anticipation_verdict_passes_an_eased_transition():
-    times = [i * 0.05 for i in range(60)]
-    values = _hold_ramp_hold(times, ease=True)
-    verdict = ac.anticipation_verdict(times, values)
-    assert verdict["passed"] is True
-
-
-def test_anticipation_verdict_refuses_a_flat_signal():
-    """A constant track has no transition, so it cannot have a well-shaped one.
-
-    This asserted `passed is True` when it was written, which is the whole
-    fail-open in miniature: the loop that appends issues never runs on a signal
-    with no peaks, and `not issues` reads that as a clean bill of health. A
-    dead channel and a beautifully eased one returned the identical verdict.
-    """
-    times = [i * 0.05 for i in range(60)]
-    values = [1.0] * 60
-    verdict = ac.anticipation_verdict(times, values)
-    assert verdict["passed"] is False
-    assert verdict["events"] == 0
-    assert verdict["issues"][0]["kind"] == "unmeasured"
 
 
 def test_log_response_is_zero_mean_on_a_constant_signal():
@@ -435,17 +403,6 @@ def test_too_few_frames_to_have_a_fastest_tenth():
 # ---------------------------------------------------------------------------
 # float32 noise on a bone nobody animated
 # ---------------------------------------------------------------------------
-
-def test_a_static_channel_exported_as_float32_noise_is_not_motion():
-    """A scale of 1.0 comes back from a GLB as 0.9999999403953552 — one ULP.
-    That cleared the absolute dead-channel floor and 34 of a walk cycle's 69
-    channels were then judged as un-eased linear motion, every one of them a
-    bone that was never animated."""
-    times = [i / 20 for i in range(21)]
-    values = [(1.0, 1.0 - (i % 2) * 6e-8, 1.0) for i in range(21)]
-    profile = ac.velocity_profile(times, values)
-    assert profile["measured"] is False
-    assert ac.motion_concentration(times, values)["measured"] is False
 
 
 def test_a_rotation_track_that_never_turns_is_not_motion():

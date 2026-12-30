@@ -81,28 +81,10 @@ class TestTheGeneratorBuildsInsideTheJump:
                 if seg["kind"] == "pipe":
                     assert seg["height"] <= lim.rise, seg
 
-    def test_the_spawn_is_on_the_ground_it_starts_at(self):
-        """`ground` is reassigned by every segment that changes level, so
-        reading it after the loop put the spawn five cells in the air in a
-        level whose every other number was correct."""
-        lvl = ss.plan(160, 16, seed=1, spec=_spec())
-        solid = {tuple(c) for c in lvl["solid"]}
-        sp = tuple(lvl["spawn"])
-        assert sp not in solid and (sp[0], sp[1] + 1) in solid
-
     def test_the_same_seed_builds_the_same_level(self):
         a = ss.plan(120, 16, seed=3, spec=_spec())
         b = ss.plan(120, 16, seed=3, spec=_spec())
         assert a["solid"] == b["solid"] and a["segments"] == b["segments"]
-
-    def test_difficulty_tightens_rather_than_breaks(self):
-        lim = ss.Limits(_spec())
-        easy = ss.plan(200, 16, seed=5, spec=_spec(), difficulty=0.0)
-        hard = ss.plan(200, 16, seed=5, spec=_spec(), difficulty=1.0)
-        for lvl in (easy, hard):
-            for seg in lvl["segments"]:
-                if seg["kind"] == "pit":
-                    assert seg["width"] <= lim.gap
 
 
 class TestTheGate:

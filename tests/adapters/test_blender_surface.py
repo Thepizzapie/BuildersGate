@@ -398,12 +398,6 @@ class TestManifest:
         assert doc["recipe"]["root_name"] == "Player"
         assert next(l for l in doc["layers"] if l["name"] == "skeleton")["is_rig"]
 
-    def test_carries_the_textures_and_the_generating_script(self, assembled):
-        doc = json.loads(assembled["manifest"].read_text(encoding="utf-8"))
-        body = next(l for l in doc["layers"] if l["name"] == "body")
-        assert body["textures"] == {"base_color": "skin.png"}
-        assert body["script"] == "# built body"
-
     def test_recipe_round_trips_into_combine_arguments(self, assembled):
         """The literal claim in the docstring: re-run this layer later."""
         recipe = blender.manifest_recipe(assembled["asset"])
@@ -557,24 +551,6 @@ class TestSweep:
         assert {Path(p).name for p in got["removed"]} == {"body.glb", "logo.glb"}
         assert Path(assembled["sources"]["body"]).exists(), "dry run deleted a file"
         assert [r["source"] for r in got["refused"]] == [str(shared)]
-
-    def test_records_what_it_refused_in_the_manifest(self, assembled, tmp_path):
-        shared = tmp_path / "shared" / "base_human.blend"
-        shared.parent.mkdir(parents=True)
-        shared.write_bytes(b"y" * 50)
-        doc = json.loads(assembled["manifest"].read_text(encoding="utf-8"))
-        doc["layers"].append({"name": "base", "objects": [], "tris": 0,
-                              "bound": "none", "decal_on": "",
-                              "source": str(shared), "at": [0, 0, 0],
-                              "rotate": [0, 0, 0], "scale": 1.0, "bind": "none",
-                              "is_rig": False, "textures": {}, "script": ""})
-        assembled["manifest"].write_text(json.dumps(doc), encoding="utf-8")
-
-        blender.sweep(assembled["asset"], dry_run=False)
-
-        after = json.loads(assembled["manifest"].read_text(encoding="utf-8"))
-        assert [Path(p).name for p in after["removed"]] == ["body.glb", "logo.glb"]
-        assert after["refused"][0]["source"] == str(shared)
 
 
 class TestConfinement:

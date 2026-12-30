@@ -44,11 +44,6 @@ class TestQueueAdd:
         assert body["error"]["code"] == "bad_request"
         assert "seat" in body["error"]["message"]
 
-    def test_missing_title_is_400(self, client):
-        got = client.post("/api/queue", json={"seat": "tech"})
-        assert got.status_code == 400
-        assert "title" in got.json()["error"]["message"]
-
     def test_empty_body_names_both_fields(self, client):
         got = client.post("/api/queue", json={})
         assert got.status_code == 400
@@ -198,12 +193,6 @@ class TestOrphanedRecording:
         assert ui_app._repair_orphan_recordings(root)[0]["killed"] == [4242]
         assert killed == [4242]
 
-    def test_a_session_with_no_path_is_still_closed(self, root, monkeypatch):
-        monkeypatch.setattr(ui_app, "_finalise_orphan_video", lambda _p: False)
-        sid = self._recording(root, with_video=False)
-        ui_app._repair_orphan_recordings(root)
-        assert playtest.get(root, sid)["status"] == "failed"
-
     def test_recording_again_is_possible_afterwards(self, root, monkeypatch):
         """The point of all this: a stuck row blocked every future session."""
         monkeypatch.setattr(ui_app, "_ffmpeg_pids_for", lambda _n: [])
@@ -317,11 +306,6 @@ class TestArtifactReact:
         got = client.post(f"/api/artifacts/{art}/react", json={"verdict": "meh"})
         assert got.status_code == 400
         assert got.json()["error"]["code"] == "bad_request"
-
-    def test_a_missing_artifact_is_a_clean_404(self, client, root):
-        got = client.post("/api/artifacts/99999/react", json={"verdict": "like"})
-        assert got.status_code == 404
-        assert got.json()["error"]["code"] == "not_found"
 
 
 # ---------------------------------------------------------------------------

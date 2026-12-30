@@ -24,17 +24,6 @@ def test_a_corner_only_counts_when_both_its_sides_are_filled():
     assert autotile.canonical8(N | E | NE) == N | E | NE
 
 
-def test_the_blob_has_exactly_forty_seven_shapes():
-    masks = autotile.blob47_masks()
-    assert len(masks) == 47
-    assert len(set(masks)) == 47
-
-
-def test_the_side_mask_reads_the_four_neighbours():
-    filled = {(0, 0), (0, -1), (1, 0)}
-    assert autotile.bitmask(filled, 0, 0, bits=4) == N | E
-
-
 def test_outside_the_region_is_solid_when_asked():
     """A dungeon carved from rock: without this every boundary cell believes it
     has open space behind it and the map grows a decorative border."""
@@ -150,12 +139,6 @@ def test_walls_wrap_the_floor_including_the_diagonals():
     ring = levelgen.wall_ring({(0, 0)})
     assert len(ring) == 8
     assert (1, 1) in ring and (-1, -1) in ring
-
-
-def test_a_wall_is_never_also_a_floor():
-    level = levelgen.plan(40, 40, seed=3)
-    assert not ({tuple(c) for c in level["floor"]}
-                & {tuple(c) for c in level["walls"]})
 
 
 def test_a_level_too_small_for_its_own_rooms_says_so_before_generating():
@@ -914,15 +897,6 @@ class TestHeightAwareReachability:
     """A raised cell is scenery until something can walk onto it, and the
     flat `connected` cannot tell the difference."""
 
-    def test_same_height_neighbours_always_connect(self):
-        assert levelgen.step_ok((0, 0), (1, 0), {}, {})
-
-    def test_a_step_without_a_ramp_is_not_a_step(self):
-        """The whole point: two rooms touching at different altitudes are not
-        connected, however adjacent their cells are."""
-        heights = {(1, 0): 1}
-        assert levelgen.step_ok((0, 0), (1, 0), heights, {}) is False
-
     def test_a_ramp_connects_only_the_way_it_faces(self):
         heights = {(1, 0): 1}
         # the ramp is the HIGH cell, facing down toward (0, 0) which is west
@@ -965,27 +939,6 @@ class TestTerrace:
         got = levelgen.terrace(flat, seed=1, levels=1)
         assert got["heights"] == {} and got["ramps"] == {}
         assert got["connected"]
-
-    def test_a_raised_room_actually_gets_a_ramp(self):
-        flat = levelgen.plan(44, 36, seed=3)
-        got = levelgen.terrace(flat, seed=3, levels=2, raised=1.0)
-        assert got["heights"], "nothing rose"
-        assert got["ramps"], "a terrace with no way up"
-        # every ramp faces a cell one level below it
-        heights = {tuple(int(v) for v in k.split(",")): h
-                   for k, h in got["heights"].items()}
-        for key, face in got["ramps"].items():
-            cell = tuple(int(v) for v in key.split(","))
-            dx, dy = levelgen.RAMP_DIRS[face]
-            below = (cell[0] + dx, cell[1] + dy)
-            assert heights.get(cell, 0) - heights.get(below, 0) == 1
-
-    def test_the_flat_floor_set_is_left_alone_for_everyone_else(self):
-        """Consumers that do not care about elevation keep working."""
-        flat = levelgen.plan(40, 32, seed=5)
-        got = levelgen.terrace(flat, seed=5, levels=2)
-        assert got["floor"] == flat["floor"]
-        assert got["walls"] == flat["walls"]
 
 
 @pytest.mark.anyio

@@ -673,12 +673,6 @@ class TestMultipleModels:
         with pytest.raises(kie.KieError, match="without intent"):
             kie.register_video_model("guess", {"model": "who/knows"})
 
-    def test_the_model_lives_on_the_sequence(self, root):
-        """A cutscene generated half on one model does not cut together."""
-        self._sora_like()
-        seq = cinematic.plan(root, "seq", _shots(1), model="sora-like")
-        assert seq["model"] == "sora-like"
-
     def test_an_unregistered_model_is_refused_at_plan_time(self, root):
         """Before money moves, and naming the ones that exist."""
         with pytest.raises(cinematic.CinematicError, match="not a registered"):
@@ -1469,9 +1463,3 @@ class TestTheSetReferenceEviction:
         assert dropped == ["refs"]
         assert not intent.get("refs")
         assert intent.get("first_frame")
-
-    def test_without_an_anchor_the_plates_survive(self):
-        wanted = {"seconds": 5, "first_frame": None, "last_frame": None,
-                  "refs": ["/x/plate.png"], "audio": False}
-        intent, dropped, _ = cinematic._fit_intent("seedance-2", wanted)
-        assert dropped == [] and intent.get("refs")

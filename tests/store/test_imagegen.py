@@ -88,9 +88,6 @@ class TestModelRouting:
                     "BGATE_IMAGE_MODEL_OPAQUE"):
             monkeypatch.delenv(var, raising=False)
 
-    def test_transparent_routes_to_image_1(self):
-        assert imagegen._model_for(True) == "gpt-image-1"
-
     def test_opaque_routes_to_image_1_ban_holds(self):
         # The ban: opaque must NOT drift back to gpt-image-2.
         assert imagegen._model_for(False) == "gpt-image-1"

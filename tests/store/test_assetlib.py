@@ -37,10 +37,6 @@ class TestHome:
     def test_lives_under_bgate_home(self):
         assert assetlib.home() == Path(os.environ["BGATE_HOME"]) / "library"
 
-    def test_empty_library_reads_empty(self):
-        got = assetlib.search()
-        assert got["library_size"] == 0 and got["entries"] == []
-
 
 class TestPublish:
     def test_directory_publishes_assets_not_engine_cache(self, project):

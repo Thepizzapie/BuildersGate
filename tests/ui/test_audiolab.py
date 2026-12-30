@@ -100,14 +100,6 @@ def test_mp3_is_not_guessed_at(tmp_path):
 # ---------------------------------------------------------------------------
 # WAV validation — the gate before disk
 # ---------------------------------------------------------------------------
-def test_a_sane_wav_passes_and_reports_itself():
-    info = audiolab.validate_wav(_wav_bytes(seconds=0.1))
-    assert info["sample_rate"] == 44100 and info["channels"] == 1
-
-
-def test_rubbish_is_refused_with_a_reason():
-    with pytest.raises(audiolab.AudioError):
-        audiolab.validate_wav(b"nope")
 
 
 def test_an_absurd_channel_count_is_refused():

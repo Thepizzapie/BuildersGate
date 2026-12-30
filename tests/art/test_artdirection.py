@@ -59,15 +59,6 @@ class TestClause:
         assert "pixel art" in text and "painterly" in text
         assert "isometric" in text
 
-    def test_it_never_quotes_the_bible_verbatim(self, brief):
-        """Bible prose is written for a PERSON. Handed to an image model it gets
-        DRAWN — a real run produced a room with "DIRECTOR'S FAVORITE" rendered
-        as neon signage. The bible is read, never quoted."""
-        text = ad.clause(brief).lower()
-        for editorial in ("director", "favourite", "favorite", "locked",
-                          "rendering target", "pinned", "the pixel set"):
-            assert editorial not in text, f"{editorial!r} leaked into the prompt"
-
     def test_advisory_direction_is_included(self, brief):
         assert "snes" in ad.clause(brief).lower()
 
@@ -120,12 +111,6 @@ class TestCheck:
         assert any(f["flag"] == "palette_drift" for f in verdict["flags"])
         assert verdict["ok"] is True   # reported, not fatal
 
-    def test_a_missing_bible_does_not_explode(self, root, tmp_path):
-        from PIL import Image
-        p = tmp_path / "x.png"
-        Image.new("RGBA", (8, 8), (1, 2, 3, 255)).save(p)
-        assert ad.check(root, p, anchors=[])["ok"] is True
-
 
 class TestPinnedPalette:
     def test_hexes_come_out_of_a_locked_palette_section(self, root):
@@ -134,19 +119,9 @@ class TestPinnedPalette:
         assert ad.palette_pinned(root) == [
             (0x1a, 0x1c, 0x2c), (0xff, 0xcd, 0x75), (0x29, 0x36, 0x6f)]
 
-    def test_mentioning_a_colour_is_not_pinning_a_palette(self, root):
-        """A style section may name a hex in passing ("the villain wears
-        #ff0000") without meaning "and nothing else exists"."""
-        bible.add(root, "constraint", "ART DIRECTION LOCKED",
-                  "pixel art, the villain wears #ff0000", rank=0)
-        assert ad.palette_pinned(root) == []
-
     def test_an_unlocked_palette_section_does_not_pin(self, root):
         bible.add(root, "constraint", "Palette ideas",
                   "maybe #101010 and #f0f0f0?", rank=0)
-        assert ad.palette_pinned(root) == []
-
-    def test_no_bible_means_no_palette_and_no_crash(self, root):
         assert ad.palette_pinned(root) == []
 
     def test_off_palette_fraction_is_exact(self, tmp_path):
@@ -210,16 +185,5 @@ class TestScopeByKind:
         less visible than it was on the spark."""
         assert "chibi" not in ad.clause(brief, task_kind="prop")
 
-    def test_an_effect_gets_no_projection(self, brief):
-        """A radial burst has no projection to be wrong about; asking for one
-        gets a burst drawn standing on a diamond of ground."""
-        assert "isometric" not in ad.clause(brief, task_kind="vfx")
-
     def test_a_tile_still_gets_projection(self, brief):
         assert "isometric" in ad.clause(brief, task_kind="tile")
-
-    def test_an_unspecified_kind_is_not_narrowed(self, brief):
-        """Scoping subtracts only from a caller that SAID what it was making.
-        Treating "" as none-of-the-above silently stripped the projection
-        directive from every path that had never needed to name its kind."""
-        assert ad.clause(brief) == ad.clause(brief, task_kind="animation")

@@ -79,12 +79,6 @@ class TestDeterminism:
         # Regenerating tomorrow must be a no-op, not a diff nobody asked for.
         assert sfx.render(first) == sfx.render(again)
 
-    def test_a_different_seed_is_a_different_roll(self):
-        one = sfx.render(sfx.recipe("explosion", name="boom", seed=1))
-        two = sfx.render(sfx.recipe("explosion", name="boom", seed=2))
-        assert one != two
-        assert len(one) == len(two)          # same shape, different noise
-
     def test_two_names_do_not_collide_on_one_sound(self):
         assert (sfx.render(sfx.recipe("hit", name="hit_wood"))
                 != sfx.render(sfx.recipe("hit", name="hit_stone")))

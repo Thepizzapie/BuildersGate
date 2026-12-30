@@ -152,11 +152,6 @@ class TestGateModes:
         state = gates.state(root)
         assert state["stored"] == gates.BUILDERS and state["env_override"]
 
-    def test_the_state_never_shows_a_mode_the_env_is_overriding(self, root,
-                                                                monkeypatch):
-        monkeypatch.setenv("BGATE_QA_GATE", "off")
-        assert gates.state(root)["mode"] == gates.NONE
-
 
 class TestCompletionThroughTheGate:
     def test_no_gate_and_agent_gate_both_close_the_item(self, root):

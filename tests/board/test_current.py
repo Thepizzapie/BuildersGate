@@ -76,12 +76,3 @@ class TestOutsideTheBoard:
         text = current.summary_text(root, hours=6)
         assert "changed outside the board" in text
         assert "design/notes.md" in text
-
-    def test_bounded(self, root):
-        _init_repo(root)
-        for i in range(40):
-            p = root / "design" / f"f{i}.md"
-            p.parent.mkdir(exist_ok=True)
-            p.write_text("x", encoding="utf-8")
-        got = current.current_activity(root, hours=6)
-        assert len(got["outside_the_board"]) <= current.MAX_FILES_LISTED

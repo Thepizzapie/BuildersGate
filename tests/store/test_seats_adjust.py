@@ -10,7 +10,6 @@ a hardcoded .png suffix) so a regression is a red test rather than a re-audit.
 """
 from __future__ import annotations
 
-import re
 
 
 import pytest

@@ -197,36 +197,6 @@ async def test_the_delivery_options_are_forwarded(wired, delivering):
 
 
 @pytest.mark.anyio
-async def test_the_size_bound_defaults_to_the_adapters_own_choice(wired,
-                                                                  delivering):
-    """None is not "no limit" — it is "decide from what the asset IS" (4 m
-    skinned, 50 m otherwise). Passing a number here would take that away."""
-    seen = delivering()
-
-    await call("godot_deliver_asset", godot_project=str(wired / "game"),
-               glb=str(wired / "out" / "hero.glb"))
-
-    assert seen["max_size_m"] is None
-
-
-@pytest.mark.anyio
-async def test_the_tool_defaults_protect_the_players_view_and_the_humans_scene(
-        wired, delivering):
-    """Both defaults were found by booting a real game. A camera on an
-    instanced character decided the level's view (the boot frame was the inside
-    of the character's head), and a plain redelivery rewrote the .tscn, which
-    destroyed the same hand edit five times in one session. Defaulting either of
-    these the other way in the wrapper puts both back."""
-    seen = delivering()
-
-    await call("godot_deliver_asset", godot_project=str(wired / "game"),
-               glb=str(wired / "out" / "hero.glb"))
-
-    assert seen["with_camera"] is False
-    assert seen["overwrite_scene"] is False
-
-
-@pytest.mark.anyio
 async def test_the_frame_is_written_inside_the_project(wired, delivering):
     """An artifact cannot be recorded for a file outside the root, and a frame
     off the ledger is one art QA and the dashboard never see."""

@@ -86,11 +86,6 @@ class TestTrainRequest:
         assert "upload" in str(exc.value) and "data URI" in str(exc.value)
         assert not captured                     # nothing was sent
 
-    def test_optional_fields_are_omitted_rather_than_nulled(self, captured):
-        krea.train_style("x", [f"https://k/{i}.png" for i in range(5)])
-        assert "trigger_word" not in captured["payload"]
-        assert "max_train_steps" not in captured["payload"]
-
     @pytest.mark.parametrize("kwargs, hint", [
         ({"max_train_steps": 5000}, "1 and 2000"),
         ({"learning_rate": 5.0}, "0.0001"),

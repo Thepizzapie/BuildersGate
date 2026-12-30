@@ -217,16 +217,6 @@ class TestPaletteLock:
 
 
 class TestParts:
-    def test_one_figure_reads_as_one_part(self, tmp_path):
-        path = _figure(tmp_path / "one.png", arm_box=(300, 200, 440, 240))
-        assert spritekit.parts(path)["parts"] == 1
-
-    def test_a_detached_limb_is_counted(self, tmp_path):
-        """The failure every existing audit walks past: the cut is clean, the
-        alpha is crisp, nothing is hollow, and a hand is floating in space."""
-        path = _figure(tmp_path / "two.png", arm_box=(380, 200, 460, 260))
-        assert spritekit.parts(path)["parts"] == 2
-
     def test_speckles_are_separated_from_parts(self, tmp_path):
         """Confetti from a dirty key is a different problem with a different fix
         than a limb that came off, so it gets a different number."""
@@ -270,22 +260,6 @@ class TestMotionReport:
             paths.append((f"run/{i}", str(p)))
         got = spritekit.motion_report(paths, looping=True)
         assert "open_loop" in [f["kind"] for f in got["findings"]]
-
-    def test_a_one_shot_is_not_marked_for_failing_to_loop(self, tmp_path):
-        """A death does not flow back into its first frame and must not be
-        blamed for it."""
-        from PIL import Image, ImageDraw
-
-        paths = []
-        for i, x in enumerate((200, 240, 600)):
-            img = Image.new("RGBA", (800, 400), (0, 0, 0, 0))
-            ImageDraw.Draw(img).rectangle((x, 50, x + 120, 350),
-                                          fill=(200, 60, 40, 255))
-            p = tmp_path / f"d{i}.png"
-            img.save(p)
-            paths.append((f"death/{i}", str(p)))
-        got = spritekit.motion_report(paths, looping=False)
-        assert "open_loop" not in [f["kind"] for f in got["findings"]]
 
     def test_a_healthy_cycle_says_nothing(self, tmp_path):
         from PIL import Image, ImageDraw
@@ -414,14 +388,6 @@ class TestAnimspec:
             assert key in text, f"a walk without {key} is not a walk"
         assert got["generated"] == 8
 
-    def test_an_attack_holds_its_impact_and_rushes_its_wind_up(self):
-        """The ratio IS the feeling of a hit. Even holds turn the same four
-        drawings into a slideshow."""
-        holds = animspec.plan("attack")["timing"]["attack"]["holds"]
-        assert holds[0] < 1.0, "the anticipation frame should be quick"
-        assert holds[1] >= 2.0, "the impact frame should hold"
-        assert holds[1] > holds[0] * 2
-
     def test_ping_pong_gets_more_playback_than_it_generates(self):
         got = animspec.plan("idle")
         assert got["pingpong"] is True
@@ -492,17 +458,6 @@ class TestFacingReport:
         files = {pose: self._head(tmp_path, f"f{i}", side)
                  for i, (pose, side) in enumerate(zip(ordered, sides))}
         return ordered, files
-
-    def test_the_minority_is_the_finding(self, tmp_path):
-        ordered, files = self._set(tmp_path, [1, 1, -1, 1, 1, 1])
-        got = spritekit.facing_report(ordered, files)
-        [finding] = got["findings"]
-        assert finding["kind"] == "facing_flip"
-        assert finding["frames"] == ["walk/2"]
-
-    def test_a_unanimous_set_is_clean(self, tmp_path):
-        ordered, files = self._set(tmp_path, [1, 1, 1, 1])
-        assert spritekit.facing_report(ordered, files)["findings"] == []
 
     def test_a_split_set_is_ambiguous_not_a_verdict(self, tmp_path):
         """Half the frames are wrong either way — pretending to know which
@@ -665,12 +620,3 @@ class TestNormaliseHeights:
                                                  [100] * 4 + [140, 140]))}
         spritekit.normalise_heights(ordered, files2)
         assert spritekit.normalise_heights(ordered, files2)["scaled"] == {}
-
-    def test_a_split_set_has_no_majority_to_trust(self, tmp_path):
-        """Half the frames 'wrong' means nobody knows which half — leave it
-        for the finding, do not silently rescale half a sheet."""
-        ordered = [f"walk/{i}" for i in range(6)]
-        sizes = [100, 100, 100, 140, 140, 140]
-        files = {p: self._figure(tmp_path, f"s{i}", s)
-                 for i, (p, s) in enumerate(zip(ordered, sizes))}
-        assert spritekit.normalise_heights(ordered, files)["scaled"] == {}

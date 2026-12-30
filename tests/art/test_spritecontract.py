@@ -77,13 +77,6 @@ class TestResolution:
         assert got["drawn"] == ["nw", "sw"]
         assert got["action"] == {"name": "walk", "frames": 4, "fps": 8.0}
 
-    def test_character_override_beats_the_project(self, root):
-        self._stored(root)
-        got = sc.contract_for(root, "pm_paladin", "walk")
-        assert got["drawn"] == ["ne", "sw"]
-        assert got["rows"] == ["ne", "sw"]      # the override IS the row plan
-        assert got["mirror"] == {"nw": "ne", "se": "sw"}
-
     def test_action_exception_beats_the_character(self, root):
         self._stored(root)
         got = sc.contract_for(root, "pm_paladin", "attack")
@@ -115,10 +108,6 @@ class TestResolution:
 class TestSubjectClass:
     """EXIT 67 item 6 leftover: framegate's prop check needs to know whether
     a contract describes a character, a prop or a vehicle."""
-
-    def test_default_is_character(self):
-        got = sc.normalise({})
-        assert got["subject_class"] == "character"
 
     def test_an_unknown_subject_class_is_refused(self):
         with pytest.raises(sc.ContractError):

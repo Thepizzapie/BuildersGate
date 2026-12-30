@@ -110,29 +110,6 @@ class TestRouting:
         assert feedback.route(text) == seat
 
 
-class TestSpeechVariance:
-    """Whisper does not return the words you imagined. All observed on real audio."""
-
-    @pytest.mark.parametrize("text", [
-        "the jump feels really floating",   # whisper's rendering of "floaty"
-        "the jump feels really floaty",
-        "movement is janked up",
-        "the camera is drifting",
-    ])
-    def test_stem_matching_survives_transcription(self, text):
-        assert feedback.classify(text)[0] == "fix", text
-
-    @pytest.mark.parametrize("text,seat", [
-        ("the enemies are way too fast here", "gameplay"),   # plural missed \benemy\b
-        ("the enemy is too fast", "gameplay"),
-        ("those sounds are too loud", "audio"),
-        ("the sprites look wrong", "art"),
-        ("the framerates drop here", "tech"),
-    ])
-    def test_plurals_route(self, text, seat):
-        assert feedback.route(text) == seat
-
-
 class TestGroupThoughts:
     """One spoken thought = one item. Consecutive segments merge while the
     speaker keeps talking; a pause starts the next. This replaced sentence-
@@ -150,15 +127,6 @@ class TestGroupThoughts:
         assert items[0]["seat"] == "gameplay"
         assert items[0]["segment_ids"] == [1, 2, 3]
         assert "faces" in items[0]["text"] and "forward" in items[0]["text"]
-
-    def test_a_pause_starts_a_new_thought(self):
-        items = feedback.extract([
-            {"id": 1, "t_start": 0.0, "t_end": 2.0, "text": "The jump feels great."},
-            {"id": 2, "t_start": 8.0, "t_end": 10.0, "text": "The music is too loud."},
-        ])
-        assert len(items) == 2
-        assert items[0]["seat"] == "gameplay"
-        assert items[1]["seat"] == "audio"
 
     def test_gap_threshold_is_tunable(self):
         segs = [

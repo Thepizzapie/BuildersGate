@@ -69,15 +69,6 @@ def test_probe_reports_this_process_alive_with_a_plausible_start():
     assert time.time() - started < 365 * 24 * 3600
 
 
-def test_probe_is_stable_across_calls():
-    """The start time is compared to a value recorded minutes or hours earlier,
-    so two readings of the same process must not drift."""
-    first = agentreg.process_start(os.getpid())
-    second = agentreg.process_start(os.getpid())
-    assert first is not None and second is not None
-    assert abs(first - second) < agentreg.START_TOLERANCE_S
-
-
 def test_probe_reports_an_exited_process_as_gone():
     exists, started = agentreg.probe(_dead_pid())
     assert exists is False

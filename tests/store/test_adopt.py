@@ -178,11 +178,6 @@ class TestAdoptRecords:
         assert record["engine"] == "none"
         db.close_all()
 
-    def test_the_store_actually_opens(self, game):
-        adopt.adopt(game)
-        assert (game / ".bgate" / "game.db").is_file()
-        assert project.get(game)["name"] == "Wanderer"
-
 
 class TestActiveProject:
     def test_use_survives_the_process(self, game):

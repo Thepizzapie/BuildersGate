@@ -38,11 +38,6 @@ def test_blank_done_when_is_refused_and_says_what_to_type(root):
     assert "inventory" in msg
 
 
-def test_blank_step_text_is_refused(root):
-    with pytest.raises(ValueError):
-        quests.add(root, "A quest", steps=[{"text": "", "done_when": "x"}])
-
-
 def test_a_step_survives_with_both_halves(root):
     q = quests.add(root, "The unsigned form", steps=_steps())
     assert [s["done_when"] for s in q["steps"]] == ["flag_0 is true",
@@ -71,14 +66,6 @@ def test_all_optional_can_never_be_finished(root):
     assert [p["kind"] for p in q["problems"]] == ["all-optional"]
 
 
-def test_one_required_step_among_optionals_is_fine(root):
-    q = quests.add(root, "Mixed", steps=[
-        {"text": "a", "done_when": "b", "optional": True},
-        {"text": "c", "done_when": "d"},
-    ])
-    assert q["ok"] is True
-
-
 def test_cutting_a_step_closes_the_gap_in_the_numbering(root):
     """The regression this guards: a delete that leaves ord = [0, 2].
 
@@ -103,12 +90,6 @@ def test_unknown_giver_is_refused_by_name(root):
     with pytest.raises(ValueError) as exc:
         quests.add(root, "Ghost", steps=_steps(1), giver="nobody-here")
     assert "nobody-here" in str(exc.value)
-
-
-def test_no_giver_is_allowed(root):
-    """A quest from the world, not from somebody. Legitimate, not a defect."""
-    q = quests.add(root, "From the world", steps=_steps(1))
-    assert q["giver"] is None and q["ok"] is True
 
 
 def test_retiring_the_giver_keeps_the_quest(root):

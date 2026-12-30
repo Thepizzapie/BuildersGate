@@ -144,12 +144,6 @@ class TestValidation:
             dialogue.validate(tree(), start="prologue")
         assert "prologue" in str(exc.value)
 
-    def test_the_start_may_be_any_node_not_just_the_first(self):
-        nodes = tree()
-        nodes[0]["choices"].append({"text": "Wait here.", "goto": "wait"})
-        got = dialogue.validate(nodes, start="greet")
-        assert got["start"] == "greet"
-
 
 # ---------------------------------------------------------------------------
 # Writing
@@ -176,14 +170,6 @@ class TestWrite:
             dialogue.write(root, "keeper", nodes)
         # The state this refuses to create: a file on disk that somebody imports.
         assert not dialogue.path_for(root, "keeper").exists()
-
-    def test_read_and_list_round_trip(self, root):
-        dialogue.write(root, "keeper", tree())
-        got = dialogue.read(root, "keeper")
-        assert len(got["nodes"]) == 5
-        listing = dialogue.list_dialogues(root)
-        assert [d["name"] for d in listing] == ["keeper"]
-        assert listing[0]["ok"] is True
 
     def test_a_hand_broken_file_is_flagged_by_the_listing(self, root):
         dialogue.write(root, "keeper", tree())

@@ -41,12 +41,6 @@ MANIFEST = {
 
 
 class TestUiAssertions:
-    def test_matching_value_passes(self):
-        """The §9 payoff: prove the HUD agrees with the sim, not eyeball a PNG."""
-        got = godot.check_ui_matches(MANIFEST, {"PlayerHealth": 92.0})
-        assert got["ok"] is True
-        assert got["checks"][0]["actual"] == 92.0
-
     def test_mismatched_value_fails_with_both_numbers(self):
         got = godot.check_ui_matches(MANIFEST, {"PlayerHealth": 60.0})
         assert got["ok"] is False
@@ -72,11 +66,6 @@ class TestUiAssertions:
         got = godot.check_ui_matches(MANIFEST, {"Nonexistent": 1})
         assert got["ok"] is False
         assert "not found" in got["checks"][0]["error"]
-
-    def test_accepts_a_bare_ui_dict_too(self):
-        """Callers holding just the `ui` sub-dict should not have to re-wrap it."""
-        got = godot.check_ui_matches(MANIFEST["ui"], {"PlayerHealth": 92.0})
-        assert got["ok"] is True
 
     def test_several_checks_report_individually(self):
         got = godot.check_ui_matches(

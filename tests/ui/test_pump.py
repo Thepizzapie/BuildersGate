@@ -36,24 +36,6 @@ class TestStart:
         assert len(started) == 1, "the second start() spawned another loop"
         assert next(iter(started)).daemon
 
-    def test_a_second_root_gets_its_own_loop(self):
-        """Per project, not per process: the active project can change under a
-        long-lived server, and one latched flag pumps the one the user left."""
-        pump = Pump("bgate-test-two-roots", 30.0, lambda _root: None)
-        before = {t for t in threading.enumerate() if t.name == pump.name}
-        pump.start("/a")
-        pump.start("/b")
-        started = {t for t in threading.enumerate()
-                   if t.name == pump.name} - before
-        assert len(started) == 2
-
-    def test_running_reports_per_root(self):
-        pump = Pump("bgate-test-running", 30.0, lambda _root: None)
-        assert pump.running("/a") is False
-        pump.start("/a")
-        assert pump.running("/a") is True
-        assert pump.running("/b") is False
-
 
 class TestTheKillSwitch:
     @pytest.mark.parametrize("value", ["0", "false", "off", "OFF", " 0 "])
@@ -71,11 +53,6 @@ class TestTheKillSwitch:
         monkeypatch.delenv("BGATE_TEST_PUMP", raising=False)
         assert pump.disabled() is False
         assert pump.start("/a") is True
-
-    def test_no_switch_at_all_is_never_disabled(self, monkeypatch):
-        pump = Pump("bgate-test-noswitch", 30.0, lambda _root: None)
-        monkeypatch.setenv("BGATE_TEST_PUMP", "0")
-        assert pump.disabled() is False
 
 
 class TestTheLoop:

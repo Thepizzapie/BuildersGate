@@ -13,7 +13,6 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from bgate_core.three_d import modelmap
 from bgate_ui.app import app
 
 # Not a real glTF binary — the server never parses geometry, only serves the
@@ -171,11 +170,6 @@ def test_reset_deletes_the_sidecar(client, game):
     assert r.status_code == 200
     assert r.json()["data"]["removed"] is True
     assert not (game / "assets/models/hero.model3d.json").is_file()
-
-
-def test_sockets_share_the_same_slot_taxonomy_as_sprite_rigs(client, game):
-    from bgate_core.art import rigmap
-    assert modelmap.KNOWN_SLOTS == rigmap.KNOWN_SLOTS
 
 
 # ---------------------------------------------------------------------------

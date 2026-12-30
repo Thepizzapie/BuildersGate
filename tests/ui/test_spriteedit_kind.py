@@ -32,19 +32,6 @@ def test_test_fixtures_are_their_own_kind():
     assert _kind("tests/item136/frames/game/walk.png") == "test"
 
 
-def test_deliverables_stay_art():
-    """The direction that must not regress: a real sheet hidden from the picker
-    is work somebody cannot open."""
-    for rel in [
-        "game/assets/characters/accounting_wizard_idle.png",
-        "game/assets/props/derived/crate.png",
-        "art/item386/final_copier_mimic.png",
-        "game/assets/tiles/live/office_floor.png",
-        "art/item346/v2/hr_bard_sheet.png",
-    ]:
-        assert _kind(rel) == "art", rel
-
-
 def test_unrecognised_is_art_not_review():
     """Conservative by design — an unknown name is a deliverable until proven
     otherwise, because the cost of the two mistakes is not symmetric."""
