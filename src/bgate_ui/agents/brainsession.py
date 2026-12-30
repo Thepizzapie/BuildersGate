@@ -83,6 +83,9 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
+from bgate_core.board.agentlog import final_tokens as _tokens
+from bgate_core.board.agentlog import read_events as _read_events
+from bgate_core.board.agentlog import turn_model as _model_of
 from bgate_core.store import settings as _settings
 from bgate_ui.agents import runners as _runners
 # The only two things taken from dispatch, both capability-REDUCING - see the
@@ -829,65 +832,6 @@ def _as_prompt(delta: list[dict]) -> str:
     head = ("EARLIER IN THIS CONVERSATION — you said the parts marked YOU:\n"
             + "\n\n".join(lines) + "\n\n----\n\n") if lines else ""
     return head + str(last.get("content") or "")
-
-
-def _tokens(ev: dict) -> dict:
-    """The turn's token usage, in the ledger's four names.
-
-    Copied from dispatch rather than imported — see the module docstring on why
-    this file does not hold the dispatcher.
-    """
-    usage = ev.get("usage")
-    if not isinstance(usage, dict):
-        return {}
-
-    def n(key: str) -> int:
-        try:
-            return max(0, int(usage.get(key) or 0))
-        except (TypeError, ValueError):
-            return 0
-
-    return {"input": n("input_tokens"), "output": n("output_tokens"),
-            "cache_read": n("cache_read_input_tokens"),
-            "cache_write": n("cache_creation_input_tokens")}
-
-
-def _model_of(ev: dict) -> str:
-    usage = ev.get("modelUsage")
-    if isinstance(usage, dict) and usage:
-        return max(usage, key=lambda k: (usage[k] or {}).get("outputTokens", 0)
-                   if isinstance(usage[k], dict) else 0)
-    return str(ev.get("model") or "")
-
-
-def _read_events(entry: dict) -> list[dict]:
-    """Whatever the process has written since the last look, parsed.
-
-    Forward from a byte cursor, with the possibly-partial last line carried
-    over. A turn that re-read the whole file every 120ms would make a long
-    conversation quadratically slower to hold.
-    """
-    try:
-        with open(entry["log"], "rb") as fh:
-            fh.seek(entry["scan_pos"])
-            chunk = entry["rem"] + fh.read()
-            entry["scan_pos"] = fh.tell()
-    except OSError:
-        return []
-    lines = chunk.split(b"\n")
-    entry["rem"] = lines.pop()
-    out = []
-    for line in lines:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            ev = json.loads(line)
-        except (ValueError, TypeError):
-            continue      # the CLI also writes plain stderr into this file
-        if isinstance(ev, dict):
-            out.append(ev)
-    return out
 
 
 def _collect(entry: dict, deadline: float) -> dict:

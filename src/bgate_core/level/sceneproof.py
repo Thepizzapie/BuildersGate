@@ -54,6 +54,7 @@ from ..store import workspace as _ws
 
 SEAT = "qa"
 DOC_KEY = "scene_proof"
+_doc, _save = _ws.document(SEAT, DOC_KEY)
 
 #: The four views a character has to be seen from before anybody may say what
 #: it looks like. Named here because "a turnaround" meant three views in one
@@ -75,20 +76,6 @@ MAX_TEXT = 2000
 
 def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-
-
-def _doc(root: str | os.PathLike[str]) -> dict:
-    try:
-        got = _ws.get(root, SEAT, DOC_KEY, {}) or {}
-    except Exception:
-        return {}
-    return got if isinstance(got, dict) else {}
-
-
-def _save(root: str | os.PathLike[str], doc: dict) -> dict:
-    clean = {k: v for k, v in doc.items() if k != _ws.VERSION_KEY}
-    _ws.set(root, SEAT, DOC_KEY, clean)
-    return clean
 
 
 def digest(path: str | os.PathLike[str]) -> str:

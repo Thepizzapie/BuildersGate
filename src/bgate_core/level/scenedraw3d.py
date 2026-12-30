@@ -38,6 +38,7 @@ import threading
 from typing import Callable, Optional
 
 from . import scenewire
+from .scenedraw import _apply_overrides, _num
 
 _VEC3_RE = re.compile(
     r"Vector3\(\s*(-?[\d.e+-]+)\s*,\s*(-?[\d.e+-]+)\s*,\s*(-?[\d.e+-]+)\s*\)")
@@ -72,13 +73,6 @@ _MAX_INSTANCE_DEPTH = 3
 # ---------------------------------------------------------------------------
 # Literals
 # ---------------------------------------------------------------------------
-def _num(value, default=0.0) -> float:
-    try:
-        return float(str(value).strip())
-    except (TypeError, ValueError):
-        return default
-
-
 def _bool(value, default=True) -> bool:
     text = str(value or "").strip().lower()
     if text in ("true", "false"):
@@ -499,18 +493,6 @@ def _overrides(nodes: list[dict]) -> tuple[dict, set[str]]:
     return out, skip
 
 
-def _apply_patch(nodes: list[dict], patch: dict) -> None:
-    for node in nodes:
-        over = patch.get(node["path"])
-        if not over:
-            continue
-        node["properties"] = {**node["properties"], **over["properties"]}
-        merged = {r["property"]: r for r in node["resources"]}
-        for res in over["resources"]:
-            merged[res["property"]] = res
-        node["resources"] = list(merged.values())
-
-
 _PLACEMENT_KEYS = ("transform", "position", "rotation", "scale",
                    "rotation_degrees", "quaternion", "basis")
 
@@ -521,7 +503,7 @@ def _walk(scene_text: str, *, read, model_url_of, stack: tuple[str, ...] = (),
           scene_path: str = "", root_placed: bool = False) -> list[dict]:
     nodes = scenewire.outline(scene_text)
     if patch:
-        _apply_patch(nodes, patch)
+        _apply_overrides(nodes, patch)
     overrides, skip = _overrides(nodes)
     subs = sub_resources(scene_text)
     world: dict[str, list] = {}

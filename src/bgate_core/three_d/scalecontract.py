@@ -40,6 +40,7 @@ from ..store import workspace as _ws
 
 SEAT = "director"
 DOC_KEY = "scale_contract"
+_doc, _save = _ws.document(SEAT, DOC_KEY)
 
 #: The metadata key a measurement is recorded under, and what the release gate
 #: looks for. One key, so a check and its reader cannot drift.
@@ -195,20 +196,6 @@ def dimension_guard(root: str | os.PathLike[str], path: str,
                         f"({', '.join(SCREEN_SPACE_CLASSES)}) are still "
                         "measurable here because pixels are their unit.")}
     return {"ok": True, "why": "", "measure_with": "scale_check"}
-
-
-def _doc(root: str | os.PathLike[str]) -> dict:
-    try:
-        got = _ws.get(root, SEAT, DOC_KEY, {}) or {}
-    except Exception:
-        return {}
-    return got if isinstance(got, dict) else {}
-
-
-def _save(root: str | os.PathLike[str], doc: dict) -> dict:
-    clean = {k: v for k, v in doc.items() if k != _ws.VERSION_KEY}
-    _ws.set(root, SEAT, DOC_KEY, clean)
-    return clean
 
 
 def contract(root: str | os.PathLike[str]) -> dict:
