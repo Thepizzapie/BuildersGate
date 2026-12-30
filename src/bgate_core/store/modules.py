@@ -36,7 +36,7 @@ MODULES: dict[str, dict] = {
         "label": "Studio floor",
         "blurb": "The animated office-floor view of your agents. Pure "
                  "spectacle, the board shows the same facts as a list. Its "
-                 "art and ambience are the optional assets pack (~30MB).",
+                 "art is the optional assets pack (~8MB).",
         "tools": (), "extras": ("floor",), "doctor": (),
     },
     "brainstorm": {

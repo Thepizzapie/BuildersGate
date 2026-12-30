@@ -749,18 +749,16 @@ def _inject_token(html: str) -> str:
     return shim + html
 
 
-# THE FLOOR'S ASSETS LIVE IN A SEPARATE PACKAGE. img/floor and audio/floor
-# (~30MB of decoration) are not in frontend/public any more; their source is
+# THE FLOOR'S ASSETS LIVE IN A SEPARATE PACKAGE. img/floor
+# (~8MB of decoration) is not in frontend/public any more; its source is
 # packaging/floor-assets/, installed as builders-gate-floor-assets (the `floor`
 # extra). Resolution order: that package if it imports, else the pack's source
 # in packaging/floor-assets/ when this is a git checkout (so a dev checkout
 # gets the floor without installing the extra), else a local static tree that
-# still carries them (an older build), else nothing. Then the floor
-# draws the procedural fallback it has always carried, and the radio's
-# manifest says why so the silence is explained rather than mysterious.
+# still carries them (an older build), else nothing, and the floor
+# draws the procedural fallback it has always carried.
 # Mounted BEFORE the general /static mount because starlette matches mounts
 # in registration order.
-FLOOR_ASSETS_HINT = "floor assets not installed: pip install builders-gate[floor]"
 
 
 def _floor_assets_root() -> Optional[Path]:
@@ -780,18 +778,9 @@ def _floor_assets_root() -> Optional[Path]:
 
 
 _FLOOR_ROOT = _floor_assets_root()
-_FLOOR_LOCAL = _FLOOR_ROOT is None and (_STATIC / "img" / "floor").is_dir()
 if _FLOOR_ROOT is not None:
-    for _sub, _mount in (("img", "/static/img/floor"), ("audio", "/static/audio/floor")):
-        if (_FLOOR_ROOT / _sub).is_dir():
-            app.mount(_mount, StaticFiles(directory=str(_FLOOR_ROOT / _sub)),
-                      name=f"floor-assets-{_sub}")
-elif not _FLOOR_LOCAL:
-    @app.get("/static/audio/floor/manifest.json", include_in_schema=False)
-    def _floor_manifest_missing():
-        # The radio reads this file; an empty track list with a note is how the
-        # floor pane says "not installed" instead of drawing nothing.
-        return JSONResponse({"tracks": [], "note": FLOOR_ASSETS_HINT})
+    app.mount("/static/img/floor", StaticFiles(directory=str(_FLOOR_ROOT / "img")),
+              name="floor-assets-img")
 
 # A source checkout serves classic files directly from frontend/public while
 # keeping the compiled React chunks under the package's generated dist tree.

@@ -171,7 +171,7 @@ type SlotDef = { x: number; y: number; door: Side };
  * from the reader with the whole building in front of it; the Director is also
  * the room a person looks for first, and putting it under the reader's thumb is
  * worth more than a view. So the office came back down and the window came out
- * of the room instead - see gen_floor_rooms.WHAT, which asks for a panelled
+ * of the room instead - its painting has a panelled
  * interior wall where the skyline used to be.
  */
 const OFF_X = C1;

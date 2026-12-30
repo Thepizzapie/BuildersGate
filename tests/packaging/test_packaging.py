@@ -560,6 +560,4 @@ def test_the_floor_assets_the_installer_ships_exist_in_the_checkout():
     in this repo, not a pip install that happens at build time."""
     pkg = REPO / "packaging" / "floor-assets" / "builders_gate_floor_assets"
     assert (pkg / "__init__.py").is_file()
-    for sub in ("img", "audio"):
-        assert (pkg / sub).is_dir(), f"the floor pack has no {sub}/"
-        assert any((pkg / sub).rglob("*.*")), f"the floor pack's {sub}/ is empty"
+    assert any((pkg / "img").rglob("*.png")), "the floor pack has no pictures"

@@ -1,31 +1,13 @@
-"""Reading a generated tile sheet: which tile answers which neighbour shape.
+"""Building autotile sheets: even edges, seams, colliders, diamonds and blocks.
 
-THE PIECE THAT MAKES GENERATED TILES USABLE. A model hands back a terrain
-sheet - grass meeting stone, every edge and corner - in whatever arrangement
-it felt like. `autotile.Terrain` needs the opposite: a map from NEIGHBOUR MASK
-to atlas coordinate. Somebody has to say "this one is the north-west corner",
-and asking a human to name 47 tiles by hand is how a pipeline stops being used.
-
-So this reads it off the pixels. Each tile is classified by its own body
-colour, then by what its eight compass zones show: a stone tile whose western
-edge is drawn as grass is the tile for "stone with grass to the west", which
-is a mask. Verified on real Retro Diffusion output before it was written -
-pure fill came back 255, a west-edge tile 55, a corner 19.
-
-WHAT IT REFUSES TO DO. Art whose colours do not separate into two terrains
-(one terrain, or three) is reported, never guessed: a table built from a bad
-split puts the wrong sprite at every seam, and every downstream check would
-pass it because the numbers are all self-consistent.
-
-Duplicates are NORMAL and are not an error. A twenty-tile sheet routinely
-draws two different pure-grass tiles; `Terrain.from_table` raises on a
-collision, so the second and later tiles for one mask become ALTERNATIVES,
-which is what Godot's `alt` field is for and what variation looks like in a
-finished level.
+`autotile.Terrain` wants a map from neighbour mask to atlas coordinate, and
+every tile in it to end at the same depth as the tile beside it. Generated art
+gives neither, so this module builds the full set from a floor tile, checks the
+seams between the results, and cuts the matching collision polygons.
 """
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from typing import Sequence
 
 from bgate_core.art.autotile import E as BIT_E
 from bgate_core.art.autotile import N as BIT_N
@@ -35,58 +17,6 @@ from bgate_core.art.autotile import S as BIT_S
 from bgate_core.art.autotile import SE as BIT_SE
 from bgate_core.art.autotile import SW as BIT_SW
 from bgate_core.art.autotile import W as BIT_W
-
-#: A zone is read AT THE BOUNDARY, not inset from it - and that had to be
-#: measured to be believed. An inset probe (10% in) read a tile whose western
-#: pixel column is grass as pure interior stone, because the transition strip
-#: is only two pixels wide; the mask table would then have put an interior
-#: sprite against every western wall, and the seam check caught the detector
-#: rather than the art. Sides read the outermost rows/columns, corners the
-#: literal corner block, so detection and seam_report look at the same pixels
-#: and a disagreement between them means something.
-_EDGE_DEPTH = 2
-
-_ZONE_BIT = {"N": BIT_N, "E": BIT_E, "S": BIT_S, "W": BIT_W,
-             "NE": BIT_NE, "SE": BIT_SE, "SW": BIT_SW, "NW": BIT_NW}
-_SIDES = ("N", "E", "S", "W")
-_CORNERS = ("NE", "SE", "SW", "NW")
-
-
-def _zone_pixels(img, ox: int, oy: int, tw: int, th: int, zone: str,
-                 depth: int) -> list:
-    """Every pixel of one boundary zone of the tile at (ox, oy)."""
-    corner = max(2, min(tw, th) // 5)
-    spans = {
-        "N": [(ox + x, oy + d) for x in range(tw) for d in range(depth)],
-        "S": [(ox + x, oy + th - 1 - d) for x in range(tw) for d in range(depth)],
-        "W": [(ox + d, oy + y) for y in range(th) for d in range(depth)],
-        "E": [(ox + tw - 1 - d, oy + y) for y in range(th) for d in range(depth)],
-        "NW": [(ox + x, oy + y) for x in range(corner) for y in range(corner)],
-        "NE": [(ox + tw - 1 - x, oy + y) for x in range(corner) for y in range(corner)],
-        "SW": [(ox + x, oy + th - 1 - y) for x in range(corner) for y in range(corner)],
-        "SE": [(ox + tw - 1 - x, oy + th - 1 - y)
-               for x in range(corner) for y in range(corner)],
-    }
-    out = []
-    for px, py in spans[zone]:
-        if 0 <= px < img.width and 0 <= py < img.height:
-            r, g, b, a = img.getpixel((px, py))
-            if a > 8:
-                out.append((r, g, b))
-    return out
-
-#: How far apart the two terrain centroids must sit (RGB distance) before the
-#: split is believed. Below this the sheet is one terrain with shading, and a
-#: mask table built from it is noise wearing a schema.
-MIN_SEPARATION = 40.0
-
-#: A zone this close to the midpoint between the two terrains did not really
-#: classify; it is reported as low confidence rather than silently trusted.
-CONFIDENT_RATIO = 1.15
-
-
-class MaskError(ValueError):
-    """A sheet this module will not guess at."""
 
 
 def _mean(patch) -> tuple[float, float, float]:
@@ -98,140 +28,6 @@ def _mean(patch) -> tuple[float, float, float]:
 
 def _dist(a: Sequence[float], b: Sequence[float]) -> float:
     return sum((a[i] - b[i]) ** 2 for i in range(3)) ** 0.5
-
-
-def _sample(img, cx: int, cy: int, probe: int) -> Optional[tuple[float, float, float]]:
-    """Mean opaque colour of a probe box, or None where it is transparent."""
-    half = max(1, probe // 2)
-    px = []
-    for y in range(cy - half, cy + half + 1):
-        for x in range(cx - half, cx + half + 1):
-            if 0 <= x < img.width and 0 <= y < img.height:
-                r, g, b, a = img.getpixel((x, y))
-                if a > 8:
-                    px.append((r, g, b))
-    return _mean(px) if px else None
-
-
-def _two_means(points: list[tuple[float, float, float]],
-               rounds: int = 12) -> tuple[tuple, tuple]:
-    """Two colour centroids. Seeded from the most distant pair, so the split
-    starts on the real terrains rather than wherever the list happened to."""
-    far_a, far_b, best = points[0], points[-1], -1.0
-    for i, a in enumerate(points):
-        for b in points[i + 1:]:
-            d = _dist(a, b)
-            if d > best:
-                far_a, far_b, best = a, b, d
-    ca, cb = far_a, far_b
-    for _ in range(rounds):
-        group_a = [p for p in points if _dist(p, ca) <= _dist(p, cb)]
-        group_b = [p for p in points if _dist(p, ca) > _dist(p, cb)]
-        if not group_a or not group_b:
-            break
-        new_a, new_b = _mean(group_a), _mean(group_b)
-        if new_a == ca and new_b == cb:
-            break
-        ca, cb = new_a, new_b
-    return ca, cb
-
-
-def detect(image, *, tile_size: tuple[int, int], bits: int = 4,
-           probe: int = 6) -> dict:
-    """Read a two-terrain sheet into per-terrain mask tables.
-
-    Returns ``{ok, grid, terrains: {a|b: {colour, table, alts, pure}},
-    tiles: [...], reason?}``. ``table`` is ready for
-    ``Terrain.from_table(source, table, bits=bits)``; ``alts`` holds the extra
-    tiles that answered a mask somebody else already answered.
-
-    BOTH terrains come back, because a grass/stone sheet genuinely contains two
-    autotile sets sharing one atlas - grass that meets stone, and stone that
-    meets grass - and a game wants whichever it is painting with.
-    """
-    img = image.convert("RGBA")
-    tw, th = int(tile_size[0]), int(tile_size[1])
-    if tw < 4 or th < 4:
-        raise MaskError(f"tile size {tw}x{th} is too small to sample")
-    cols, rows = img.width // tw, img.height // th
-    if cols < 1 or rows < 1:
-        raise MaskError(
-            f"a {img.width}x{img.height} sheet holds no {tw}x{th} tiles")
-
-    bodies: dict[tuple[int, int], tuple[float, float, float]] = {}
-    for ty in range(rows):
-        for tx in range(cols):
-            hit = _sample(img, tx * tw + tw // 2, ty * th + th // 2, probe)
-            if hit is not None:
-                bodies[(tx, ty)] = hit
-    if len(bodies) < 2:
-        return {"ok": False, "grid": [cols, rows],
-                "reason": "fewer than two tiles carry any opaque pixels"}
-
-    ca, cb = _two_means(list(bodies.values()))
-    separation = _dist(ca, cb)
-    if separation < MIN_SEPARATION:
-        return {
-            "ok": False, "grid": [cols, rows],
-            "separation": round(separation, 1),
-            "reason": f"the sheet's colours do not separate into two terrains "
-                      f"(centroids {separation:.0f} apart, need "
-                      f"{MIN_SEPARATION:.0f}) — this is one terrain with "
-                      "shading, or more than two, and a mask table built from "
-                      "it would put the wrong sprite at every seam"}
-
-    def classify(colour) -> tuple[str, float]:
-        da, db = _dist(colour, ca), _dist(colour, cb)
-        if da <= db:
-            return "a", (db / da if da > 0 else 99.0)
-        return "b", (da / db if db > 0 else 99.0)
-
-    terrains = {
-        "a": {"colour": [round(v) for v in ca], "table": {}, "alts": {},
-              "pure": []},
-        "b": {"colour": [round(v) for v in cb], "table": {}, "alts": {},
-              "pure": []},
-    }
-    tiles: list[dict] = []
-    for (tx, ty), body_colour in sorted(bodies.items(), key=lambda kv: kv[0][::-1]):
-        body, body_conf = classify(body_colour)
-        mask, worst = 0, 99.0
-        zones: dict[str, bool] = {}
-        wanted_zones = _SIDES if bits == 4 else _SIDES + _CORNERS
-        for zone in wanted_zones:
-            pixels = _zone_pixels(img, tx * tw, ty * th, tw, th, zone,
-                                  _EDGE_DEPTH)
-            if not pixels:                        # transparent zone = not us
-                zones[zone] = False
-                continue
-            # MAJORITY along the whole boundary, not one probe box: an edge is
-            # a strip of pixels and a single sample lands wherever it lands.
-            votes = [classify(px)[0] for px in pixels]
-            same = votes.count(body) * 2 > len(votes)
-            share = votes.count(body) / len(votes)
-            zones[zone] = same
-            worst = min(worst, 1.0 + abs(share - 0.5) * 2)
-            if same:
-                mask |= _ZONE_BIT[zone]
-        entry = {"at": [tx, ty], "body": body, "mask": mask,
-                 "confidence": round(min(worst, body_conf), 2),
-                 "zones": zones}
-        tiles.append(entry)
-
-        bucket = terrains[body]
-        full = (1 << 8) - 1 if bits == 8 else 0x0F
-        if mask == full:
-            bucket["pure"].append([tx, ty])
-        if mask in bucket["table"]:
-            bucket["alts"].setdefault(mask, []).append([tx, ty])
-        else:
-            bucket["table"][mask] = (tx, ty)
-
-    return {"ok": True, "grid": [cols, rows],
-            "separation": round(separation, 1),
-            "terrains": terrains, "tiles": tiles,
-            "low_confidence": [t["at"] for t in tiles
-                               if t["confidence"] < CONFIDENT_RATIO]}
 
 
 # ---------------------------------------------------------------------------
@@ -275,7 +71,7 @@ def seam_report(image, table: dict, *, tile_size: tuple[int, int],
     TERRAIN continues across the join, so both edges are classified against the
     sheet's two centroids and the disagreement is counted.
 
-    ``colours`` is the pair of terrain centroids from :func:`detect`. Advisory,
+    ``colours`` is the pair of terrain centroids, floor first. Advisory,
     in the shape every other report here uses.
     """
     img = image.convert("RGBA")

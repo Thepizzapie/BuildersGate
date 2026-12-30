@@ -282,7 +282,6 @@ class TestTheFloorAssetsPack:
                              / "pyproject.toml").read_text(encoding="utf-8"))
         patterns = cfg["tool"]["setuptools"]["exclude-package-data"]["bgate_ui"]
         assert any("img/floor" in p for p in patterns)
-        assert any("audio/floor" in p for p in patterns)
         assert "builders-gate-floor-assets" in str(
             cfg["project"]["optional-dependencies"]["floor"])
 

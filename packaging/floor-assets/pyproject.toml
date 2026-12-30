@@ -1,7 +1,7 @@
 [project]
 name = "builders-gate-floor-assets"
 version = "0.1.43"
-description = "Studio-floor paintings and ambience for the Builders Gate dashboard (optional)."
+description = "Studio-floor paintings for the Builders Gate dashboard (optional)."
 readme = "README.md"
 requires-python = ">=3.11"
 
@@ -14,4 +14,4 @@ where = ["."]
 include = ["builders_gate_floor_assets"]
 
 [tool.setuptools.package-data]
-builders_gate_floor_assets = ["img/**/*", "audio/**/*"]
+builders_gate_floor_assets = ["img/**/*"]

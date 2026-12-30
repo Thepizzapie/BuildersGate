@@ -67,9 +67,8 @@ function getImg(src: string): HTMLImageElement | null {
 
 /* EACH ROOM IS ONE DRAWING, keyed by the room's plan id.
  *
- * These are the user's concept redrawn room by room at 48 pixels to the cell -
- * see scripts/gen_floor_rooms.py for why the unit is a room rather than a prop,
- * and it comes down to one thing: the concept works because it is a single
+ * These are the user's concept redrawn room by room at 48 pixels to the cell.
+ * The unit is a room rather than a prop for one reason: the concept works because it is a single
  * drawing whose rooms share a palette, a pixel grid and a light angle. Buying
  * furniture one piece at a time cannot produce that however the prompt is
  * worded, and it also leaves the composition to be guessed at in floorplan.ts.
@@ -84,9 +83,8 @@ const ROOM_ART = "/static/img/floor/rooms";
  *
  * `<room>-floor.png` is the empty shell: its floor, its walls, and a doorway
  * drawn into the wall that needs one. `<room>-props.png` is everything standing
- * in it, on transparency, registered to the same frame. Both are generated from
- * the finished single-layer room by scripts/gen_floor_layers.py, which is what
- * makes them line up.
+ * in it, on transparency, registered to the same frame. Both were made from
+ * the finished single-layer room, which is what makes them line up.
  *
  * WHY TWO LAYERS AND NOT ONE PICTURE. One picture is one layer, so a character
  * is always drawn in front of all of it. Every depth cue then has to be faked -
@@ -596,7 +594,7 @@ export class FloorRenderer {
 
       /* THE PAINTED ROOM, IF THERE IS ONE, AND IT REPLACES EVERYTHING BELOW.
          Each room is a single drawing redrawn from the user's concept at 48
-         pixels to the cell (scripts/gen_floor_rooms.py), so its floor, its
+         pixels to the cell, so its floor, its
          furniture, its walls and the dressing on them arrive already composed
          and already lit. The procedural path underneath - a base colour, a
          surface texture, a worn traffic lane, skirting - exists to make an
@@ -1014,8 +1012,8 @@ export class FloorRenderer {
      * was composed by an artist and it was not - and where the wall behind it
      * had a bookcase against it, the opening cut the bookcase in half.
      *
-     * So the doorway is drawn by whoever draws the room. gen_floor_rooms.py
-     * asks for a real doorframe in the wall that needs one, in the room's own
+     * So the doorway is drawn by whoever draws the room, with
+     * a real doorframe in the wall that needs one, in the room's own
      * style and composed with the furniture around it, and this function has
      * nothing left to do. The plan still owns where doors ARE - routing and the
      * wall gaps read plan.doors exactly as before - it just stopped trying to
@@ -1031,11 +1029,8 @@ export class FloorRenderer {
      * off the furniture and what a room falls back to when its painting is
      * missing.
      *
-     * THE RADIO IS THE EXCEPTION AND IT IS THE ONLY ONE. Everything else here
-     * is scenery; the radio is a control with two states, drawn by hand because
-     * a still image cannot say whether it is playing. Painting it into the
-     * lounge would have left a picture of a radio that could not be clicked
-     * beside the real one.
+     * THE RADIO IS THE ONE EXCEPTION: the lounge painting has none, so it is
+     * drawn by hand on top.
      */
     /* THE PROPS LAYER, SLICED INTO THE SORT. This is the pass the whole
        two-layer split exists for: each strip of painted furniture goes into the
@@ -1089,8 +1084,7 @@ export class FloorRenderer {
            the planned rects draw nothing - they stay in the plan because they
            are the FOOTPRINTS that keep people from standing inside the desk.
            A room with only a backdrop and no props layer is in the same
-           position. The radio is the one exception either way: it is a control
-           with two states, and a painted radio cannot show whether it plays. */
+           position. The radio is the one exception: no painting has it. */
         const painted = propsFor(r) || backdropFor(r);
         return painted ? r.props.filter((p) => p.kind === "radio") : r.props;
       }),

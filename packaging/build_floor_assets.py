@@ -1,10 +1,9 @@
 """Build the optional floor-assets wheel from packaging/floor-assets/.
 
-The studio floor's paintings (img/) and ambience (audio/) are ~30MB of
-decoration that every install used to pay for. They live in their own package
-now — `builders-gate-floor-assets`, source in packaging/floor-assets/ — whose
-whole API is `path()`, which bgate_ui.app mounts under /static/img/floor and
-/static/audio/floor when the package imports.
+The studio floor's paintings (img/) are ~8MB of decoration that every install
+used to pay for. They live in their own package now,
+`builders-gate-floor-assets`, source in packaging/floor-assets/, whose whole API
+is `path()`: bgate_ui.app mounts it under /static/img/floor when it imports.
 
     python packaging/build_floor_assets.py        # wheel lands in dist/
 
@@ -38,10 +37,9 @@ def main() -> int:
               "bump them together")
         return 1
 
-    for sub in ("img", "audio"):
-        if not any((PKG / sub).rglob("*")):
-            print(f"error: {PKG / sub} is empty — build from a source checkout")
-            return 1
+    if not any((PKG / "img").rglob("*.png")):
+        print(f"error: {PKG / 'img'} is empty — build from a source checkout")
+        return 1
 
     DIST.mkdir(exist_ok=True)
     got = subprocess.run(

@@ -17,6 +17,9 @@ repository at first publication. There is no earlier release history to record.
 - Five dashboard endpoints with no caller: `/api/orchestrator/overview`,
   `/api/orchestrator/lineage/{id}`, `/api/scene/tree`, the
   `/api/seats/persona` pair and `/api/tasks/{id}/refs/resolved`.
+- **The studio floor's soundtrack**, which nothing played: the optional floor
+  pack drops from about 30 MB to 8 MB. The floor's pictures stay; the scripts
+  that drew them and the tile-sheet reader no tool called are gone too.
 
 ### Changed
 - **QA reviews milestones, not every item.** A finished maker item no longer

@@ -79,8 +79,7 @@ tree, `ci.yml`'s `wheel-smoke` job and `release-exe.yml` both run it before
 packaging. `src/bgate_ui/static/` is build output: editing it is editing a
 file the next build overwrites.
 
-The floor's paintings and soundtrack (`/static/img/floor`, `/static/audio/floor`,
-~30MB; nothing plays the soundtrack at the moment) are not in `frontend/` at all. They are a separate package,
+The floor's paintings (`/static/img/floor`, ~8MB) are not in `frontend/` at all. They are a separate package,
 `builders-gate-floor-assets`, with its source in `packaging/floor-assets/`;
 `pip install "builders-gate[floor]"` (or `pip install -e packaging/floor-assets`
 from a checkout) installs it and the server mounts it. Without it the floor

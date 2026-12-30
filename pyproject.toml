@@ -77,8 +77,7 @@ bgate_site = ["theme/*"]
 templates = ["**/*", "**/.gitignore"]
 
 [tool.setuptools.exclude-package-data]
-bgate_ui = ["static/img/floor/*", "static/img/floor/**/*",
-            "static/audio/floor/*", "static/audio/floor/**/*"]
+bgate_ui = ["static/img/floor/*", "static/img/floor/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
