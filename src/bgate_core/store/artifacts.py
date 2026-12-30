@@ -692,8 +692,12 @@ def stale_wired(root: str | os.PathLike[str],
     if not dead:
         return []
     base = Path(engine_project or root)
-    files = [p for p in base.rglob("*") if p.suffix in _SCENE_SUFFIXES
-             and ".bgate" not in p.parts and ".godot" not in p.parts]
+    files = []
+    if not {".bgate", ".godot"} & set(base.parts):
+        for where, folders, names in os.walk(base):
+            folders[:] = [f for f in folders if f not in (".bgate", ".godot")]
+            files += [Path(where) / n for n in names
+                      if os.path.splitext(n)[1] in _SCENE_SUFFIXES]
     hits: dict[str, list[str]] = {}
     for f in files:
         try:

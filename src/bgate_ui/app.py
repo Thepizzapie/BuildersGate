@@ -43,6 +43,7 @@ from bgate_ui.agents import phases as _phases
 from bgate_ui.pumps import steerpump as _steerpump
 from bgate_ui import routes as _routes
 from bgate_ui.routes import uiseat as _uiseat
+from bgate_ui import shared as _shared
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
@@ -269,13 +270,18 @@ _verify_refreshing: set[str] = set()
 _VERIFY_TTL = 30.0
 
 
-def _asset_verification(root: Path, *, force: bool = False) -> dict:
-    """Verify now, on this thread. The on-demand answer (POST /api/assets/verify)."""
+#: What each tracked file hashed to, by (mtime, size): the repeating background
+#: check reads only files that changed. Asking for a check by hand reads all.
+_hashes: dict = {}
+
+
+def _asset_verification(root: Path, *, force: bool | str = False) -> dict:
+    """Verify now, on this thread. ``force="full"`` re-reads every file."""
     key = str(root.resolve())
     cached = _verify_cache.get(key)
     if not force and cached and time.monotonic() - cached[0] < _VERIFY_TTL:
         return cached[1]
-    result = assets.verify(root)
+    result = assets.verify(root, hashes=None if force == "full" else _hashes)
     result["verified_at"] = time.time()
     result["stale"] = False
     _verify_cache[key] = (time.monotonic(), result)
@@ -315,6 +321,8 @@ async def _coi_headers(request, call_next):
     """Cross-origin isolation on every response — the embedded WASM game build
     (/play) needs SharedArrayBuffer, which needs these on the whole origin."""
     response = await call_next(request)
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        _shared.touched()
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Cross-Origin-Embedder-Policy"] = "require-corp"
     # AND THE ONE HEADER THAT MAKES THE FRAME LOAD AT ALL. The panel embeds
@@ -328,6 +336,10 @@ async def _coi_headers(request, call_next):
     # asset under it (.js, .wasm, .pck), so it is set on the whole prefix.
     if request.url.path.startswith("/api/") and _uiseat.holder():
         response.headers[_uiseat.HEADER] = "away"
+    if request.url.path.startswith("/static/"):
+        # Ask before reusing: an unchanged file is a 304 off this machine, and
+        # without a rule browsers guess, and keep an old build for days.
+        response.headers.setdefault("Cache-Control", "no-cache")
     if request.url.path.startswith("/play"):
         response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
         # And CORS, for the same reason one layer up: the engine FETCHES its
@@ -579,9 +591,21 @@ def index():
                                      *_STATIC.rglob("*.css")))))
     except ValueError:
         bust = str(int(time.time()))
-    html = re.sub(r'(/static/[\w/-]+\.(?:js|css))', r"\1?v=" + bust, html)
+    # THE BUNDLE IS STAMPED IN ITS FOLDER, not with ?v=. Its chunks import
+    # "./bgate.js", and to a browser bgate.js?v=1 and bgate.js are two modules:
+    # the whole React app ran twice, with two sets of polls. A folder carries
+    # over to everything the bundle imports, so one build is one set of names.
+    html = html.replace('"/static/dist/', f'"/static/build/{_bundle_stamp()}/')
+    html = re.sub(r'(/static/(?!build/)[\w/-]+\.(?:js|css))', r"\1?v=" + bust, html)
     html = _inject_identity(_inject_token(_inject_settings(html)))
     return html.replace("</head>", _uiseat.WATCH + "</head>", 1)
+
+
+def _bundle_stamp() -> str:
+    try:
+        return str(max(p.stat().st_mtime_ns for p in (_BUILT_STATIC / "dist").iterdir()))
+    except (OSError, ValueError):
+        return "0"
 
 
 _EDITIONS = ("selfhost", "connected", "builder", "publisher")
@@ -771,6 +795,10 @@ elif not _FLOOR_LOCAL:
 
 # A source checkout serves classic files directly from frontend/public while
 # keeping the compiled React chunks under the package's generated dist tree.
+if (_BUILT_STATIC / "dist").is_dir():
+    # Whatever the stamp says: it is there to make a new build a new address.
+    app.mount("/static/build/{stamp}", StaticFiles(directory=str(_BUILT_STATIC / "dist")),
+              name="static-build")
 if _STATIC != _BUILT_STATIC and (_BUILT_STATIC / "dist").is_dir():
     app.mount("/static/dist", StaticFiles(directory=str(_BUILT_STATIC / "dist")),
               name="static-dist")
@@ -805,6 +833,13 @@ def _no_project(root: Optional[Path]) -> dict:
 
 
 @app.get("/api/state")
+def state_read(request: Request, lean: bool = False):
+    root = _root_or_none()
+    if root is None:
+        return state(lean)
+    return _shared.answer(request, root, lambda: state(lean))
+
+
 def state(lean: bool = False) -> dict:
     """Everything the dashboard shows, one poll — or the absence of a project.
 
@@ -852,11 +887,14 @@ def state(lean: bool = False) -> dict:
     if previews_dir.is_dir():
         # PNG and GIF: animation previews archive as .gif, and /api/preview
         # already serves the suffix correctly — this glob was the only gate.
-        files = sorted([*previews_dir.glob("*.png"), *previews_dir.glob("*.gif")],
-                       key=lambda p: p.stat().st_mtime, reverse=True)[:24]
-        previews = [{"rel": str(p.relative_to(root)).replace("\\", "/"),
-                     "name": p.stem,
-                     "mtime": int(p.stat().st_mtime)} for p in files]
+        # scandir: the listing already carries each mtime on Windows, and a
+        # stat per file was the largest single cost of this endpoint.
+        with os.scandir(previews_dir) as listing:
+            found = [(e.stat().st_mtime, e.name) for e in listing
+                     if e.name.lower().endswith((".png", ".gif"))]
+        previews = [{"rel": f".bgate/previews/{name}", "name": Path(name).stem,
+                     "mtime": int(mtime)}
+                    for mtime, name in sorted(found, reverse=True)[:24]]
     session_rows = playtest.list_sessions(root)[:10]
     for session in session_rows:
         if session["status"] == "processing":
@@ -1052,7 +1090,10 @@ def preview(rel: str, item_id: int = 0,
 # ---------------------------------------------------------------------------
 @app.get("/api/queue")
 def queue_list(request: Request, status: Optional[str] = None,
-               page: _api.Page = Depends()) -> dict:
+               lean: bool = False, page: _api.Page = Depends()):
+    """The board. ``lean=1`` is for a page that draws titles and states: the
+    start of each brief and no result, which is 2.4 MB down to 0.4 on a
+    379-item board."""
     # NOTE: promoted playtest feedback does NOT auto-become work items. That
     # dumped raw transcript fragments ("[add] Jump velocity negative 172.A")
     # straight into the queue as dispatchable tasks -- garbage that spawned
@@ -1069,14 +1110,25 @@ def queue_list(request: Request, status: Optional[str] = None,
     # and it is holding up everything chained behind it.
     order = ("CASE status WHEN 'queued' THEN 0 WHEN 'dispatched' THEN 1 "
              "WHEN 'review' THEN 2 ELSE 3 END, priority DESC, id")
-    return _listing(
-        request, page, "items",
-        lambda limit, offset: _sql_page(
-            root, source, order, params, limit, offset,
-            decode=lambda row: _with_chain_state(root, row)))
+    def build() -> dict:
+        links = _queue.links(root)
+
+        def decode(row) -> dict:
+            row = _with_chain_state(root, row, links)
+            if lean:
+                row["brief"] = str(row.get("brief") or "")[:300]
+                row.pop("result", None)
+            return row
+
+        return _listing(
+            request, page, "items",
+            lambda limit, offset: _sql_page(
+                root, source, order, params, limit, offset, decode=decode))
+
+    return _shared.answer(request, root, build)
 
 
-def _with_chain_state(root: Path, row: dict) -> dict:
+def _with_chain_state(root: Path, row: dict, links=None) -> dict:
     """Tell the client WHY a queued row has no deploy button.
 
     A chained link that is not ready looks exactly like a normal queued item from
@@ -1160,8 +1212,8 @@ def _with_chain_state(root: Path, row: dict) -> dict:
             return row
 
     try:
-        blocked = _queue.blocker(root, int(row["id"]))
-        parents = _queue.parents(root, int(row["id"]))
+        blocked = _queue.blocker(root, int(row["id"]), links)
+        parents = _queue.parents(root, int(row["id"]), links)
     except Exception:                                             # noqa: BLE001
         blocked, parents = None, []
     row["depends_on_all"] = parents
@@ -1618,7 +1670,7 @@ def artifact_link_feedback(artifact_id: int, item_id: int,
 
 @app.post("/api/assets/verify")
 def asset_verify_full() -> dict:
-    return _asset_verification(_root(), force=True)
+    return _asset_verification(_root(), force="full")
 
 
 # ---------------------------------------------------------------------------
@@ -1723,8 +1775,11 @@ def _finish_playtest(root: Path, session_id: int, *, resume: bool = False) -> No
 
 
 @app.get("/api/playtest/preflight")
-def pt_preflight(native: bool = False) -> dict:
-    return playtest.preflight(root=_root(), native=native)
+def pt_preflight(request: Request, native: bool = False):
+    # Opens the microphone and lists windows: once, however many panels ask.
+    root = _root()
+    return _shared.answer(
+        request, root, lambda: playtest.preflight(root=root, native=native), ttl=3)
 
 
 @app.post("/api/playtest/start")

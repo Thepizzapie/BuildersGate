@@ -9,10 +9,12 @@ import { useEffect, useRef, useState } from "react";
  * moment there are two of them. MutationObserver rather than a poll, because
  * the class flips from a click, not from time. */
 export function useViewActive(ref: React.RefObject<HTMLElement | null>): boolean {
-  const [active, setActive] = useState(true);
+  // False until read: starting true made every hidden deck fetch its whole
+  // screen once on load, the recorder's microphone probe included.
+  const [active, setActive] = useState(false);
   useEffect(() => {
     const view = ref.current?.closest(".deck-view") as HTMLElement | null;
-    if (!view) return; // mounted outside the deck — always live
+    if (!view) { setActive(true); return; } // mounted outside the deck — always live
     const read = () => setActive(view.classList.contains("active"));
     read();
     const obs = new MutationObserver(read);

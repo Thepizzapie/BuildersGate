@@ -1206,7 +1206,28 @@ def set_status(root: str | os.PathLike[str], item_id: int, status: str,
     return item
 
 
-def parents(root: str | os.PathLike[str], item_id: int) -> list[int]:
+def links(root: str | os.PathLike[str]) -> dict:
+    """Every item's parents and standing in two queries, for a caller about to
+    ask `parents` and `blocker` of a whole board: pass it to both."""
+    conn = db.connect(root)
+    items = {int(r["id"]): r for r in rows(conn.execute(
+        "SELECT id, seat, title, status, depends_on FROM work_item"))}
+    out = {i: [int(r["depends_on"])] for i, r in items.items() if r["depends_on"]}
+    try:
+        extra = rows(conn.execute(
+            "SELECT item_id, depends_on FROM work_item_dep "
+            "WHERE cut_at IS NULL ORDER BY item_id, depends_on"))
+    except Exception:
+        extra = []             # pre-migration project: one parent is all there is
+    for r in extra:
+        have = out.setdefault(int(r["item_id"]), [])
+        if int(r["depends_on"]) not in have:
+            have.append(int(r["depends_on"]))
+    return {"items": items, "parents": out}
+
+
+def parents(root: str | os.PathLike[str], item_id: int,
+            links: Optional[dict] = None) -> list[int]:
     """Every predecessor of this item — the single column AND the extra table.
 
     A game is a DAG: a scene can need the sprite, the sound and the script.
@@ -1214,6 +1235,8 @@ def parents(root: str | os.PathLike[str], item_id: int) -> list[int]:
     live in work_item_dep. Cut dependencies are excluded — that is what
     cutting means.
     """
+    if links is not None:
+        return list(links["parents"].get(int(item_id), ()))
     item = get(root, item_id)
     out = [int(item["depends_on"])] if item.get("depends_on") else []
     try:
@@ -1293,7 +1316,8 @@ def cut_dependency(root: str | os.PathLike[str], item_id: int,
             "ready": not remaining and item["status"] == "queued"}
 
 
-def blocker(root: str | os.PathLike[str], item_id: int) -> Optional[dict]:
+def blocker(root: str | os.PathLike[str], item_id: int,
+            links: Optional[dict] = None) -> Optional[dict]:
     """The predecessor this item is still waiting on, or None if it can run.
 
     Returns the blocking row (id/seat/title/status) rather than a bool because
@@ -1303,9 +1327,10 @@ def blocker(root: str | os.PathLike[str], item_id: int) -> Optional[dict]:
     rest, so a fan-in does not have to be discovered one dispatch at a time.
     """
     unsatisfied = []
-    for parent in parents(root, item_id):
+    for parent in parents(root, item_id, links):
         try:
-            dep = get(root, int(parent))
+            dep = (get(root, int(parent)) if links is None
+                   else links["items"][int(parent)])
         except LookupError:
             continue           # deleted predecessor: unblock rather than strand
         if dep["status"] not in SATISFIED:

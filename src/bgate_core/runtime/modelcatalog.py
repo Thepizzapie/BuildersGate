@@ -113,7 +113,7 @@ def catalog(root=None) -> dict:
     return out
 
 
-def options(root, kind: str) -> list[str]:
+def options(root, kind: str, live: dict | None = None) -> list[str]:
     """Dropdown values for ONE settings field, from the configured catalog.
 
     ``kind`` names the field's need, not a provider — the union of every
@@ -121,7 +121,7 @@ def options(root, kind: str) -> list[str]:
     never strands the picker. Unknown kinds answer [] and the field renders
     as the free-text input it always was.
     """
-    live = catalog(root)
+    live = catalog(root) if live is None else live
 
     def gather(modality: str) -> list[str]:
         seen: list[str] = []

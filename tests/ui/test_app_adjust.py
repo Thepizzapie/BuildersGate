@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from bgate_core.store import assets, db
 from bgate_core.qa import playtest
 from bgate_core.board import queue as _queue
+from bgate_ui import shared
 from bgate_ui import app as ui_app
 from bgate_ui.agents import dispatch as _dispatch
 from bgate_ui.app import app
@@ -116,11 +117,12 @@ class TestVerifyOffThePollPath:
         calls: list[float] = []
         real = assets.verify
 
-        def _counted(target):
+        def _counted(target, **kw):
             calls.append(time.monotonic())
-            return real(target)
+            return real(target, **kw)
 
         monkeypatch.setattr(assets, "verify", _counted)
+        shared.touched()                     # not the answer from a moment ago
         got = client.get("/api/state").json()["verify"]
         assert got["stale"] is True          # answered from the old snapshot
         for _ in range(50):                  # ...and refreshed off-thread
