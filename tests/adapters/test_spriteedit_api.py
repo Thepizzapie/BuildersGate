@@ -397,13 +397,6 @@ def test_left_and_right_hands_are_first_class_slots(client, game):
 # ---------------------------------------------------------------------------
 # Scene wiring over HTTP
 # ---------------------------------------------------------------------------
-def test_tree_lists_the_nodes_of_a_scene(client, game):
-    d = client.get("/api/scene/tree",
-                   params={"scene": "res://scenes/main.tscn"}).json()
-    assert d["root"] == "Main"
-    assert [n["name"] for n in d["nodes"]] == ["Main"]
-
-
 def test_dry_run_wiring_returns_the_text_and_writes_nothing(client, game):
     before = (game / "scenes/main.tscn").read_text(encoding="utf-8")
     r = client.post("/api/scene/wire", json={

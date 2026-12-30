@@ -113,29 +113,6 @@ def _tree(text: str) -> list[dict]:
             for n in parsed["nodes"]]
 
 
-@router.get("/api/scene/tree")
-def scene_tree(scene: str) -> dict:
-    """The node tree of one scene, what a wire can parent itself to."""
-    project_root = root()
-    target = _resolve(project_root, scene)
-    if target.suffix.lower() != ".tscn":
-        raise api.bad_request("not a scene file", scene=scene)
-    text = target.read_text(encoding="utf-8", errors="replace")
-    try:
-        parsed = scenewire.parse(text)
-    except scenewire.WireError as exc:
-        raise api.bad_request(str(exc), scene=scene)
-    return {
-        "scene": _as_res(project_root, target),
-        "rel": target.relative_to(project_root).as_posix(),
-        "root": parsed["root"],
-        "lock": _lock(project_root, target),
-        "nodes": _tree(text),
-        "resources": [{"id": e["id"], "type": e["type"], "path": e["path"]}
-                      for e in parsed["ext"]],
-    }
-
-
 @router.post("/api/scene/wire")
 def scene_wire(payload: dict) -> dict:
     """Add a node for ``asset`` to ``scene``. Pass dry_run to just see the text.
