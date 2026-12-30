@@ -117,6 +117,22 @@ def load_env(root: Optional[str | os.PathLike[str]] = None) -> dict[str, list[st
 def _source_key(root: str | os.PathLike[str]) -> str:
     """The identity of <root>/.env as an ownership source."""
     path = Path(root) / ".env"
+    if not path.is_absolute():              # means something else after a chdir
+        return _resolved(path)
+    # Asked twice by every MCP tool call and HTTP request, and resolving walks
+    # the path on disk each time.
+    key = str(path)
+    if key not in _source_keys:
+        if len(_source_keys) > 256:
+            _source_keys.clear()
+        _source_keys[key] = _resolved(path)
+    return _source_keys[key]
+
+
+_source_keys: dict[str, str] = {}
+
+
+def _resolved(path: Path) -> str:
     try:
         return str(path.resolve())
     except OSError:
@@ -167,7 +183,7 @@ def load_project_env(root: str | os.PathLike[str]) -> list[str]:
     project's rather than a second parser to keep in step.
     """
     path = Path(root) / ".env"
-    key = str(path.resolve())
+    key = _source_key(root)
     try:
         stat = path.stat()
     except OSError:  # missing, or a directory we cannot stat

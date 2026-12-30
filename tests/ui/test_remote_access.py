@@ -248,8 +248,9 @@ def test_the_switch_survives_a_restart(client):
     assert remote.enabled() is True
 
 
-def test_the_device_table_is_bounded(client):
+def test_the_device_table_is_bounded(client, monkeypatch):
     c, desk, phone = client
+    monkeypatch.setattr(remote, "MAX_DEVICES", 5)
     for i in range(remote.MAX_DEVICES + 10):
         c.get("/api/queue", headers={**phone, "user-agent": f"agent-{i}"})
     assert len(c.get("/api/remote", headers=desk).json()["devices"]) == remote.MAX_DEVICES

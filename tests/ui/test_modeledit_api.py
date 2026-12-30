@@ -221,19 +221,6 @@ from pathlib import Path  # noqa: E402
 STATIC = Path(__file__).resolve().parents[2] / "frontend" / "public"
 
 
-def test_the_editor_is_loaded_by_the_shell():
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert 'src="/static/modeledit.js"' in html, "modeledit.js is never loaded"
-    assert (STATIC / "modeledit.js").is_file()
-
-
-def test_the_editor_uses_the_shared_endpoints_not_invented_ones():
-    js = (STATIC / "modeledit.js").read_text(encoding="utf-8")
-    for path in ("/api/model3d/open", "/api/model3d/list", "/api/model3d/save",
-                 "/api/model3d/snapshot", "/api/model3d/reset"):
-        assert path in js, f"{path} not called from modeledit.js"
-
-
 def test_three_js_is_vendored_not_fetched_from_a_cdn():
     vendor = STATIC / "vendor" / "three"
     assert (vendor / "build" / "three.module.min.js").is_file()

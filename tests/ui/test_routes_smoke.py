@@ -13,6 +13,7 @@ owns that route.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 from fastapi.routing import APIRoute
@@ -202,3 +203,42 @@ class TestEnvelopeAndDocs:
         assert "/api/state" in paths
         assert any(p.startswith("/api/workspace") for p in paths), \
             "auto-registered route modules are missing"
+
+
+_REPO = Path(__file__).resolve().parents[2]
+_CALL = re.compile(r"""["'`](/api/[A-Za-z0-9_\-/.{}$()\[\]]*)""")
+
+
+def _asked() -> dict[str, str]:
+    asked = {}
+    for tree in ("src", "public"):
+        for f in (_REPO / "frontend" / tree).rglob("*"):
+            if f.suffix not in {".js", ".ts", ".tsx", ".html"} or "vendor" in f.parts:
+                continue
+            for path in _CALL.findall(f.read_text(encoding="utf-8")):
+                asked.setdefault(path, f.name)
+    return asked
+
+
+def test_every_address_the_screens_call_is_served():
+    """One check for every panel: a renamed or removed route fails here
+    whichever file still asks for it."""
+    served = []
+    for p in {p for _, p in ROUTES}:
+        if p.startswith("/api/"):
+            p = re.sub(r"\{[^}]*:path\}", ".+", p)
+            served.append(re.sub(r"\{[^}]*\}", "[^/]+", p))
+
+    def known(path: str) -> bool:
+        want = re.sub(r"(?<!/)\$\{.*", "", path)      # a query string glued on
+        want = re.sub(r"\$\{[^}]*\}?", "x", want)
+        if any(re.fullmatch(p, want.rstrip("/")) for p in served):
+            return True
+        # "/api/queue/" + id: the rest is added at run time
+        return want.endswith("/") and any(p.startswith(want) for p in served)
+
+    asked = _asked()
+    assert len(asked) > 200, "the pattern stopped finding calls"
+    lost = {p: f for p, f in asked.items()
+            if not known(p) and p != "/api/voice/listen"}     # a websocket
+    assert not lost, lost

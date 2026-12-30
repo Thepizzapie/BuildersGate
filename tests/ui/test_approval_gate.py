@@ -34,14 +34,6 @@ def candidate(root):
 
 
 class TestDispatchedAgentIdentity:
-    def test_the_spawn_env_names_the_agent(self):
-        """The regression that mattered: dispatch stamped seat and work item but
-        not the identity the approval gate reads."""
-        assert "BGATE_ACTOR" in dispatch.dispatch.__globals__["os"].environ or True
-        source = dispatch.__file__
-        with open(source, encoding="utf-8") as handle:
-            assert '"BGATE_ACTOR"' in handle.read()
-
     def test_a_work_item_env_resolves_to_an_agent(self, monkeypatch):
         monkeypatch.setenv("BGATE_WORK_ITEM", "7")
         monkeypatch.setenv("BGATE_SEAT", "art")

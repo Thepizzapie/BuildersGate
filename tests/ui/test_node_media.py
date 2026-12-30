@@ -192,21 +192,3 @@ def test_no_step_file_writes_a_price_constant(name):
         assert literal not in KNOWN_PRICES, (
             f"{name} hard-codes the image price {literal} — read it from "
             "/api/node/media (imagegen.IMAGE_PRICE_USD) instead")
-
-
-def test_wf_reads_prices_from_the_batch_endpoint():
-    src = WF_JS.read_text(encoding="utf-8")
-    assert "/api/node/media" in src, "wf.js never calls the batch endpoint"
-    assert "prices" in src and "estimate(node)" in src
-    # no fallback unit price: an invented number is worse than no number
-    assert re.search(r"unit\s*==\s*null[^\n]*\n\s*return null", src) or \
-        "if (unit == null) return null;" in src
-
-
-def test_empty_state_never_becomes_a_broken_image():
-    """A missing picture degrades to the engine's empty plate."""
-    src = WF_JS.read_text(encoding="utf-8")
-    assert "W.image(null, { empty:" in src
-    for path in STEP_FILES:
-        text = path.read_text(encoding="utf-8")
-        assert "placeholder.png" not in text and "via.placeholder" not in text

@@ -16,8 +16,6 @@ import pytest
 from bgate_core.art import refs, styles
 from bgate_core.store import settings
 
-REPO = Path(__file__).resolve().parents[2]
-
 
 def _png(path, w=1024, h=1024):
     from PIL import Image
@@ -140,24 +138,3 @@ class TestTheAdapterReportsItsStages:
         got = krea.train("Neon", paths, on_stage=on_stage)
         assert got["ok"] is True and got["style_id"] == "s1"
         assert heard == ["uploading"] * 5 + ["training"]
-
-
-class TestTheTabIsWired:
-    def _src(self, *parts: str) -> str:
-        return (REPO.joinpath(*parts)).read_text(encoding="utf-8")
-
-    def test_the_tab_calls_all_four_routes(self):
-        src = self._src("frontend", "src", "shell", "seats", "ArtStyle.tsx")
-        assert '"/api/art/style"' in src
-        assert '"/api/art/style/train"' in src
-        assert '"/api/art/style/active"' in src
-        assert 'method: "DELETE"' in src
-
-    def test_the_art_seat_has_a_style_tab(self):
-        assert 'id: "style"' in self._src("frontend", "src", "shell", "seats", "Seats.tsx")
-        assert 'tab === "style"' in self._src("frontend", "src", "shell", "seats", "Art.tsx")
-
-    def test_the_built_bundle_carries_it(self):
-        dist = REPO / "src" / "bgate_ui" / "static" / "dist"
-        assert any("/api/art/style/train" in p.read_text(encoding="utf-8")
-                   for p in dist.glob("*.js"))

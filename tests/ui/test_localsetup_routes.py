@@ -30,6 +30,11 @@ def client(root, monkeypatch):
     for name in ("BGATE_COMFY_URL", "BGATE_COMFY_T2I_WORKFLOW",
                  "BGATE_COMFY_EDIT_WORKFLOW", "BGATE_LOCAL_IMAGE_MODEL"):
         monkeypatch.delenv(name, raising=False)
+    # No generator is running here, and finding that out for real takes the
+    # full timeout of every address on every request.
+    monkeypatch.setattr("bgate_adapters.imageto3d._alive",
+                        lambda backend, **kw: {"ok": False,
+                                               "reason": "nothing answered"})
     return TestClient(app)
 
 
