@@ -465,7 +465,8 @@ SHIPPED_HASHES: dict[str, tuple[str, ...]] = {
     CAPTURE_FILE: ("b669a83849984b27",),
     AGENT_FILE: ("d16c470f99aac312", "b020c0e7ab17a2bd", "e9b1d91b689ef254"),  # #123
     BUILD_FILE: ("6da1fda34fb2eaf9", "e6732f248718e849"),          # e673: #121's WebGL
-    EDIT_FILE: ("9d47cbdda3435ede", "339b84d04d7a64f3"),           # 339b: #127's verbs
+    EDIT_FILE: ("9d47cbdda3435ede", "339b84d04d7a64f3",            # 339b: #127's verbs
+                "ee7bfc852e751539", "cf7873dd6381dfc9"),
 }
 _SCRIPT_NAMES = {"telemetry": TELEMETRY_FILE, "capture": CAPTURE_FILE,
                  "agent": AGENT_FILE, "build": BUILD_FILE, "edit": EDIT_FILE}
