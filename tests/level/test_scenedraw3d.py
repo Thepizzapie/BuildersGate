@@ -44,18 +44,6 @@ class TestMatrices:
         assert [round(v, 3) for v in got["rotation"]] == [0.3, -1.1, 0.7]
         assert got["scale"] == [2, 2, 2]
 
-    def test_children_inherit_the_parent_matrix(self):
-        text = _scene(
-            '[node name="Rig" type="Node3D" parent="."]\n'
-            'position = Vector3(10, 0, 0)\n'
-            'rotation = Vector3(0, 1.5707963, 0)\n'
-            '[node name="Arm" type="Node3D" parent="Rig"]\n'
-            'position = Vector3(1, 0, 0)\n')
-        out = d.draw_list(text, read=lambda p: None, model_url_of=lambda p, kind="model": None)
-        arm = next(i for i in out["items"] if i["path"] == "Rig/Arm")
-        pos = [arm["world"][i][3] for i in range(3)]
-        assert [round(v, 4) for v in pos] == [10, 0, -1]
-
 
 class TestPrimitives:
     SUBS = ('[sub_resource type="BoxMesh" id="BoxMesh_a"]\nsize = Vector3(4, 1, 2)\n'

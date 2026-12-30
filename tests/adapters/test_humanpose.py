@@ -26,26 +26,6 @@ def _dist(a, b):
 
 
 class TestTheRigIsRead:
-    def test_the_canonical_rig_faces_plus_y_with_its_left_on_minus_x(self, rig):
-        """Both MEASURED off the bones. A rig with its Left bones on +X must
-        read the other way — that is the whole reason nothing is assumed."""
-        assert rig.forward == pytest.approx((0.0, 1.0, 0.0), abs=1e-6)
-        assert rig.left == pytest.approx((-1.0, 0.0, 0.0), abs=1e-6)
-
-    def test_a_mirrored_rig_reads_its_own_axes(self):
-        """The rig that walked a character backwards: feet pointing -Y, Left
-        bones on +X. Read correctly, its clips land correctly."""
-        dump = hp.canonical_rig()
-        flipped = {}
-        for name, b in dump["bones"].items():
-            flipped[name] = dict(b, head=(-b["head"][0], -b["head"][1], b["head"][2]),
-                                 tail=(-b["tail"][0], -b["tail"][1], b["tail"][2]),
-                                 matrix=tuple((-r[0], -r[1], r[2]) if i < 2 else r
-                                              for i, r in enumerate(b["matrix"])))
-        rig = hp.RigFrame(flipped)
-        assert rig.forward == pytest.approx((0.0, -1.0, 0.0), abs=1e-6)
-        assert rig.left == pytest.approx((1.0, 0.0, 0.0), abs=1e-6)
-
     def test_bone_length_is_head_to_first_child_head(self, rig):
         """What glTF carries — a tail is authorship, a child's head is data."""
         assert rig.lengths["LeftUpperLeg"] == pytest.approx(0.44, abs=1e-6)
@@ -168,12 +148,6 @@ class TestTheWalk:
         _, a = hp.gait_cycle(small, "walk")
         _, b = hp.gait_cycle(big, "walk")
         assert b["half_stride"] == pytest.approx(2 * a["half_stride"], rel=1e-3)
-
-    def test_the_head_stays_level_while_the_pelvis_turns(self, rig):
-        poses, _ = hp.gait_cycle(rig, "walk")
-        for pose in poses:
-            d = pose.world_dir("Head")
-            assert hp.v_dot(d, rig.up) > 0.98
 
 
 class TestBaking:

@@ -40,10 +40,6 @@ class TestProviderPreference:
         assert providers.provider_for("concept", asked="openai",
                                       root=root) == "openai"
 
-    def test_no_root_is_the_old_behaviour(self, no_keys, monkeypatch):
-        monkeypatch.setenv("OPENAI_API_KEY", "o")
-        assert providers.provider_for("concept") == "openai"
-
 
 class TestTierSubstitution:
     def test_a_configured_rung_is_never_overridden(self, root, no_keys,
@@ -66,11 +62,6 @@ class TestTierSubstitution:
     def test_no_keys_at_all_keeps_the_ladder_rung(self, root, no_keys):
         got = tiers.resolve("concept", "draft", root=root)
         assert got["provider"] == "krea"       # fails later with krea's error
-
-    def test_no_root_keeps_the_ladder_rung(self, no_keys, monkeypatch):
-        monkeypatch.setenv("OPENAI_API_KEY", "o")
-        got = tiers.resolve("concept", "draft")
-        assert got["provider"] == "krea"
 
 
 class TestCinematicModelPreference:

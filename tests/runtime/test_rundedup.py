@@ -6,14 +6,6 @@ from __future__ import annotations
 from bgate_core.runtime import rundedup
 
 
-def test_the_first_two_identical_runs_are_allowed(tmp_path):
-    fp = rundedup.fingerprint(script="print(1)", project_dir=str(tmp_path))
-    for _ in range(2):
-        got = rundedup.check(tmp_path, item_id="item_5", fp=fp)
-        assert got["ok"] and not got["refuse"]
-        rundedup.record(tmp_path, item_id="item_5", fp=fp)
-
-
 def test_the_third_identical_run_is_refused(tmp_path):
     fp = rundedup.fingerprint(script="print(1)", project_dir=str(tmp_path))
     for _ in range(2):

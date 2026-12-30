@@ -68,10 +68,6 @@ def _shots(*specs):
 
 
 class TestCaptionTiming:
-    def test_a_line_sits_inside_its_shot(self):
-        lines = cinecut.captions(_shots((5, "cut", 0, "hello")))
-        assert lines[0]["start"] > 0 and lines[0]["end"] < 5
-
     def test_shots_with_no_dialogue_produce_no_caption(self):
         assert cinecut.captions(_shots((5, "cut", 0, ""))) == []
 

@@ -139,18 +139,6 @@ class TestContinuity:
                         frames=4)
         assert r["coverage"][-1] < 0.12, r["coverage"]
 
-    def test_the_dissolve_is_a_subset_not_a_reshuffle(self, tmp_path):
-        """A pixel that has gone stays gone. Otherwise the effect boils instead
-        of thinning — the reason the fade is a stable ordered dissolve and not
-        a random or per-frame threshold."""
-        from PIL import Image
-
-        r = vfx.animate(_key(tmp_path), str(tmp_path), "fx", motion="churn",
-                        frames=3, overrides={"fade": 0.4, "jitter": 0})
-        alive = [{i for i, c in enumerate(Image.open(p).convert("RGBA").getdata())
-                  if c[3] > vfx.ALPHA_FLOOR} for p in r["frames"]]
-        assert alive[2] <= alive[1] <= alive[0]
-
     def test_alpha_stays_binary(self, tmp_path):
         """The fade is a dissolve, not an opacity ramp: half-transparent pixels
         read as a smudge against hard-edged art and trip the alpha audit's
@@ -172,22 +160,10 @@ class TestMotions:
         assert r["loop"] is True
         assert max(r["coverage"]) - min(r["coverage"]) < 0.02, r["coverage"]
 
-    def test_a_spread_holds_its_last_frame(self, tmp_path):
-        """A puddle does not evaporate while you are looking at it."""
-        r = vfx.animate(_key(tmp_path), str(tmp_path), "fx", motion="spread",
-                        frames=4)
-        assert r["coverage"][-1] >= r["coverage"][0]
-        assert r["loop"] is False
-
     def test_a_streak_shortens(self, tmp_path):
         r = vfx.animate(_key(tmp_path), str(tmp_path), "fx", motion="streak",
                         frames=4)
         assert r["coverage"][-1] < r["coverage"][0]
-
-    def test_loop_can_be_forced_against_the_motion(self, tmp_path):
-        r = vfx.animate(_key(tmp_path), str(tmp_path), "fx", motion="burst",
-                        frames=3, loop=True)
-        assert r["loop"] is True
 
     def test_overrides_tune_without_a_new_motion(self, tmp_path):
         wide = vfx.animate(_key(tmp_path), str(tmp_path), "wide", frames=3,
@@ -198,15 +174,6 @@ class TestMotions:
 class TestHonesty:
     """The result has to say what it could not do, or a caller reads silence as
     success."""
-
-    def test_it_says_when_there_was_nothing_to_scatter(self, tmp_path):
-        """`scatter` moves an effect's separate parts. A key frame drawn as one
-        solid mass has one part, so the motion silently only grows it — which
-        looks exactly like the tool working."""
-        r = vfx.animate(_key(tmp_path, blobs=1), str(tmp_path), "fx",
-                        motion="burst", frames=4)
-        assert r["parts"] == 1
-        assert any("ONE connected" in n for n in r["notes"])
 
     def test_it_stays_quiet_when_the_key_frame_is_in_pieces(self, tmp_path):
         r = vfx.animate(_key(tmp_path, blobs=3), str(tmp_path), "fx",

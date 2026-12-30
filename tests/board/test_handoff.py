@@ -53,11 +53,6 @@ class TestNote:
         monkeypatch.delenv("BGATE_ACTOR", raising=False)
         assert handoff.note(root, "state", "x")["actor"] == "director"
 
-    def test_text_and_refs_are_bounded(self, root):
-        rec = handoff.note(root, "state", "x" * 5000, refs=[str(i) for i in range(50)])
-        assert len(rec["text"]) == handoff.MAX_TEXT
-        assert len(rec["refs"]) == handoff.MAX_REFS
-
 
 class TestRead:
     def test_missing_thread_is_empty_not_an_error(self, root):

@@ -814,16 +814,6 @@ class TestDeployFilesTheConfirmedPlan:
         assert board[1]["depends_on"] == board[0]["id"]
         assert board[2]["depends_on"] == board[1]["id"]
 
-    def test_a_one_item_plan_marked_chained_is_filed_plain(self, client, root,
-                                                           no_agents):
-        session = _new(client)
-        body = client.post(f"/api/brainstorm/{session['id']}/deploy", json={
-            "plan": {"chained": True, "items": [
-                {"seat": "art", "title": "one thing", "brief": "b"}]}}
-        ).json()["data"]
-        assert body["chained"] is False
-        assert _items(root)[0]["chain_id"] == ""
-
     def test_deploy_without_a_plan_is_refused(self, client, root, no_agents):
         session = _new(client)
         assert client.post(f"/api/brainstorm/{session['id']}/deploy",

@@ -1656,14 +1656,14 @@ _DYNAMIC_CHOICES: dict[str, str] = {
 }
 
 
-def _choices_for(root, s: Setting) -> list:
+def _choices_for(root, s: Setting, catalog: dict | None = None) -> list:
     want = _DYNAMIC_CHOICES.get(s.key)
     if not want:
         return list(s.choices)
     try:
         from ..runtime import modelcatalog
 
-        live = modelcatalog.options(root, want)
+        live = modelcatalog.options(root, want, catalog)
     except Exception:
         live = []
     if not live:
@@ -1683,14 +1683,14 @@ def _choices_for(root, s: Setting) -> list:
     return live
 
 
-def _field(root, s: Setting) -> dict:
+def _field(root, s: Setting, catalog: dict | None = None) -> dict:
     value, src, var = _resolve(root, s)
     stored_present, stored_raw = _stored(root, s)
     return {
         "key": s.key,
         "group": s.group,
         "kind": s.kind,
-        "choices": _choices_for(root, s),
+        "choices": _choices_for(root, s, catalog),
         "value": value,
         "human_only": s.human_only,
         "advanced": s.advanced,
@@ -1726,8 +1726,15 @@ def describe(root: str | os.PathLike[str]) -> dict:
     new switch costs three edits in three files that then disagree.
     """
     groups: dict[str, list[dict]] = {name: [] for name in GROUPS}
+    # Once for the page: what is configured is a PATH search and a key read,
+    # and asking it again for every model picker made this take seconds.
+    try:
+        from ..runtime import modelcatalog
+        catalog = modelcatalog.catalog(root)
+    except Exception:
+        catalog = None
     for s in SETTINGS:
-        groups.setdefault(s.group, []).append(_field(root, s))
+        groups.setdefault(s.group, []).append(_field(root, s, catalog))
     return {
         "precedence": "env > project stored > default",
         "groups": [{"name": name, "icon": GROUP_ICONS.get(name, "adjustments"),

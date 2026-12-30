@@ -57,6 +57,9 @@ export default defineConfig({
     // Not emitted: the build output is COMMITTED, and a 900 kB map per build is
     // a megabyte of churn in every diff. `npm run dev` is the debugging path.
     sourcemap: false,
+    // The page loads the bundle from a per-build folder (index() in app.py) and
+    // preload links are absolute, so they would fetch a second copy of each.
+    modulePreload: false,
     rollupOptions: {
       input: {
         bgate: resolve(here, "src/main.tsx"),

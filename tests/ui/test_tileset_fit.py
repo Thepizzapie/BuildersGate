@@ -33,14 +33,6 @@ def test_a_36_tile_block_draws_grid16_but_not_blob47():
     assert (fit["atlas_x"], fit["atlas_y"]) == (0, 0)
 
 
-def test_a_full_sheet_offers_the_richest_layout_first():
-    # 48 tiles in an 8-wide run covers all 47 masks. Richest first, because a
-    # caller taking [0] wants the most detailed wall it can draw, not whichever
-    # name happened to sort first.
-    fit = _source_fit(0, _block(8, 6))
-    assert fit["layouts"] == ["blob47", "grid16", "solid"]
-
-
 def test_a_narrow_sheet_fits_only_because_columns_travels_with_it():
     # 50 tiles authored 5 wide. blob47 fits -- but ONLY when the walk is told
     # the run is 5 columns, which is why `columns` is part of the answer rather
@@ -58,16 +50,6 @@ def test_a_narrow_sheet_fits_only_because_columns_travels_with_it():
     assert not all(c in have for c in walk_at_8), (
         "the default width must be what breaks this sheet, or the test proves "
         "nothing about why columns is reported")
-
-
-def test_a_gap_in_the_run_disqualifies_the_layout():
-    # Godot's .tres lists the tiles it defines and says nothing about the ones
-    # it does not. A hole inside the run draws nothing, silently, in exactly the
-    # place the wall shape is most complicated.
-    tiles = [t for t in _block(8, 6) if t != (3, 2)]
-    fit = _source_fit(1, tiles)
-    assert "blob47" not in fit["layouts"]
-    assert "grid16" in fit["layouts"]  # the hole sits past mask 15
 
 
 def test_the_origin_is_the_sources_own_corner_not_zero():

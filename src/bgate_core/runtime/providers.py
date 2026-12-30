@@ -204,7 +204,7 @@ def art_providers() -> tuple["Provider", ...]:
 # was written and it is not correct now: `kie.upload_file` posts base64 to the
 # file-upload host and hands back an https URL the generation endpoint accepts,
 # `kie.reference_slots` reads each model's own reference field and cap, and
-# nano-banana-2 takes fourteen reference images — which makes kie one of the
+# nano-banana-3 takes fourteen reference images — which makes kie one of the
 # better choices for a consistent cast, not a provider that quietly downgrades
 # the work.
 #

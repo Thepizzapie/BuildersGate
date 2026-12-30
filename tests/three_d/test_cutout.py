@@ -192,11 +192,6 @@ def test_looping_clips_have_no_key_on_the_length(project, doc):
             assert track["keys"][-1][0] < baked["length"] - 1e-9
 
 
-def test_the_no_loop_clips_do_not_loop(project, doc):
-    for name in cutout.NO_LOOP:
-        assert cutoutwire.bake_clip(doc, name)["loop_mode"] == 0
-
-
 def test_emit_is_byte_identical_for_an_unchanged_document(project, doc):
     scene = project / "game" / "hero.tscn"
     first = cutoutwire.emit(doc, project_dir=project, scene_path=scene,

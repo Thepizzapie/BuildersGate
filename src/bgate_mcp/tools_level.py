@@ -184,7 +184,7 @@ def prop_generate(name: str, style: str = "", types: str = "",
             size = ("1024x1024" if spec["cells"][0] == spec["cells"][1]
                     else "1024x2048" if spec["cells"][1] > spec["cells"][0]
                     else "2048x1024")
-            got = _kie.generate_image(prompt, str(raw), model="nano-banana-2",
+            got = _kie.generate_image(prompt, str(raw), model="nano-banana-3",
                                       size=size, task_kind="prop",
                                       root=str(root))
             if not got.get("ok"):

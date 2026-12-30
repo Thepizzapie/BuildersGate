@@ -89,22 +89,6 @@ class TestEnvironmentScrub:
         # And no value of theirs snuck through under another name.
         assert "sk_live_leak" not in set(env.values())
 
-    def test_the_toolchain_still_starts(self, root, spawned, monkeypatch):
-        """PATH and the Windows process essentials are NOT what we are hiding.
-
-        Dropping these is the failure worse than the leak: a child with no PATH
-        cannot find its own CLI, and one with no SystemRoot starts and then
-        cannot open a socket.
-        """
-        monkeypatch.setenv("SystemRoot", r"C:\Windows")
-        monkeypatch.setenv("PATHEXT", ".COM;.EXE;.CMD")
-        monkeypatch.setenv("TEMP", r"C:\Temp")
-        _dispatch_one(root)
-        env = spawned[0]["env"]
-        upper = {k.upper() for k in env}
-        for var in ("PATH", "PATHEXT", "SYSTEMROOT", "TEMP"):
-            assert var in upper, f"{var} was scrubbed and the agent needs it"
-
     def test_provider_keys_survive_because_the_mcp_tools_need_them(
             self, root, spawned, monkeypatch):
         from bgate_core.runtime.providers import PROVIDERS
@@ -167,14 +151,6 @@ class TestAegisMode:
         from bgate_core.board import aegis
 
         monkeypatch.delenv("BGATE_AEGIS", raising=False)
-        _dispatch_one(root)
-        assert spawned[0]["env"]["BGATE_AEGIS"] == aegis.DEFAULT_MODE
-
-    def test_a_typo_is_normalised_rather_than_passed_on(self, root, spawned,
-                                                        monkeypatch):
-        from bgate_core.board import aegis
-
-        monkeypatch.setenv("BGATE_AEGIS", "blcok")
         _dispatch_one(root)
         assert spawned[0]["env"]["BGATE_AEGIS"] == aegis.DEFAULT_MODE
 

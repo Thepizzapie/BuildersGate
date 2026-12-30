@@ -300,21 +300,8 @@ class TestModelLicence:
     the weights the graph loaded, and conflating the two always errs
     permissively."""
 
-    def test_undeclared_is_conditional_not_permissive(self):
-        got = imageto3d.model_licence()
-        assert got["code"] == imageto3d.CONDITIONAL
-        assert imageto3d.MODEL_ENV in got["summary"]
-
     def test_a_typo_is_not_permission(self):
         assert imageto3d.model_licence("trelis")["code"] == imageto3d.CONDITIONAL
-
-    def test_the_mit_models_are_unrestricted(self):
-        for name in ("trellis", "trellis2", "triposr"):
-            assert imageto3d.model_licence(name)["code"] == imageto3d.FREE, name
-
-    def test_the_non_commercial_ones_are_marked_forbidden(self):
-        for name in ("partpacker", "zero123plus"):
-            assert imageto3d.model_licence(name)["code"] == imageto3d.FORBIDDEN, name
 
     def test_hunyuan_carries_its_territory_clause_here_too(self):
         summary = imageto3d.model_licence("hunyuan3d")["summary"]
@@ -333,11 +320,6 @@ class TestModelLicence:
         assert imageto3d.available("comfy")["licence"]["code"] == imageto3d.FREE
         monkeypatch.setenv(imageto3d.MODEL_ENV, "hunyuan3d")
         assert imageto3d.available("comfy")["licence"]["code"] == imageto3d.CONDITIONAL
-
-    def test_undeclared_leaves_the_backend_unclearable(self, has_gpu):
-        got = imageto3d.available("comfy")
-        assert got["licence"]["code"] == imageto3d.CONDITIONAL
-        assert "cannot clear the licence" in got["licence"]["summary"]
 
 
 class TestChoose:

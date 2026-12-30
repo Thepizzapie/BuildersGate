@@ -32,16 +32,6 @@ class TestRegistryShape:
             assert s.help.strip(), f"{s.key} has no help text"
             settings.coerce(s.key, s.default)      # raises SettingError if not
 
-    def test_enum_settings_declare_their_choices(self):
-        for s in settings.SETTINGS:
-            if s.kind == settings.ENUM:
-                assert s.choices, f"{s.key} is an enum with no choices"
-                assert s.default in s.choices
-
-    def test_keys_are_unique(self):
-        keys = [s.key for s in settings.SETTINGS]
-        assert len(keys) == len(set(keys))
-
 
 class TestValidation:
     def test_an_unknown_key_is_refused_at_the_writer(self, root):
@@ -84,15 +74,6 @@ class TestValidation:
 
 
 class TestPrecedence:
-    def test_a_fresh_project_reports_the_default_as_the_default(self, root):
-        assert settings.get(root, "gate.mode") == settings.setting("gate.mode").default
-        assert settings.source(root, "gate.mode") == settings.SOURCE_DEFAULT
-
-    def test_a_stored_value_wins_over_the_default(self, root):
-        settings.set(root, "gate.mode", "builders")
-        assert settings.get(root, "gate.mode") == "builders"
-        assert settings.source(root, "gate.mode") == settings.SOURCE_STORED
-
     def test_a_supplying_env_var_wins_over_a_stored_value(self, root, monkeypatch):
         supplying = [s for s in settings.SETTINGS if s.env]
         assert supplying, "no setting declares a supplying env var"

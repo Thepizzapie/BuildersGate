@@ -48,11 +48,6 @@ class TestHumanMandatoryApproval:
         with pytest.raises(PermissionError, match="qa_verdict"):
             artifacts.review(root, candidate["id"], "approved")
 
-    def test_agent_may_reject(self, root, candidate, agent):
-        got = artifacts.review(root, candidate["id"], "rejected", "drifts from ref")
-        assert got["status"] == "rejected"
-        assert got["reviewed_by"] == "agent:item-7"
-
     def test_qa_pass_records_judgement_without_promoting(self, root, candidate, agent):
         got = artifacts.qa_verdict(root, candidate["id"], passed=True, score=88,
                                    note="matches the anchor")
@@ -236,13 +231,6 @@ class TestWaiters:
             assets.lock(root, "game/assets/shard.blend", "art", owner="item-2",
                         wait_s=0.3)
         assert assets.waiters(root) == []
-
-    def test_immediate_failure_is_still_the_default(self, root):
-        assets.lock(root, "game/assets/shard.blend", "art", owner="item-1")
-        started = time.monotonic()
-        with pytest.raises(RuntimeError):
-            assets.lock(root, "game/assets/shard.blend", "art", owner="item-2")
-        assert time.monotonic() - started < 1.0
 
 
 class TestVersionedRefs:

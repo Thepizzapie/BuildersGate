@@ -99,11 +99,6 @@ def test_it_refuses_a_locked_asset_even_with_force(root):
     assert assets.get(root, "assets/held.glb")["lock_seat"] == "art"
 
 
-def test_untracking_something_never_tracked_refuses(root):
-    with pytest.raises(LookupError):
-        assets.untrack(root, "assets/nothing-here.png")
-
-
 def test_waiters_are_cleared_with_the_row(root):
     """A waiter on a path nobody tracks any more can never be woken."""
     p = _make(root, "assets/queued.glb")

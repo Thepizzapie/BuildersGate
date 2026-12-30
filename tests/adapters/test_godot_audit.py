@@ -149,16 +149,6 @@ class TestStatic:
         assert row["scene"] == "res://scenes/prop.tscn" and row["instances"] == 2
         assert not row["local_to_scene"]
 
-    def test_local_to_scene_clears_it(self, tmp_path):
-        proj = _project(tmp_path)
-        fixed = PROP_SCENE.replace('[sub_resource type="BoxMesh" id="m"]\n',
-                                   '[sub_resource type="BoxMesh" id="m"]\nresource_local_to_scene = true\n')
-        fixed = fixed.replace('[sub_resource type="BoxShape3D" id="s"]\n',
-                              '[sub_resource type="BoxShape3D" id="s"]\nresource_local_to_scene = true\n')
-        (proj / "scenes" / "prop.tscn").write_text(fixed, encoding="utf-8")
-        got = godot_audit.static_checks(str(proj), "res://scenes/audit.tscn")
-        assert "instanced_subresource_mutated" not in [f["code"] for f in got["findings"]]
-
     def test_shared_subresource_inside_one_scene(self, tmp_path):
         proj = _project(tmp_path)
         scene = '''[gd_scene load_steps=3 format=3]

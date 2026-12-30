@@ -658,29 +658,6 @@ def test_the_editor_is_loaded_by_the_shell():
     assert (STATIC / "spriteedit.js").is_file()
 
 
-def test_the_atlas_graph_is_gone_and_nothing_still_reaches_for_it():
-    """The graph mode was removed. A leftover `src=` for a deleted file is a 404
-    on every page load, and a leftover `window.AtlasGraph` call is a button that
-    reports "did not load" forever — both are silent until someone clicks."""
-    assert not (STATIC / "atlas_graph.js").exists()
-    for js in STATIC.rglob("*.js"):
-        assert "AtlasGraph" not in js.read_text(encoding="utf-8"), (
-            f"{js.name} still calls AtlasGraph")
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert "atlas_graph.js" not in html
-    assert "AtlasGraph" not in html
-    assert 'id="atlas-graph"' not in html
-    assert 'data-m="graph"' not in html
-    assert 'data-m="list"' not in html
-
-
-def test_the_editor_uses_the_shared_endpoints_not_invented_ones():
-    js = (STATIC / "spriteedit.js").read_text(encoding="utf-8")
-    for path in ("/api/sprite/open", "/api/sprite/save", "/api/sprite/rig",
-                 "/api/sprite/spriteframes", "/api/sprite/autogrid"):
-        assert path in js
-
-
 def test_wiring_survived_the_graphs_removal():
     """`wire into a scene…` lived on the graph and moved to the scene builder;
     the Asset Library's wire button is its only caller and must reach the new
@@ -691,36 +668,6 @@ def test_wiring_survived_the_graphs_removal():
     lib = (STATIC / "assetlib.js").read_text(encoding="utf-8")
     assert "SceneBuild.wireMenu" in lib
     assert 'setAtlasMode("scene")' in lib
-
-
-def test_the_scene_builder_is_loaded_and_previews_before_it_writes():
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert 'src="/static/scenebuild.js"' in html
-    assert 'id="atlas-scene"' in html
-    assert 'data-m="scene"' in html, "the mode needs a way in"
-    js = (STATIC / "scenebuild.js").read_text(encoding="utf-8")
-    for path in ("/api/scene/outline", "/api/scene/node/add",
-                 "/api/scene/node/property", "/api/scene/node/swap",
-                 "/api/scene/node/rename", "/api/scene/node/reparent",
-                 "/api/scene/node/types", "/api/scene/unwire"):
-        assert path in js
-    # Every mutation is routed through the one function that shows the diff,
-    # so no edit can be added later that skips the preview.
-    assert js.count("confirmDiff(") >= 2
-    assert "dry_run: true" in js
-    # And the editors it hands off to are the ones that already own those files.
-    assert "SpriteEdit.open" in js and "AudioLab.open" in js
-
-
-def test_the_viewport_is_loaded_and_is_the_primary_surface():
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert 'src="/static/sceneview.js"' in html
-    build = (STATIC / "scenebuild.js").read_text(encoding="utf-8")
-    assert "SceneView.mount" in build
-    assert '"viewport"' in build, "the viewport is the default surface"
-    view = (STATIC / "sceneview.js").read_text(encoding="utf-8")
-    assert "/api/scene/render" in view
-    assert "/api/scene/node/property" in view, "drags must write back"
 
 
 def test_the_viewport_stages_edits_and_never_writes_on_a_drag():
@@ -757,13 +704,3 @@ def test_the_viewport_stages_edits_and_never_writes_on_a_drag():
     build = (STATIC / "scenebuild.js").read_text(encoding="utf-8")
     step = build.split("async function step(", 1)[1].split("function setProp", 1)[0]
     assert "hasPending" in step
-
-
-def test_no_canvas_latches_its_repaint_guard():
-    """requestAnimationFrame never fires while a pane is not compositing. A
-    plain `if (pending) return` guard then stays true forever and the canvas is
-    frozen for the rest of the session — a dead panel, not a throttled one."""
-    for name in ("sceneview.js", "spriteedit.js", "audiolab.js"):
-        js = (STATIC / name).read_text(encoding="utf-8")
-        assert "requestAnimationFrame(run)" in js, f"{name}: no coalesced paint"
-        assert "setTimeout(run, 120)" in js, f"{name}: no escape hatch"

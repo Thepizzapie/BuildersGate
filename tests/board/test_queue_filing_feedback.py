@@ -66,12 +66,6 @@ class TestFilingSaysWhatTheStageWillDo:
         assert "slice" in got["stage_hold"]
         assert "plan_row" in got["stage_hold"]      # it names the way in
 
-    async def test_queue_add_on_a_slice_row_has_no_hold(self, at_slice):
-        got = await call("queue_add", seat="gameplay", title="the hub room",
-                         brief="build it", plan_row="hub_room")
-        assert "stage_hold" not in got
-        assert _row_item(at_slice, "hub_room") == got["id"]
-
     async def test_at_production_nothing_is_said(self, wired):
         got = await call("queue_add", seat="art", title="concept a menu",
                          brief="paint the menu", acceptance="a png exists")

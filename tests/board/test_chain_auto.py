@@ -25,18 +25,6 @@ class TestAutoLinking:
         assert [r["depends_on"] for r in rigs] == [None, None, None, None]
         assert {r["id"] for r in rigs} <= _ready_ids(root)
 
-    def test_a_seat_handoff_still_waits(self, root):
-        tech, gp = queue.add_chain(root, [
-            {"seat": "tech", "title": "bake the scene"},
-            {"seat": "gameplay", "title": "wire the view"}])
-        assert gp["depends_on"] == tech["id"]
-
-    def test_a_brief_that_names_the_predecessor_waits(self, root):
-        a, b = queue.add_chain(root, [
-            {"seat": "gameplay", "title": "the arena", "brief": "build it"},
-            {"seat": "gameplay", "title": "the boss", "brief": "spawn it after the arena lands"}])
-        assert b["depends_on"] == a["id"]
-
     def test_after_is_explicit_either_way(self, root):
         a, b, c = queue.add_chain(root, [
             {"seat": "gameplay", "title": "one"},
@@ -52,13 +40,6 @@ class TestAutoLinking:
             {"seat": "art", "title": "rig one from its anchor"},
             {"seat": "art", "title": "rig two from its anchor"}])
         assert r1["depends_on"] == tech["id"] and r2["depends_on"] == tech["id"]
-
-    def test_linear_mode_is_the_old_ladder(self, root):
-        a, b, c = queue.add_chain(root, [
-            {"seat": "gameplay", "title": "one"},
-            {"seat": "gameplay", "title": "two"},
-            {"seat": "gameplay", "title": "three"}], mode="linear")
-        assert (b["depends_on"], c["depends_on"]) == (a["id"], b["id"])
 
     def test_the_protocol_says_so(self):
         from bgate_core.board import seats

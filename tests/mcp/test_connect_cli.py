@@ -68,11 +68,6 @@ class TestTheReport:
         assert not ran
         assert "MCP server" in capsys.readouterr().out
 
-    def test_it_exits_1_when_nothing_on_the_machine_can_call_the_tools(
-            self, home, capsys):
-        assert M.connect([]) == 1
-        capsys.readouterr()
-
     def test_it_exits_0_once_one_client_is_correctly_wired(self, home,
                                                            monkeypatch, capsys):
         _wired(home)

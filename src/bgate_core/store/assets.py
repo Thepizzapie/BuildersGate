@@ -701,6 +701,9 @@ def _unity_guid_names(root: Path, consumers: list[str]) -> set[str]:
     return used
 
 
+_named: dict[str, tuple[tuple, set[str], set[str], int]] = {}
+
+
 def _references(root: Path, consumers: list[str]) -> tuple[set[str], set[str], int]:
     """What the project's own files NAME: (basenames, res:// paths, dynamic sites).
 
@@ -717,37 +720,55 @@ def _references(root: Path, consumers: list[str]) -> tuple[set[str], set[str], i
     names: set[str] = set()
     paths: set[str] = set()
     dynamic = 0
+    if len(_named) > 20000:
+        _named.clear()
     for rel in consumers:
         target = root / rel
         try:
-            if target.stat().st_size > _MAX_SCAN_BYTES:
+            st = target.stat()
+            if st.st_size > _MAX_SCAN_BYTES:
                 continue
-            text = target.read_text(encoding="utf-8", errors="replace")
+            # What a file names is a function of its text, and this runs over
+            # every script and scene twice a check: read only what changed.
+            mark = (st.st_mtime_ns, st.st_size)
+            kept = _named.get(str(target))
+            if kept is None or kept[0] != mark:
+                text = target.read_text(encoding="utf-8", errors="replace")
+                kept = _named[str(target)] = (
+                    mark, *_names_in(text, res_re, dynamic_re))
         except OSError:
             continue
-        for hit in res_re.findall(text):
-            hit = hit.split("::", 1)[0].strip()
-            if not hit:
-                continue
-            paths.add(hit.lstrip("/"))
-            names.add(os.path.basename(hit).lower())
-        dynamic += len(dynamic_re.findall(text))
-        # A bare filename in a string is a reference too - a manifest naming
-        # "player_sheet.png", a script joining a directory to a name.
-        for suffix in SHIPPED_SUFFIXES:
-            start = 0
-            lowered = text.lower()
-            while True:
-                at = lowered.find(suffix, start)
-                if at < 0:
-                    break
-                head = at
-                while head > 0 and (lowered[head - 1].isalnum()
-                                    or lowered[head - 1] in "-_."):
-                    head -= 1
-                names.add(lowered[head:at + len(suffix)])
-                start = at + len(suffix)
+        names |= kept[1]
+        paths |= kept[2]
+        dynamic += kept[3]
     return names, paths, dynamic
+
+
+def _names_in(text: str, res_re, dynamic_re) -> tuple[set[str], set[str], int]:
+    names: set[str] = set()
+    paths: set[str] = set()
+    for hit in res_re.findall(text):
+        hit = hit.split("::", 1)[0].strip()
+        if not hit:
+            continue
+        paths.add(hit.lstrip("/"))
+        names.add(os.path.basename(hit).lower())
+    lowered = text.lower()
+    # A bare filename in a string is a reference too - a manifest naming
+    # "player_sheet.png", a script joining a directory to a name.
+    for suffix in SHIPPED_SUFFIXES:
+        start = 0
+        while True:
+            at = lowered.find(suffix, start)
+            if at < 0:
+                break
+            head = at
+            while head > 0 and (lowered[head - 1].isalnum()
+                                or lowered[head - 1] in "-_."):
+                head -= 1
+            names.add(lowered[head:at + len(suffix)])
+            start = at + len(suffix)
+    return names, paths, len(dynamic_re.findall(text))
 
 
 def _templates(paths: set[str]):
@@ -978,8 +999,25 @@ def delivered_but_unwired(root: str | os.PathLike[str]) -> list[dict]:
     return out
 
 
-def verify(root: str | os.PathLike[str]) -> dict:
+def _hash_through(path: Path, hashes: dict | None) -> str:
+    """file_hash, skipping a file whose mtime and size are what they were."""
+    if hashes is None:
+        return file_hash(path)
+    st = path.stat()
+    mark = (st.st_mtime_ns, st.st_size)
+    kept = hashes.get(str(path))
+    if kept and kept[0] == mark:
+        return kept[1]
+    got = file_hash(path)
+    hashes[str(path)] = (mark, got)
+    return got
+
+
+def verify(root: str | os.PathLike[str], *, hashes: dict | None = None) -> dict:
     """Compare every tracked asset against disk. Names what changed and how.
+
+    ``hashes`` is a caller-owned memo for a check that repeats; without it
+    every tracked file is read in full.
 
     States:
       clean, hash matches the registry
@@ -1007,7 +1045,7 @@ def verify(root: str | os.PathLike[str]) -> dict:
         if not entry["hash"]:
             pending.append(entry["path"])
             continue
-        if file_hash(abspath) == entry["hash"]:
+        if _hash_through(abspath, hashes) == entry["hash"]:
             clean.append(entry["path"])
         else:
             modified.append({

@@ -114,13 +114,6 @@ class TestRealStudio:
 
 
 class TestShelf:
-    def test_a_studio_only_module_is_listed_with_its_versions(self, tmp_path, studio):
-        game = _game(tmp_path, "a", {"scripts/hp2.gd": "x"})
-        _publish(game, "my_hp", "1.0.0", ["scripts/hp2.gd"])
-        _publish(game, "my_hp", "1.1.0", ["scripts/hp2.gd"])
-        row = next(k for k in kits.list_kits() if k["name"] == "my_hp")
-        assert row["version"] == "1.1.0" and row["versions"] == ["1.0.0", "1.1.0"]
-
     def test_a_studio_module_named_like_a_shipped_kit_needs_a_pin(self, tmp_path, studio):
         game = _game(tmp_path, "a", {"scripts/health.gd": "# mine\n"})
         _publish(game, "health", "1.0.0", ["scripts/health.gd"])

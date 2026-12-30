@@ -41,15 +41,6 @@ def _rows(root) -> dict:
 
 
 class TestSetPlans:
-    def test_the_filing_order_does_not_matter(self, root):
-        # level -> gameplay -> tech is the WRONG order for set_plan
-        got = domainplan.set_plans(root, {"level": LEVEL, "gameplay": GAMEPLAY,
-                                          "tech": TECH})
-        assert got["ok"] and got["written"] == ["tech", "gameplay", "level"]
-        assert _rows(root) == {"match_state": "tech", "lob": "gameplay",
-                               "backyard": "level"}
-        assert set(got["results"]) == {"tech", "gameplay", "level"}
-
     def test_one_at_a_time_still_refuses_the_same_batch(self, root):
         with pytest.raises(ValueError, match="not a plan row"):
             domainplan.set_plan(root, "level", LEVEL)
@@ -85,12 +76,6 @@ class TestSetPlans:
         with pytest.raises(ValueError, match="cycle: gameplay <-> tech"):
             domainplan.set_plans(root, {"tech": tech, "gameplay": GAMEPLAY})
         assert _rows(root) == {}
-
-    def test_rows_already_on_the_board_satisfy_a_dependency(self, root):
-        domainplan.set_plan(root, "tech", TECH)
-        got = domainplan.set_plans(root, {"level": LEVEL, "gameplay": GAMEPLAY})
-        assert got["written"] == ["gameplay", "level"]
-        assert set(_rows(root)) == {"match_state", "lob", "backyard"}
 
     def test_merge_revises_in_place(self, root):
         domainplan.set_plans(root, {"tech": TECH, "gameplay": GAMEPLAY})

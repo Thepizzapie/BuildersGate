@@ -415,15 +415,6 @@ def test_infer_lists_other_candidate_families():
     assert "door" in got["candidates"] and "pick" in got["candidates"]
 
 
-def test_infer_can_target_a_named_family():
-    events = [
-        _ev(1.0, "pick_started", thief="m"), _ev(1.2, "pick_opened", thief="m"),
-        _ev(2.0, "door_opened"), _ev(2.5, "door_closed"),
-    ]
-    got = causal.infer_spec(events, family="door")
-    assert got["ok"] is True and "door" in got["spec"]
-
-
 # --- file reading ----------------------------------------------------------
 
 

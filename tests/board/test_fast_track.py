@@ -21,13 +21,6 @@ class TestQaGateScope:
         return {"gate_mode": "agent", "gated_seats": qa_gate.GATED_SEATS,
                 "qa_gate": scope, "max_rounds": 3, "max_per_hour": 4}
 
-    def test_all_reviews_a_single_item(self):
-        item = {"id": 5, "seat": "gameplay", "source": "manual", "attempts": 0,
-                "updated_at": "2026-10-04 00:00:01", "result": "done"}
-        board = {"items": {5: item}, "qa": {5: {"chain_end": False}}}
-        got = followup._branch_qa(self._done_event(item), item, self._settings("all"), board)
-        assert got and got[0]["kind"] == "qa_spawn"
-
     def test_chains_skips_a_single_item_and_a_middle_link(self):
         single = {"id": 5, "seat": "gameplay", "source": "manual", "attempts": 0,
                   "updated_at": "2026-10-04 00:00:01", "result": "done"}

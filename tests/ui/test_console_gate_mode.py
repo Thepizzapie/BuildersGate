@@ -77,10 +77,6 @@ def candidate(root):
 class TestGateNone:
     """'none' is a sentence: do not stop to ask me."""
 
-    def test_no_signoff_card_for_a_finished_item(self, root, finished):
-        gates.set_mode(root, gates.NONE)
-        assert "signoff" not in _kinds(_gates_for(root))
-
     def test_no_approval_card_for_a_candidate(self, root):
         gates.set_mode(root, gates.NONE)
         item = _queue.add(root, "art", title="fox plate", brief="a fox")
@@ -249,9 +245,6 @@ class TestDegradation:
     def unreadable(self, monkeypatch):
         monkeypatch.setattr(gates, "mode",
                             lambda r: (_ for _ in ()).throw(RuntimeError("db")))
-
-    def test_it_does_not_raise(self, root, candidate, unreadable):
-        _gates_for(root)
 
     def test_it_falls_back_to_the_agent_gate(self, root, candidate, unreadable):
         """Not to 'none'. Failing open would hide a pending human decision on

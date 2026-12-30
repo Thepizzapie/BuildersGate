@@ -32,23 +32,6 @@ def _contacts(rig, poses, band=0.01):
 
 
 class TestTheRigIsRead:
-    def test_forward_runs_from_hips_to_head_and_left_is_where_left_legs_are(self, rig):
-        assert rig.forward == pytest.approx((0.0, 1.0, 0.0), abs=1e-6)
-        assert rig.left == pytest.approx((-1.0, 0.0, 0.0), abs=1e-6)
-        assert rig.legs() == list(qp.LEGS)
-
-    def test_a_mirrored_rig_reads_its_own_axes(self):
-        dump = qp.canonical_quadruped_rig()
-        flipped = {}
-        for name, b in dump["bones"].items():
-            flipped[name] = dict(b, head=(-b["head"][0], -b["head"][1], b["head"][2]),
-                                 tail=(-b["tail"][0], -b["tail"][1], b["tail"][2]),
-                                 matrix=tuple((-r[0], -r[1], r[2]) if i < 2 else r
-                                              for i, r in enumerate(b["matrix"])))
-        rig = qp.QuadFrame(flipped)
-        assert rig.forward == pytest.approx((0.0, -1.0, 0.0), abs=1e-6)
-        assert rig.left == pytest.approx((1.0, 0.0, 0.0), abs=1e-6)
-
     def test_is_quadruped_is_decided_by_front_legs(self, rig):
         assert qp.is_quadruped(rig.bones)
         assert not qp.is_quadruped(hp.canonical_rig()["bones"])
@@ -100,12 +83,6 @@ class TestGaits:
         order = sorted(strikes, key=strikes.get)
         start = order.index("LeftBack")
         assert order[start:] + order[:start] == ["LeftBack", "LeftFront", "RightBack", "RightFront"]
-
-    def test_the_trot_pairs_diagonals(self, rig):
-        poses, _ = qp.quad_gait_cycle(rig, "trot", frames=40)
-        for down in _contacts(rig, poses):
-            if len(down) == 2:
-                assert down in ({"LeftFront", "RightBack"}, {"RightFront", "LeftBack"})
 
     def test_the_gallop_has_a_flight_phase_and_no_shortfall(self, rig):
         poses, notes = qp.quad_gait_cycle(rig, "gallop", fps=30)

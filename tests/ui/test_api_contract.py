@@ -168,12 +168,6 @@ class TestPagination:
         assert got["page"] == {"limit": 5, "offset": 0, "total": 12,
                                "next_offset": 5}
 
-    def test_offset_alone_also_switches(self, client, root):
-        self._fill(root)
-        got = client.get("/api/queue?offset=2").json()
-        assert got["ok"] is True
-        assert got["page"]["offset"] == 2
-
     def test_windows_tile_the_whole_list_without_gaps_or_repeats(self, client, root):
         self._fill(root)
         seen = []

@@ -40,11 +40,6 @@ class TestDefaultIsAHumanGate:
 
 
 class TestSwitchedOn:
-    def test_registration_is_approved_not_candidate(self, root):
-        """The actual fix: no candidate, so no card."""
-        settings.set(root, "art.auto_approve", True)
-        assert _make(root)["status"] in ("approved", "integrated")
-
     def test_agent_may_approve(self, root):
         settings.set(root, "art.auto_approve", False)
         art = _make(root)

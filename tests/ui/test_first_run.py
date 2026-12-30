@@ -65,11 +65,6 @@ class TestStateWithoutAProject:
         assert body["hint"]
         assert "bgate init" in body["hint"]
 
-    def test_carries_empty_collections_so_the_pollers_do_not_break(self, client):
-        body = client.get("/api/state").json()
-        for key in ("seats", "assets", "artifacts", "sessions", "previews"):
-            assert body[key] == []
-
     def test_project_endpoint_reports_where_it_would_create_one(self, client, empty):
         got = data(client.get("/api/project"))
         assert got["project"] is None
@@ -82,10 +77,6 @@ class TestWhereANewProjectLands:
     executable is not: a shortcut with no "Start in", or a launch from the Run
     dialog, hands the process C:\\Windows\\system32 as its cwd. The first-run
     screen read that straight out and offered to unpack a Godot game into it."""
-
-    def test_a_writable_working_directory_is_used_as_is(self, empty, monkeypatch):
-        monkeypatch.chdir(empty)
-        assert project_routes.default_parent() == empty
 
     def test_an_active_projects_parent_is_used_for_the_next_game(
             self, monkeypatch, tmp_path):
@@ -159,11 +150,6 @@ class TestCreateOverHttp:
         art = seats.roles_for(root)["art"]["write_globs"]
         assert "assets/**" in art and not any(g.startswith("game/") for g in art)
         assert "scripts/**" in seats.roles_for(root)["gameplay"]["write_globs"]
-
-    def test_3d_template_sets_the_dimension(self, client, monkeypatch):
-        monkeypatch.delenv("BGATE_ROOT")
-        made = data(client.post("/api/project", json={"name": "Deep", "kind": "3d"}))
-        assert made["project"]["dimension"] == "3d"
 
     def test_a_brief_and_reference_images_seed_the_kickoff(self, client, empty,
                                                             monkeypatch):

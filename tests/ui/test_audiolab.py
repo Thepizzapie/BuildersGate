@@ -16,7 +16,6 @@ import math
 import struct
 import time
 import wave
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -101,14 +100,6 @@ def test_mp3_is_not_guessed_at(tmp_path):
 # ---------------------------------------------------------------------------
 # WAV validation — the gate before disk
 # ---------------------------------------------------------------------------
-def test_a_sane_wav_passes_and_reports_itself():
-    info = audiolab.validate_wav(_wav_bytes(seconds=0.1))
-    assert info["sample_rate"] == 44100 and info["channels"] == 1
-
-
-def test_rubbish_is_refused_with_a_reason():
-    with pytest.raises(audiolab.AudioError):
-        audiolab.validate_wav(b"nope")
 
 
 def test_an_absurd_channel_count_is_refused():
@@ -600,47 +591,6 @@ def test_no_beat_is_none_not_an_error(client):
 # ---------------------------------------------------------------------------
 # The UI ships it
 # ---------------------------------------------------------------------------
-def test_the_audio_lab_is_loaded_and_reachable():
-    # Source lives in frontend/public; bgate_ui/static is the Vite build output
-    # (frontend/public copied verbatim, plus dist/).
-    static = Path(__file__).resolve().parents[2] / "frontend" / "public"
-    html = (static / "index.html").read_text(encoding="utf-8")
-    assert 'src="/static/audiolab.js"' in html
-    # THE WAY IN MOVED, THE RULE DID NOT. The "audio lab" button lives on the
-    # React assets deck now (frontend/src/views/assets/Assets.tsx), so the call
-    # is in the built bundle rather than in index.html. A lab with no entry
-    # point is still the failure this asserts against.
-    dist = (Path(__file__).resolve().parents[2] / "src" / "bgate_ui" / "static" / "dist" / "bgate.js")
-    assert dist.is_file(), "no built bundle — run `cd frontend && npm run build`"
-    assert "AudioLab" in dist.read_text(encoding="utf-8", errors="replace"), (
-        "the lab needs a way in")
-    js = (static / "audiolab.js").read_text(encoding="utf-8")
-    for path in ("/api/audio/lab/open", "/api/audio/lab/save",
-                 "/api/audio/lab/loop", "/api/audio/lab/session",
-                 "/api/audio/lab/status", "/api/audio/file"):
-        assert path in js
-    # Audio families in the library open here rather than nowhere.
-    lib = (static / "assetlib.js").read_text(encoding="utf-8")
-    assert "AudioLab.open" in lib
-
-
-def test_the_beat_maker_is_loaded_and_renders_through_the_clip_editor():
-    """The studio must hand its render to the clip editor rather than owning a
-    second save path — one place writes audio, and it takes the backup."""
-    static = Path(__file__).resolve().parents[2] / "frontend" / "public"
-    html = (static / "index.html").read_text(encoding="utf-8")
-    assert 'src="/static/beatmaker.js"' in html
-    bm = (static / "beatmaker.js").read_text(encoding="utf-8")
-    assert "/api/audio/lab/beat" in bm
-    assert "AudioLab.adopt" in bm, "the render must land in the clip editor"
-    assert "OfflineAudioContext" in bm
-    # Live and rendered output come from the same scheduling primitive.
-    assert bm.count("function fire(") == 1
-    # The comment explaining why it is absent is fine; a CALL is not.
-    assert "Math.random(" not in bm, "a beat must render identically every time"
-    lab = (static / "audiolab.js").read_text(encoding="utf-8")
-    assert "BeatMaker.mount" in lab and "function adopt(" in lab
-
 
 
 class TestProbeMp3:

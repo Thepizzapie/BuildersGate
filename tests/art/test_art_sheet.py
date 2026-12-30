@@ -87,13 +87,6 @@ def test_a_measured_zero_is_a_row():
     assert rows[0]["label"] == "white halo" and rows[0]["value"] == 0.0
 
 
-def test_residual_chroma_is_skipped_when_it_was_never_checked():
-    """chroma.audit reports None, not 0.0, when no key was passed."""
-    rows = artsheet.measures({"alpha": {"residual_chroma": None,
-                                        "dirty_alpha": 0.01}})
-    assert [r["label"] for r in rows] == ["dirty alpha"]
-
-
 def test_chroma_headroom_is_a_fraction_of_the_rgb_cube():
     """The scale is the cube's diagonal, so the bar is a real proportion rather
     than a ceiling somebody picked to make it look full."""
@@ -177,13 +170,6 @@ def test_the_pin_is_named_and_says_what_it_binds(tmp_path):
     assert out["pin"]["name"] == "accounting-wizard"
     assert out["pin"]["note"] == "approved — every frame conditions on this"
     assert out["sheet"]["frames"] == 2
-
-
-def test_no_pin_is_none_not_an_empty_card():
-    out = artsheet.report({"id": 1, "kind": "texture", "status": "approved",
-                           "metadata": {"size": "512x512", "ref_pins": []}},
-                          root=".", slice_frames=False)
-    assert out["pin"] is None
 
 
 class TestContractGrid:

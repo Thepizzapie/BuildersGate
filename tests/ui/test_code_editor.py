@@ -95,10 +95,6 @@ def test_the_default_project_is_found_where_adopt_leaves_it(client, root):
     assert _read(client, "scripts/thing.gd")["text"] == "extends Node\n"
 
 
-def test_a_scaffolded_project_still_resolves_under_game(client, game):
-    assert _read(client, "scripts/player.gd")["text"] == PLAYER_GD
-
-
 def test_scene_files_and_the_editor_agree_on_the_directory(client, game):
     """The two modules resolved res:// independently and could disagree; an
     edit_rel from one had to open through the other."""

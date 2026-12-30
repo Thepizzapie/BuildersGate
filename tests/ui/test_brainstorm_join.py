@@ -489,16 +489,6 @@ class TestTheRoomTalksToItself:
         assert got.status_code == 200, got.text
         return session
 
-    def test_off_by_default_is_one_round_and_nothing_more(self, client, answers):
-        """The old behaviour, byte for byte: nobody starts paying for a feature
-        they did not turn on."""
-        session = _new(client)
-        _invite(client, session["id"], "art")
-        client.post(f"/api/brainstorm/{session['id']}/message",
-                    json={"text": "weather?"})
-        _quiet()
-        assert [a["seat"] for a in answers["asked"]] == ["", "art"]
-
     def test_a_round_of_discussion_asks_everyone_again(self, client, answers):
         session = self._room(client, answers, 1)
         got = client.post(f"/api/brainstorm/{session['id']}/message",

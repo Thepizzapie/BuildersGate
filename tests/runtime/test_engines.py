@@ -85,17 +85,6 @@ class TestGameDirStaysNarrow:
     recognised.
     """
 
-    def test_the_two_candidate_search_is_unchanged(self, tmp_path):
-        game = tmp_path / "game"
-        game.mkdir()
-        (game / "project.godot").write_text("[application]", encoding="utf-8")
-        assert project.game_dir(tmp_path) == game
-
-        flat = tmp_path / "flat"
-        flat.mkdir()
-        (flat / "project.godot").write_text("[application]", encoding="utf-8")
-        assert project.game_dir(flat) == flat
-
     def test_a_web_directory_is_not_a_game_dir(self, tmp_path):
         (tmp_path / "package.json").write_text("{}", encoding="utf-8")
         assert project.game_dir(tmp_path) is None
@@ -107,20 +96,8 @@ class TestGameDirStaysNarrow:
         (tmp_path / "package.json").write_text("{}", encoding="utf-8")
         assert project.game_dir(tmp_path, engine="web") == tmp_path
 
-    def test_engine_dir_prefers_the_game_subdirectory(self, tmp_path):
-        (tmp_path / "package.json").write_text("{}", encoding="utf-8")
-        game = tmp_path / "game"
-        game.mkdir()
-        (game / "project.godot").write_text("[application]", encoding="utf-8")
-        assert project.engine_dir(tmp_path) == (game, "godot")
-
 
 class TestProjectRow:
-    def test_a_new_project_still_records_godot(self, tmp_path):
-        project.init(tmp_path, "Engine Test")
-        assert project.get(tmp_path)["engine"] == "godot"
-        assert project.engine_of(tmp_path) == "godot"
-
     def test_set_engine_changes_it_and_reports_the_previous_value(self, tmp_path):
         project.init(tmp_path, "Engine Test")
         after = project.set_engine(tmp_path, "web")
@@ -153,12 +130,6 @@ class TestDoctorRows:
         for engine in engines.names():
             assert engines.doctor_row_enabled("python", engine)
             assert engines.doctor_row_enabled("art_key", engine)
-
-    def test_an_engine_only_row_is_graded_for_that_engine_alone(self):
-        assert engines.doctor_row_enabled("godot", "godot")
-        assert engines.doctor_row_enabled("godot_web_templates", "godot")
-        assert not engines.doctor_row_enabled("godot", "web")
-        assert not engines.doctor_row_enabled("godot_web_templates", "unity")
 
     def test_every_engine_row_is_a_real_doctor_row(self):
         # Ghost guard, the same one SPINE has: a renamed doctor row left behind

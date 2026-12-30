@@ -9,21 +9,39 @@ list-shaped tool's serialised result stays under the 40 KB cap.
 from __future__ import annotations
 
 import json
+import shutil
 
 import pytest
 
 from bgate_core.art import refs as _refs
 from bgate_core.design import lore as _lore
+from bgate_core.board import queue as _queue
 from bgate_core.store import assets as _assets
+from bgate_core.store import db as _db
 from bgate_mcp import server
 
 CAP = 40_000
 
 
-@pytest.fixture()
-def wired(root, monkeypatch):
-    monkeypatch.setenv("BGATE_ROOT", str(root))
+@pytest.fixture(scope="module")
+def big(tmp_path_factory, _seed_project):
+    """The project the module docstring describes, built once: every test here
+    only reads it."""
+    root = tmp_path_factory.mktemp("big") / "game"
+    shutil.copytree(_seed_project, root)
+    _seed_300_assets(root)
+    _seed_lore_and_refs(root)
+    for i in range(300):
+        _queue.add(root, "art", f"item {i}", brief="brief text " * 50)
+    _db.close_all()
     return root
+
+
+@pytest.fixture()
+def wired(big, monkeypatch):
+    monkeypatch.setenv("BGATE_ROOT", str(big))
+    yield big
+    _db.close_all()
 
 
 async def call(tool: str, /, **kwargs) -> dict:
@@ -57,42 +75,34 @@ class TestBoundedListings:
 
     @pytest.mark.anyio
     async def test_asset_status_is_bounded(self, wired):
-        _seed_300_assets(wired)
         result = await call("asset_status")
         assert self._payload_bytes(result) <= CAP
         assert result["total"] == 300
 
     @pytest.mark.anyio
     async def test_asset_status_pages(self, wired):
-        _seed_300_assets(wired)
         page1 = await call("asset_status", limit=50, offset=0)
         page2 = await call("asset_status", limit=50, offset=50)
         assert page1["assets"][0]["path"] != page2["assets"][0]["path"]
 
     @pytest.mark.anyio
     async def test_asset_verify_is_bounded(self, wired):
-        _seed_300_assets(wired)
         result = await call("asset_verify")
         assert self._payload_bytes(result) <= CAP
         assert result["counts"]["clean"] == 300
 
     @pytest.mark.anyio
     async def test_queue_list_is_bounded(self, wired):
-        for i in range(300):
-            await call("queue_add", seat="art", title=f"item {i}",
-                        brief="brief text " * 50)
         result = await call("queue_list", limit=200)
         assert self._payload_bytes(result) <= CAP
 
     @pytest.mark.anyio
     async def test_lore_list_is_bounded(self, wired):
-        _seed_lore_and_refs(wired)
         result = await call("lore_list")
         assert self._payload_bytes(result) <= CAP
 
     @pytest.mark.anyio
     async def test_ref_list_is_bounded(self, wired):
-        _seed_lore_and_refs(wired)
         result = await call("ref_list")
         assert self._payload_bytes(result) <= CAP
 
@@ -103,8 +113,5 @@ class TestBoundedListings:
 
     @pytest.mark.anyio
     async def test_board_digest_is_bounded(self, wired):
-        for i in range(300):
-            await call("queue_add", seat="art", title=f"item {i}",
-                        brief="brief text " * 50)
         result = await call("board_digest")
         assert self._payload_bytes(result) <= CAP

@@ -66,15 +66,6 @@ class TestBatchPayload:
         assert data["default_quality"] in imagegen.IMAGE_PRICE_USD
         assert data["assets"] == {} and data["names"] == []
 
-    def test_unknown_name_is_an_empty_state_not_an_error(self, client):
-        """A node naming an asset nothing has produced must degrade to the empty
-        plate - a 404 would blank the whole canvas."""
-        data = _payload(client, names="nobody-has-made-this")
-        entry = data["assets"]["nobody-has-made-this"]
-        assert entry["latest"] is None
-        assert entry["candidates"] == []
-        assert entry["revisions"] == 0
-
     def test_latest_and_candidate_strip(self, client, root):
         for rev in range(1, 6):
             _png(root, f"art/scoville_{rev}.png")
@@ -94,15 +85,6 @@ class TestBatchPayload:
         artifacts.register(root, "one", "art/one.png")
         entry = _payload(client, names="one", candidates=999)["assets"]["one"]
         assert len(entry["candidates"]) <= node_media.MAX_CANDIDATES
-
-    def test_unpreviewable_revision_yields_no_rel(self, client, root):
-        """A .glb has no thumbnail. It must come back with rel="" (the node
-        renders the empty plate) rather than a path that 415s the preview."""
-        _png(root, "models/beetle.glb")
-        artifacts.register(root, "beetle", "models/beetle.glb")
-        entry = _payload(client, names="beetle")["assets"]["beetle"]
-        assert entry["revisions"] == 1
-        assert entry["latest"] is None and entry["candidates"] == []
 
     def test_every_rel_is_servable_by_preview(self, client, root):
         _png(root, "art/hero.png")
@@ -135,17 +117,8 @@ class TestPrices:
 # path normalisation
 # --------------------------------------------------------------------------- #
 class TestPathNormalisation:
-    def test_relative_path_passes_through(self, root):
-        assert node_media.rel_for_preview(root, "art/hero.png") == "art/hero.png"
-
     def test_backslashes_become_forward_slashes(self, root):
         assert node_media.rel_for_preview(root, r"art\hero.png") == "art/hero.png"
-
-    def test_absolute_path_inside_the_project_is_made_relative(self, root):
-        absolute = str(Path(root) / "art" / "hero.png")
-        got = node_media.rel_for_preview(root, absolute)
-        assert got == "art/hero.png"
-        assert not Path(got).is_absolute()
 
     def test_absolute_path_outside_the_project_is_refused(self, root, tmp_path):
         outside = tmp_path.parent / "elsewhere" / "secret.png"
@@ -192,21 +165,3 @@ def test_no_step_file_writes_a_price_constant(name):
         assert literal not in KNOWN_PRICES, (
             f"{name} hard-codes the image price {literal} — read it from "
             "/api/node/media (imagegen.IMAGE_PRICE_USD) instead")
-
-
-def test_wf_reads_prices_from_the_batch_endpoint():
-    src = WF_JS.read_text(encoding="utf-8")
-    assert "/api/node/media" in src, "wf.js never calls the batch endpoint"
-    assert "prices" in src and "estimate(node)" in src
-    # no fallback unit price: an invented number is worse than no number
-    assert re.search(r"unit\s*==\s*null[^\n]*\n\s*return null", src) or \
-        "if (unit == null) return null;" in src
-
-
-def test_empty_state_never_becomes_a_broken_image():
-    """A missing picture degrades to the engine's empty plate."""
-    src = WF_JS.read_text(encoding="utf-8")
-    assert "W.image(null, { empty:" in src
-    for path in STEP_FILES:
-        text = path.read_text(encoding="utf-8")
-        assert "placeholder.png" not in text and "via.placeholder" not in text

@@ -351,7 +351,7 @@ export function PlayPanel({ active, controls, onStatus, register }: Props) {
   latest.current = { ptPoll, ptPreflight };
   useEffect(() => { register(() => latest.current.ptPoll()); }, [register]);
   useEffect(() => {
-    void latest.current.ptPoll().then(() => latest.current.ptPreflight(true));
+    void latest.current.ptPoll().then(() => latest.current.ptPreflight(false));
     const onVis = () => {
       if (document.visibilityState === "visible") void latest.current.ptPreflight(false);
     };

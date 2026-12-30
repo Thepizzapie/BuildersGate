@@ -131,7 +131,6 @@ window.ModelTools = (() => {
   let flex = null, fBusy = false, fErr = "";
   let retarget = null, rtBusy = false, rtErr = "";
   let blOpened = null, blBusy = false, blErr = "";
-  let engine = null, enBusy = false, enErr = "";
 
   function blankPlan(){
     return {weld: false, join: false, decimate: 0, height: 0,
@@ -284,7 +283,7 @@ window.ModelTools = (() => {
       bakeErr = ""; viewerBox = null; base = null; plan = blankPlan();
       rigged = null; rigErr = ""; weights = null; wErr = "";
       flex = null; fErr = ""; retarget = null; rtErr = "";
-      blOpened = null; blErr = ""; engine = null; enErr = "";
+      blOpened = null; blErr = "";
       render();
       if (!tpl) loadTemplate();
     }
@@ -565,19 +564,6 @@ window.ModelTools = (() => {
     fBusy = false; render();
   }
 
-  /* GODOT'S OWN NUMBERS. Worth having next to Blender's because the importer
-     applies its own scene scale and its own material handling, so the AABB and
-     triangle count the GAME runs with are not always the ones the mesh was
-     authored with — and when they differ, the engine's are the true ones. */
-  async function runEngine(){
-    const S = ME();
-    if (!S || enBusy) return;
-    enBusy = true; enErr = ""; engine = null; render();
-    try { engine = await getJSON("/api/model3d/engine_view?rel=" + encodeURIComponent(S.rel)); }
-    catch (e) { enErr = String((e && e.message) || e).slice(0, 300); }
-    enBusy = false; render();
-  }
-
   async function runRetarget(){
     const S = ME();
     if (!S || rtBusy) return;
@@ -659,7 +645,6 @@ window.ModelTools = (() => {
     if (act === "flex") { runFlex(); return; }
     if (act === "retarget") { runRetarget(); return; }
     if (act === "blender") { openInBlender(); return; }
-    if (act === "engine") { runEngine(); return; }
   }
 
   function onChange(ev){
@@ -1095,25 +1080,9 @@ window.ModelTools = (() => {
   /* 10. ENGINE ───────────────────────────────────────────────────────────*/
   function secRetarget(){
     const act =
-      `<button class="qbtn ghost small" data-mt="engine" ${enBusy ? "disabled" : ""}>` +
-        (enBusy ? "reading…" : "measure") + "</button>" +
       `<button class="qbtn ghost small" data-mt="retarget" ${rtBusy ? "disabled" : ""}>` +
         (rtBusy ? "asking Godot…" : "retarget") + "</button>";
     let body = '<div class="mt-note">The last gate: will Godot\'s own retargeter map this skeleton onto its humanoid profile. Only answerable once the file is inside the game project.</div>';
-    if (enErr) body += `<div class="mt-note bad">${E(enErr)}</div>`;
-    if (engine && engine.available) {
-      const e = engine.engine || {}, sz = e.size_check || {};
-      body = '<div class="mt-grid">' +
-        row("godot triangles", K(e.total_tris)) +
-        row("godot size", (sz.metres || []).map(v => num(v, 0).toFixed(2)).join(" × ") + " m") +
-        row("longest axis", m3(sz.longest_axis_m) + " m", sz.ok ? "good" : "bad") +
-        row("suggested scale", "× " + num(sz.suggested_scale, 1).toFixed(3),
-            num(sz.suggested_scale, 1) === 1 ? "good" : "warn") +
-        row("skeletons", K(e.skeleton_count), e.skeleton_count ? "good" : "warn") +
-        '</div>' + body;
-    } else if (engine) {
-      body = `<div class="mt-note warn">${E(engine.reason || "not available")}</div>` + body;
-    }
     if (rtErr) body += `<div class="mt-note bad">${E(rtErr)}</div>`;
     if (retarget && !retarget.available)
       body = `<div class="mt-note warn">${E(retarget.reason || "not available")}</div>` + body;

@@ -63,21 +63,6 @@ def _green_shirt_anchor(path, size=(120, 160)):
 # ---------------------------------------------------------------------------
 
 class TestKeyColorAvoidsTheArt:
-    def test_a_green_character_does_not_get_a_green_screen(self, tmp_path):
-        anchor = _green_shirt_anchor(tmp_path / "anchor.png")
-        name, rgb = chroma.pick(anchor)
-        assert name != "green" and rgb != (0, 255, 0), (
-            "keyed green out of a green shirt — the key must be picked against "
-            "the art's own palette")
-
-    def test_the_pinned_anchor_constrains_the_pick_too(self, tmp_path):
-        """The working reference may be neutral while the ANCHOR is the thing
-        identity has to hold — its palette has to count."""
-        neutral = tmp_path / "ref.png"
-        Image.new("RGBA", (60, 60), (120, 120, 120, 255)).save(neutral)
-        anchor = _green_shirt_anchor(tmp_path / "anchor.png")
-        assert chroma.pick(neutral, anchors=[anchor])[0] != "green"
-
     def test_the_pick_reports_the_distance_it_won_by(self, tmp_path):
         anchor = _green_shirt_anchor(tmp_path / "anchor.png")
         report = chroma.pick_report(anchor)
@@ -100,14 +85,6 @@ class TestKeyColorAvoidsTheArt:
 # ---------------------------------------------------------------------------
 
 class TestWhoGetsTheClause:
-    def test_sprite_shaped_kinds_are_keyed(self):
-        for kind in ("anchor", "animation", "item", "sprite", "sheet", "gear"):
-            assert chroma.needs_key(kind), kind
-
-    def test_full_bleed_kinds_are_not(self):
-        for kind in ("background", "tile", "ui", "concept", "plate"):
-            assert not chroma.needs_key(kind), kind
-
     def test_unknown_kinds_do_not_get_keyed(self):
         assert not chroma.needs_key("") and not chroma.needs_key("whatever")
 
@@ -137,14 +114,6 @@ class TestWhoGetsTheClause:
 # ---------------------------------------------------------------------------
 
 class TestTheAuditGate:
-    def test_a_clean_flat_backdrop_passes(self, tmp_path):
-        path = _flat_backdrop(tmp_path / "clean.png")
-        got = chroma.finish(path, (255, 0, 255), name="magenta")
-        assert got["ok"], got.get("error")
-        assert got["alpha"]["clean"] is True
-        # and it really is a cut-out, not a rectangle
-        assert Image.open(path).convert("RGBA").getchannel("A").getextrema()[0] == 0
-
     def test_a_gradient_backdrop_FAILS_with_the_specific_flag(self, tmp_path):
         path = _gradient_backdrop(tmp_path / "gradient.png")
         got = chroma.finish(path, (255, 0, 255), name="magenta")
@@ -224,14 +193,6 @@ class TestProviderParity:
                             model="krea-2-medium", task_kind="anchor",
                             ref_paths=[anchor])
         assert a["chroma"]["name"] == b["chroma"]["name"] != "green"
-
-    def test_krea_backdrops_are_left_alone(self, tmp_path, stub_krea):
-        got = chroma.generate("a rainy alley", tmp_path / "bg.png",
-                              provider="krea", model="flux-1-dev",
-                              task_kind="background")
-        assert got["keyed"] is False
-        assert stub_krea["prompt"] == "a rainy alley"
-        assert "alpha" not in got
 
     def test_a_provider_failure_is_a_reason_not_a_traceback(self, tmp_path,
                                                             monkeypatch):

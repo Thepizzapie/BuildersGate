@@ -51,6 +51,10 @@ _lock = threading.Lock()
 # _lock; see dispatch() for the race it closes.
 _starting: set[int] = set()
 
+# item id -> seat, for the ones in _starting that got past the caps. They have
+# no process yet, so _live cannot count them; the caps must.
+_admitted: dict[int, str] = {}
+
 # The parsed-feed cursors below are now touched by two threads - the per-run
 # watchdog (which reads the feed every couple of seconds to see whether the run
 # errored out) and whatever request thread is painting the console. Advancing
@@ -922,6 +926,13 @@ def _live_count_for_seat(seat: str) -> int:
                if e.get("seat") == seat and e["proc"].poll() is None)
 
 
+def _coming_up(item_id: int, seat: Optional[str] = None) -> int:
+    """Other items past the caps with no process of their own yet. Under _lock."""
+    return sum(1 for i, s in _admitted.items()
+               if i != item_id and (seat is None or s == seat)
+               and not (i in _live and _live[i]["proc"].poll() is None))
+
+
 def _seat_cap(root: str, seat: str) -> int:
     """The per-seat concurrency cap for ``seat``, or 0 for uncapped.
 
@@ -998,6 +1009,7 @@ def dispatch(root: str, item_id: int, **kwargs) -> dict:
     finally:
         with _lock:
             _starting.discard(item_id)
+            _admitted.pop(item_id, None)
 
 
 def _spawn(root: str, item_id: int, *, permission_mode: str = "acceptEdits",
@@ -1088,7 +1100,7 @@ def _spawn(root: str, item_id: int, *, permission_mode: str = "acceptEdits",
         # item with no cap of its own - 20 agents is 20 claude trees, each with
         # its own MCP children, on one laptop.
         cap = _runlimits.concurrency_cap(root)
-        running = _live_count()
+        running = _live_count() + _coming_up(item_id)
         if cap and running >= cap:
             return _refuse("concurrency_limit",
                            f"{running} agents already running - the cap is {cap}",
@@ -1099,12 +1111,13 @@ def _spawn(root: str, item_id: int, *, permission_mode: str = "acceptEdits",
         # see refusal code `seat_cap`, deliberately not in autodeploy.FLOOR_CODES.
         seat = str(item.get("seat") or "")
         seat_cap = _seat_cap(root, seat)
-        seat_running = _live_count_for_seat(seat)
+        seat_running = _live_count_for_seat(seat) + _coming_up(item_id, seat)
         if seat_cap and seat_running >= seat_cap:
             return _refuse("seat_cap",
                            f"{seat_running} {seat} agent(s) already running - "
                            f"the per-seat cap is {seat_cap}",
                            running=seat_running, max_per_seat=seat_cap, seat=seat)
+        _admitted[item_id] = seat
 
     # The wall-clock ceiling: the item's own override wins, then this call's,
     # then the project default. There is no money ceiling, a dollar cap on a

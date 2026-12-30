@@ -171,13 +171,13 @@
     }));
   }
 
-  j("/api/queue").then(function (q) {
+  j("/api/queue?lean=1").then(function (q) {
     (q.items || []).forEach(function (it) { itemSeat[String(it.id)] = it.seat; });
   }).catch(function () {}).then(probeSheets).then(poll);
 
   setInterval(poll, POLL_MS);
   setInterval(function () {
-    j("/api/queue").then(function (q) {
+    j("/api/queue?lean=1").then(function (q) {
       (q.items || []).forEach(function (it) { itemSeat[String(it.id)] = it.seat; });
     }).catch(function () {});
   }, 60000);

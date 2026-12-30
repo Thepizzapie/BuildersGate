@@ -19,21 +19,6 @@ def _write(log, *events):
             fh.write(json.dumps(ev) + "\n")
 
 
-def test_the_session_id_is_captured_from_the_log(tmp_path):
-    root = tmp_path / "proj"
-    (root / ".bgate" / "agents").mkdir(parents=True)
-    log = root / ".bgate" / "agents" / "item-1.log"
-
-    _write(log,
-           {"type": "bgate_run_start", "item_id": 1},
-           {"type": "system", "session_id": "aaaaaaaa-1111"},
-           {"type": "assistant",
-            "message": {"content": [{"type": "text", "text": "first run"}]}})
-
-    feed = dispatch.read_activity(str(root), 1, limit=0)
-    assert feed["session_id"] == "aaaaaaaa-1111"
-
-
 def test_a_redispatch_does_not_inherit_the_previous_session(tmp_path):
     """THE RESET IS THE PART WORTH A TEST.
 

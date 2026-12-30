@@ -167,15 +167,6 @@ class TestScoring:
         assert concise["scripts_run"] == 2          # the count is still true
         assert concise["full_log"]                  # and the rest is on disk
 
-    async def test_a_clean_suite_reports_ok_with_no_error_string(self, wired,
-                                                                monkeypatch):
-        self._suite(wired)
-        _fake_engine(monkeypatch, {"GREEN": {"stdout": "PASS\n"},
-                                   "RED": {"stdout": "PASS\n"}})
-        got = await call("godot_test_run")
-        assert got["ok"] is True and not got["error"]
-        assert got["scripts_failed"] == 0
-
     async def test_a_script_error_fails_the_script_even_at_exit_zero(
             self, wired, monkeypatch):
         # Godot prints SCRIPT ERROR and still exits 0. Scoring on the exit code

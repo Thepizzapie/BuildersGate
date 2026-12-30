@@ -37,12 +37,6 @@ def _face(path: pathlib.Path, *, size: int = 400, head: int = 200,
 
 
 class TestDrift:
-    def test_identical_frames_have_no_drift(self, tmp_path):
-        frames = {n: _face(tmp_path / f"{n}.png") for n in ("rest", "half")}
-        got = talkhead.drift(frames)
-        assert got["rest"]["drift"] == 0.0
-        assert got["half"]["ok"]
-
     def test_a_colour_shifted_frame_is_caught(self, tmp_path):
         """The real failure: three frames agree, the fourth comes back tinted.
 

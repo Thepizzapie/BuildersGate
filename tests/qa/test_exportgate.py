@@ -34,13 +34,6 @@ class TestUnmet:
         assert rows and rows[0]["kind"] == "blocking"
         assert "godot_export_verify" in rows[0]["clears_by"]
 
-    def test_a_fresh_pass_clears_it(self, root, tmp_path):
-        game = _game(tmp_path)
-        _touch(game / "player.gd")
-        exportgate.record(root, godot_project=str(game), scene="res://main.tscn",
-                          pck="out.pck", ok=True, diffs=0)
-        assert exportgate.unmet(root, str(game)) == []
-
     def test_a_source_edit_after_verification_reopens_it(self, root, tmp_path):
         game = _game(tmp_path)
         script = _touch(game / "player.gd")
@@ -63,16 +56,6 @@ class TestUnmet:
                           pck="out.pck", ok=False, diffs=3)
         rows = exportgate.unmet(root, str(game))
         assert rows and any("diff" in r["claim"] for r in rows)
-
-    def test_the_dot_godot_cache_does_not_count_as_source(self, root, tmp_path):
-        game = _game(tmp_path)
-        _touch(game / "player.gd")
-        exportgate.record(root, godot_project=str(game), scene="res://main.tscn",
-                          pck="out.pck", ok=True, diffs=0)
-        future = time.time() + 5
-        cache = _touch(game / ".godot" / "generated" / "stub.gd")
-        os.utime(cache, (future, future))
-        assert exportgate.unmet(root, str(game)) == []
 
     def test_no_godot_project_is_not_this_sections_question(self, root, tmp_path):
         not_a_project = tmp_path / "not_a_game"

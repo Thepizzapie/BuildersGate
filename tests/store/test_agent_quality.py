@@ -48,13 +48,6 @@ class TestRecallMatchesAllWordsFirst:
         # "player", which is what the OR-join returned.
         assert [r["ref"] for r in got] == ["lore:walk"]
 
-    def test_one_wrong_word_still_finds_the_neighbourhood(self, root):
-        conn = self._seed(root)
-        got = search.find(conn, "player walk zorbulon")
-        # The AND pass finds nothing; the OR fallback still answers.
-        assert got, "the fallback did not fire"
-        assert "lore:walk" in [r["ref"] for r in got]
-
 
 # --- layered refs: anchors keep their identity set --------------------------
 

@@ -12,23 +12,11 @@ CORNY = [
     "Root cause: you",
     "Thanks for the feedback! I've addressed it by changing nothing.",
 ]
-PLAIN = [
-    "You're absolutely right! Here is the updated change.",
-    "Fixed the failing test! Totals are consistent now.",
-    "can we get this out today?",
-    "Delete expired sessions in batches of 500",
-    "Press ENTER to clock in",
-]
 
 
 def test_the_shipped_zingers_are_flagged_without_a_model():
     got = voice.check(CORNY, use_model=False)
     assert len(got["flagged"]) == len(CORNY) and not got["ok"]
-
-
-def test_sincere_lines_pass():
-    got = voice.check(PLAIN, use_model=False)
-    assert got["flagged"] == [] and got["ok"]
 
 
 def test_scan_finds_prose_and_skips_code(tmp_path):

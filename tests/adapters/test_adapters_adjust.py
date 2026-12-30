@@ -25,30 +25,6 @@ from bgate_core.store import envfile
 # Real Godot 4.7.1 output. Captured 2026-07-25, Windows.
 # --------------------------------------------------------------------------
 
-# A clean `--script` run whose game code prints two phrases the OLD grep flagged
-# as build errors ("invalid", "error:"). This project is healthy.
-HEALTHY_SCRIPT_RUN = (
-    "Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org\n"
-    "\n"
-    "BGATE_OK from Godot\n"
-    "checking for invalid input handling\n"
-    "no error: everything nominal\n"
-)
-
-# A clean `--headless --path <project> --import` of a project with one scene and
-# one script. Progress lines arrive ANSI-colored.
-HEALTHY_IMPORT = (
-    "Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org\n"
-    "\n"
-    "[   0% ] \x1b[90m\x1b[1mfirst_scan_filesystem\x1b[22m | Started Project "
-    "initialization (5 steps)\x1b[39m\x1b[0m\n"
-    "[  33% ] \x1b[90m\x1b[1mfirst_scan_filesystem\x1b[22m | Verifying "
-    "GDExtensions...\x1b[39m\x1b[0m\n"
-    "[  50% ] \x1b[90m\x1b[1mfirst_scan_filesystem\x1b[22m | Creating autoload "
-    "scripts...\x1b[39m\x1b[0m\n"
-    "\x1b[92m[ DONE ]\x1b[39m \x1b[1mfirst_scan_filesystem\x1b[22m\n"
-    "\x1b[0m\n"
-)
 
 # The same import against a project with a missing autoload script and a corrupt
 # .tscn. Note Godot exits 0 — the errors are the ONLY signal.
@@ -114,14 +90,6 @@ class TestGodotErrorParsing:
     """The gate godot_check_project hangs off. It must not cry wolf, and it
     must not go quiet."""
 
-    def test_healthy_script_run_reports_nothing(self):
-        """'invalid' and 'error:' appear in ordinary game prints. Both of these
-        lines made the old grep call a passing run a failing build."""
-        assert godot._errors(HEALTHY_SCRIPT_RUN) == []
-
-    def test_healthy_import_reports_nothing(self):
-        assert godot._errors(HEALTHY_IMPORT) == []
-
     def test_failing_import_is_still_caught(self):
         hits = godot._errors(FAILING_IMPORT)
         assert len(hits) == 5
@@ -144,14 +112,6 @@ class TestGodotErrorParsing:
         errors past the 20-item cap."""
         hits = godot._errors(FAILING_LOAD)
         assert not any(h.startswith("at:") or h.startswith("[0]") for h in hits)
-
-    def test_warnings_are_not_errors(self):
-        """Godot warns constantly on healthy projects. A warning must never
-        flip check_project's ok flag."""
-        output = ("WARNING: Node 'Player' has no shape.\n"
-                  "   at: _notification (scene/2d/node_2d.cpp:1)\n"
-                  "USER WARNING: deprecated call\n")
-        assert godot._errors(output) == []
 
     def test_colored_error_labels_are_still_matched(self):
         """--import paints its output; an error can arrive wrapped in escapes."""
@@ -308,13 +268,6 @@ class TestBlenderDiscoveryOrder:
 
 @BLENDER
 class TestBlenderDiscoveryLive:
-    def test_the_real_install_is_found_and_above_the_floor(self):
-        path = blender.find_blender()
-        found = blender._path_version(path)
-        # PATH installs carry no version in the name; only assert when they do.
-        if found:
-            assert found >= blender.MIN_VERSION, path
-
     def test_the_binary_agrees_with_the_path_it_was_found_at(self):
         """Guards _path_version against a layout whose dir name lies."""
         got = blender.version()

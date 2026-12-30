@@ -197,7 +197,8 @@ def kernel(spec: JumpSpec, *, reach: int = 12, rise: int = 6,
     out: dict = {}
 
     def record(kind, hold, speed, sign):
-        for (cell, vy) in _arc(spec, hold, speed, drop=(kind == "fall")):
+        arc = _arc(spec, hold, speed, drop=(kind == "fall"))
+        for (cell, vy) in arc:
             dx, dy = cell[0] * sign, cell[1]
             if abs(dx) > reach or dy < -rise or dy > fall:
                 continue
@@ -210,7 +211,7 @@ def kernel(spec: JumpSpec, *, reach: int = 12, rise: int = 6,
             if prior is not None and len(prior["clear"]) <= 1:
                 continue
             path = []
-            for (c, _v) in _arc(spec, hold, speed, drop=(kind == "fall")):
+            for (c, _v) in arc:
                 px, py = c[0] * sign, c[1]
                 if (px, py) == (dx, dy):
                     break

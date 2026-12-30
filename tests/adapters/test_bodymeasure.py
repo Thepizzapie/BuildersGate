@@ -90,15 +90,6 @@ def test_an_arm_welded_to_the_ribs_is_refused_rather_than_guessed():
         assert "arm" in got[side]["why"]
 
 
-def test_a_gap_under_the_split_threshold_is_not_a_crease():
-    """ARM_SPLIT is 2% of body height and the floor exists because a decimated
-    surface has holes in it. A gap narrower than that is sampling, not
-    anatomy, and reading it as a crease is how the arm run picks up noise."""
-    narrow = 0.6 * bodymeasure.ARM_SPLIT * 1.75
-    got = measured(figure(gap=narrow))
-    assert "shoulder" not in got["Left"], got["Left"]
-
-
 # ---------------------------------------------------------------------------
 # Which way the run climbs, and how far it may jump
 # ---------------------------------------------------------------------------

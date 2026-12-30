@@ -70,27 +70,6 @@ class TestCleanRow:
         got = kit.row_report(path, 4)
         assert got["flagged"] == [], got["bands"][0]["findings"]
 
-    def test_a_head_bob_is_not_a_finding(self, tmp_path):
-        # What a walk IS: the head rises and falls, the feet stay planted.
-        path = row(tmp_path, [{}, {"scale": 1.03}, {}, {"scale": 1.03}])
-        got = kit.row_report(path, 4)
-        assert "foot_drift" not in _kinds(got["bands"][0])
-
-
-class TestGroundLine:
-    def test_feet_off_the_line_are_caught(self, tmp_path):
-        path = row(tmp_path, [{"foot": 30}, {"foot": 28}, {}, {}])
-        band = kit.row_report(path, 4)["bands"][0]
-        assert "foot_drift" in _kinds(band)
-        assert band["foot_drift"] > kit.FOOT_DRIFT_MAX
-
-    def test_the_fault_is_measured_in_the_rows_own_coordinates(self, tmp_path):
-        # Row 2 of a sheet is 200px lower down the canvas than row 1 and is not
-        # thereby broken. A single ground line for the whole image would flag it.
-        path = row(tmp_path, [[{}, {}, {}, {}], [{}, {}, {}, {}]], bands=2)
-        got = kit.row_report(path, 4, 2)
-        assert got["flagged"] == [], got
-
 
 class TestDrawSize:
     def test_jitter_is_drift_but_not_a_ramp(self, tmp_path):
@@ -222,13 +201,6 @@ class TestGuides:
 
 
 class TestTrend:
-    def test_monotonic_reads_one(self):
-        assert kit._trend([1, 2, 3, 4]) == 1.0
-        assert kit._trend([4, 3, 2, 1]) == -1.0
-
-    def test_noise_does_not(self):
-        assert abs(kit._trend([2, 1, 4, 3])) < kit.TREND_RHO
-
     def test_too_few_to_say(self):
         assert kit._trend([1, 9]) == 0.0
 

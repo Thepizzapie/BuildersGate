@@ -109,6 +109,12 @@ def nothing_present(monkeypatch):
     monkeypatch.setattr("bgate_adapters.transcribe.available",
                         lambda: {"available": False, "python": "C:/py.exe",
                                  "reason": "faster-whisper not installed"})
+    monkeypatch.setattr("bgate_adapters.unity.available",
+                        lambda: {"available": False,
+                                 "reason": "Unity not found."})
+    monkeypatch.setattr("bgate_adapters.web.browser_available",
+                        lambda: {"available": False,
+                                 "reason": "playwright not installed"})
     monkeypatch.setattr("bgate_adapters.imageto3d.doctor_row",
                         lambda: {"available": False, "path": "", "version": "",
                                  "min_required": "",
