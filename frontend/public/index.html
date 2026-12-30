@@ -242,6 +242,7 @@
   <div class="insp-body" id="insp-body"></div>
 </aside>
 
+<div id="offline" role="alert" hidden></div>
 <div id="lightbox" onclick="this.style.display='none'"><img id="lightimg" alt=""></div>
 <!-- The playtest review overlay is mounted on <body> by the Playtests island
      (frontend/src/views/playtests/Review.tsx) while a session is open. -->
@@ -765,9 +766,10 @@ function show(rel){
 function showOffline(reason){
   // Blocker: the header must resolve to a DEFINITE state, never a permanent
   // "connecting…". On failure, say so plainly and offer a retry action.
-  const pl = document.getElementById("projline");
-  if (pl) pl.innerHTML = `<b>Offline</b> · ${esc(reason)} · ` +
-    `<a href="#" onclick="pollState();return false" style="color:var(--ember)">retry</a>`;
+  const bar = document.getElementById("offline");
+  bar.innerHTML = `<b>Offline</b> · ${esc(reason)} · ` +
+    `<a href="#" onclick="pollState();return false">retry</a>`;
+  bar.hidden = false;
   setConnection(false, "offline - " + reason);
   setVault(false, null);
 }
@@ -846,6 +848,7 @@ async function pollState(){
       return;
     }
     const s = await r.json();
+    document.getElementById("offline").hidden = true;
     if (!s || !s.project){ showFirstRun(s && s.hint); return; }
     hideFirstRun();
     // THE PROJECT LINE LIVED IN THE OLD RAIL and the shell renders it now. This
