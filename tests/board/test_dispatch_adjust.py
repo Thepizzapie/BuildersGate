@@ -50,6 +50,7 @@ def clean_module_tables():
         dispatch._activity.clear()
         dispatch._reconciled.clear()
         dispatch._starting.clear()
+        dispatch._admitted.clear()
 
     reset()
     yield
@@ -544,6 +545,34 @@ class TestReservationNeverStrands:
         assert queue.get(root, item["id"])["status"] == "queued"
         assert item["id"] not in dispatch._live
         assert item["id"] not in dispatch._starting
+        assert item["id"] not in dispatch._admitted
+
+    @pytest.mark.parametrize("limit, code", [
+        ({"dispatch.max_concurrent": 1, "dispatch.max_per_seat": {}}, "concurrency_limit"),
+        ({"dispatch.max_concurrent": 6, "dispatch.max_per_seat": {"art": 1}}, "seat_cap")])
+    def test_an_item_still_starting_counts_towards_the_caps(
+            self, root, fake_claude, monkeypatch, limit, code):
+        """MEASURED: two dispatchers at once put three agents on a cap of two.
+        The first was still building its worktree, so _live had no process to
+        count when the second looked."""
+        from bgate_core.store import settings
+
+        for key, value in limit.items():
+            settings.set(root, key, value)
+        first = queue.add(root, "art", "slow to start")
+        second = queue.add(root, "art", "arrives meanwhile")
+        seen = {}
+
+        def meanwhile(_root):
+            seen.update(dispatch.dispatch(str(root), second["id"]))
+            raise RuntimeError("the first one never gets a process")
+
+        monkeypatch.setattr(dispatch._git, "dirty", meanwhile)
+        with pytest.raises(RuntimeError):
+            dispatch.dispatch(str(root), first["id"])
+        assert seen["code"] == code
+        assert queue.get(root, second["id"])["status"] == "queued"
+        assert not dispatch._admitted
 
     def test_a_prompt_failure_spawns_nothing_and_releases(
             self, root, fake_claude, monkeypatch):
