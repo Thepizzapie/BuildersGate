@@ -664,8 +664,7 @@ def clear_grey(piece, tol: int = 10):
 
 def slice_sheet(sheet_path: str | os.PathLike[str], layout: dict,
                 out_dir: str | os.PathLike[str],
-                chroma_rgb: tuple[int, int, int],
-                rig_height_px: int = 0) -> dict:
+                chroma_rgb: tuple[int, int, int]) -> dict:
     """Key the painted sheet and clip every silhouette back out.
 
     Each piece is found where its silhouette was drawn - registered to the
@@ -677,7 +676,6 @@ def slice_sheet(sheet_path: str | os.PathLike[str], layout: dict,
     Returns ``{parts: {slot: path}, empty, clipped, gaps, grey, scale}``:
     `empty` slots had nothing painted; `grey` slots were left mostly
     unpainted; `gaps` lists joint discs the paint does not cover.
-    `rig_height_px` is accepted for the old call shape and ignored.
     """
     import numpy as np
     from PIL import Image

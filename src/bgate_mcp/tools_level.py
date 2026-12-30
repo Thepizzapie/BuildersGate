@@ -996,9 +996,6 @@ def level_reskin(godot_project: Annotated[str, Field(description='Directory hold
                     want[int(sid)] = mats[mat.strip()]
             if want:
                 by_cell = {}
-                for name0, cset in found.items():
-                    if name0 != floor_name:
-                        continue
                 for c in _tilemap.decode_cells(found_packed[floor_name]):
                     by_cell[(c["x"], c["y"])] = c["source"]
                 for cell in cells:

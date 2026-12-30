@@ -5149,7 +5149,7 @@ def image_sprites(character_prompt: Annotated[str, Field(description='The charac
             _tally(got)
             return got
 
-        def _stop_reason(next_cost: float) -> str:
+        def _stop_reason() -> str:
             """Why this run must not start another paid call - or "" to go on.
             Checked before EVERY pose, because retries and a slow API turn a
             plan into a run that is still going long after it should be."""
@@ -5193,7 +5193,7 @@ def image_sprites(character_prompt: Annotated[str, Field(description='The charac
         for label, angle in _VIEWS[:max(0, int(anchor_views) - 1)]:
             if not _Path(ref_path).is_file():
                 break
-            stop = _stop_reason(imagegen.price_per_image(ref_quality))
+            stop = _stop_reason()
             if stop:
                 result.setdefault("model_sheet_skipped", []).append(
                     {"view": label, "reason": stop})
@@ -5233,7 +5233,7 @@ def image_sprites(character_prompt: Annotated[str, Field(description='The charac
             pname = pose["name"]
             desc = pose.get("description", pname)
             pose_desc[pname] = desc
-            stop = _stop_reason(per_pose)
+            stop = _stop_reason()
             if stop:
                 # Stop BUYING, don't abort: the poses already painted still
                 # assemble into a partial sheet, and the caller is told exactly
@@ -5432,7 +5432,7 @@ def image_sprites(character_prompt: Annotated[str, Field(description='The charac
             for pname in flagged:
                 if pname not in pose_path or pname not in pose_desc:
                     continue
-                stop = _stop_reason(per_pose)
+                stop = _stop_reason()
                 if stop:
                     # Re-rolls are where an unbounded run actually happens: the
                     # gate can flag every frame every round. The cap applies to
