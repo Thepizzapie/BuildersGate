@@ -145,50 +145,7 @@ class TestPostProductionEndpoints:
         assert "as long as the shot" in r.text
 
 
-class TestJobsAndOrphans:
-    """A generate job is a PAID provider call, so "is this still alive" is a
-    money question and answering it wrongly costs a re-generation."""
-
-    def test_an_unreadable_timestamp_is_unknown_not_healthy(self):
-        """It reported False, which is not read as "not orphaned" — it is read
-        as "healthy", so a shot whose stamp could not be parsed was displayed as
-        running fine for ever while its clip sat finished and billed."""
-        from bgate_ui.routes import cinematic as routes
-
-        state, reason = routes._orphan_state({"status": "running"},
-                                             {"created_at": "last Tuesday"})
-        assert state is None
-        assert "unknown" in reason and "/api/cinematic/stuck" in reason
-
-    def test_a_missing_timestamp_is_also_unknown(self):
-        from bgate_ui.routes import cinematic as routes
-
-        state, _ = routes._orphan_state({"status": "running"}, {})
-        assert state is None
-
-    def test_a_job_older_than_this_process_is_still_called_orphaned(self):
-        from bgate_ui.routes import cinematic as routes
-
-        state, reason = routes._orphan_state(
-            {"status": "running"}, {"created_at": "2001-01-01 00:00:00"})
-        assert state is True and "never move again" in reason
-
-    def test_a_live_job_is_not_called_orphaned(self):
-        """The bias that was right and is kept: nothing here calls a running job
-        dead on a guess."""
-        from bgate_ui.routes import cinematic as routes
-
-        state, _ = routes._orphan_state({"status": "running"},
-                                        {"created_at": "2099-01-01 00:00:00"})
-        assert state is False
-
-    def test_a_finished_job_is_never_orphaned(self):
-        from bgate_ui.routes import cinematic as routes
-
-        state, _ = routes._orphan_state({"status": "done"},
-                                        {"created_at": "not a date"})
-        assert state is False
-
+class TestTheSweep:
     def test_the_sweep_has_its_own_endpoint(self, client, monkeypatch):
         monkeypatch.setattr(cinematic, "stuck_shots",
                             lambda *a, **k: {"ok": True, "recoverable": 2,

@@ -60,10 +60,6 @@ def attach(win) -> None:
     _window = win
 
 
-def current():
-    return _window
-
-
 def _state(extra: Optional[dict] = None) -> dict:
     win = _window
     if win is None:

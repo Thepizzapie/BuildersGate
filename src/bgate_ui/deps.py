@@ -14,8 +14,6 @@ from fastapi import HTTPException
 
 from bgate_core.store import db
 
-STATIC = Path(__file__).with_name("static")
-
 # Only ever serve images, and only from inside the project (mirrors app.py).
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"}
 

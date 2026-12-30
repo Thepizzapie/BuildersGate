@@ -436,7 +436,7 @@ def _toolchain_env() -> dict[str, str]:
     from bgate_adapters.unity import find_unity
     from bgate_adapters.web import find_node
 
-    # One finder per engine binary the registry names (engines.binary_env),
+    # One finder per engine binary the registry names,
     # plus the two toolchains every engine shares. A finder that raises
     # resolves nothing and the agent is told to ask bgate_doctor instead.
     finders = (("BGATE_GODOT", find_godot),
@@ -3259,9 +3259,6 @@ def _finished_row(root: str, item_id: int) -> dict:
 # One vocabulary, one home; this module keeps only what is genuinely its own:
 # the byte-cursor cache, the Popen liveness, and the per-run retention.
 STEER_MARKER = _agentlog.STEER_MARKER
-_tool_subject = _agentlog.tool_subject
-_final_tokens = _agentlog.final_tokens
-_final_model = _agentlog.final_model
 
 
 def _absorb(state: dict, raw: bytes) -> None:

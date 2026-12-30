@@ -24,8 +24,6 @@ from bgate_ui.routes import jobs as _jobs
 
 router = APIRouter()
 
-JOB_KIND = "music_generate"
-
 # Everything build_music understands, so the form can grow a field without this
 # module learning about it. Anything else in the body is REFUSED rather than
 # dropped: a silently ignored `duration` is a track of the wrong length that

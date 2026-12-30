@@ -4792,16 +4792,6 @@ def _reference_sanity(path):
         return True, f"sanity check skipped: {type(exc).__name__}"
 
 
-# Chroma keying MOVED to bgate_core.art.chroma - it is a contract now, not a local
-# trick. Generating on a solid backdrop the character never uses and keying it
-# out is the ONLY way either provider yields alpha (gpt-image's transparent mode
-# returns gradients and punches eye-whites to holes; Krea has no alpha parameter
-# at all), so the picking + prompt clause + keying + audit had to live somewhere
-# both providers can reach. These names stay as thin aliases: the sprite tool
-# below and tests/adapters/test_mcp_adjust.py both call them.
-_CHROMA = _chroma.CHROMA
-_pick_chroma = _chroma.pick
-_chroma_key = _chroma.key
 
 
 @_tool

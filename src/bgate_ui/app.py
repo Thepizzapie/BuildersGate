@@ -772,7 +772,7 @@ app.mount("/static", StaticFiles(directory=str(_STATIC)), name="static")
 
 # Per-feature endpoints (reference system, art-QA, godot workspace, etc.) live in
 # bgate_ui/routes/*.py and register themselves here.
-_registered_routes = _routes.register(app)
+_routes.register(app)
 
 
 def _no_project(root: Optional[Path]) -> dict:

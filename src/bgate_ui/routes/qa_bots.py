@@ -792,23 +792,6 @@ def qa_bots_run(request: Request, payload: Optional[dict] = None,
     return run_bot(root_dir, spec)
 
 
-def aggregate_verdict(verdicts: list[str]) -> str:
-    """The gate's answer for a whole roster.
-
-    Deliberately pessimistic: one failure fails the set, and a set containing
-    anything unproven is unknown rather than green.
-    """
-    if not verdicts:
-        return "unknown"
-    if "fail" in verdicts:
-        return "fail"
-    if "error" in verdicts:
-        return "error"
-    if "unknown" in verdicts:
-        return "unknown"
-    return "pass"
-
-
 @router.get("/api/qa-bots/runs")
 def qa_bots_runs(page: api.Page = Depends(), bot: str = "",
                  verdict: str = "") -> dict:

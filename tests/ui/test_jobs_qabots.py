@@ -359,17 +359,6 @@ class TestVerdicts:
         assert body["verdict"] == "error"
         assert body["summary"] is None
 
-    @pytest.mark.parametrize("verdicts,expected", [
-        (["pass", "pass"], "pass"),
-        (["pass", "fail"], "fail"),
-        (["pass", "unknown"], "unknown"),
-        (["unknown", "error"], "error"),
-        (["fail", "error"], "fail"),
-        ([], "unknown"),
-    ])
-    def test_the_aggregate_is_pessimistic(self, verdicts, expected):
-        assert qa_bots.aggregate_verdict(verdicts) == expected
-
 
 class TestBaselines:
     def test_the_last_run_becomes_the_baseline_and_the_next_diffs_it(

@@ -422,19 +422,6 @@ def link(root: str | os.PathLike[str]) -> ChatLink:
         return got
 
 
-def reset(root: Optional[str | os.PathLike[str]] = None) -> None:
-    """Forget the link(s). Tests use this; nothing else should."""
-    with _LINKS_LOCK:
-        keys = [str(root)] if root is not None else list(_LINKS)
-        for key in keys:
-            got = _LINKS.pop(key, None)
-            if got is not None:
-                try:
-                    got.stop()
-                except Exception:
-                    pass
-
-
 def redaction_advice(root: str | os.PathLike[str]) -> dict:
     """SHOULD THE PATH FILTER BE ON? A suggestion, never an action.
 
