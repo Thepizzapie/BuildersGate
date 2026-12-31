@@ -2621,10 +2621,10 @@ def screenshot(project_dir: str, out_path: str, *, at: float = 1.0,
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    cmd = [find_godot(), "--path", str(project),
+    args = ["--path", str(project),
            "--resolution", "1280x720"]
     if scene:
-        cmd.append(scene)
+        args.append(scene)
     env = {**os.environ, "BGATE_SHOT_PATH": str(out.resolve()),
            "BGATE_SHOT_AT": str(at)}
     # SERIALISED. Two Godot processes sharing one .godot cache deadlock on
@@ -2632,7 +2632,7 @@ def screenshot(project_dir: str, out_path: str, *, at: float = 1.0,
     try:
         with _injected(project, _SHOT_SCRIPT, _SHOT_GD, "BGateShot",
                        "godot_screenshot") as (waited, started):
-            proc = _run_capture(cmd, timeout=timeout, env=env,
+            proc = _run_capture([find_godot(), *args], timeout=timeout, env=env,
                                 script_name=_SHOT_SCRIPT)
     except (AutoloadFailed, _InjectionRefused) as exc:
         return {"ok": False, **exc.info}
@@ -3047,9 +3047,9 @@ def evidence(project_dir: str, out_dir: str, *, at: float = 1.0,
     manifest_path = out / "manifest.json"
 
     started = time.monotonic()
-    cmd = [find_godot(), "--path", str(project), "--resolution", "1280x720"]
+    args = ["--path", str(project), "--resolution", "1280x720"]
     if scene:
-        cmd.append(scene)
+        args.append(scene)
     env = {
         **os.environ,
         "BGATE_EV_AT": str(at),
@@ -3061,7 +3061,7 @@ def evidence(project_dir: str, out_dir: str, *, at: float = 1.0,
     try:
         with _injected(project, _EVIDENCE_SCRIPT, _EVIDENCE_GD,
                        "BGateEvidence", "godot_evidence") as (waited, injected):
-            proc = _run_capture(cmd, timeout=timeout, env=env,
+            proc = _run_capture([find_godot(), *args], timeout=timeout, env=env,
                                 script_name=_EVIDENCE_SCRIPT)
     except (AutoloadFailed, _InjectionRefused) as exc:
         return {"ok": False, **exc.info}
