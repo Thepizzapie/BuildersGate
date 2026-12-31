@@ -44,7 +44,8 @@ var samples := 5
 var dir := ""
 
 func _ready() -> void:
-	call_deferred("_build")
+	if OS.get_environment("BGATE_CLIP_SCENE") != "":        # else it's somebody else's run
+		call_deferred("_build")
 
 func _find(node: Node, cls: String) -> Node:
 	if node == null:
@@ -205,45 +206,40 @@ def capture_clips(project_dir, scene_res: str, out_dir, *, clips: Optional[list]
         return {"ok": False, "error": "scene_res must be a res:// path"}
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    started = _godot._begin_injection(project, _CAPTURE_SCRIPT, _CAPTURE_GD, "BGateClipShot")
-    if started.get("error"):
-        return {"ok": False, **started}
+    cmd = [_godot.find_godot(), "--path", str(project),
+           "--resolution", "%dx%d" % (int(size[0]), int(size[1]))]
+    env = {**os.environ, "BGATE_CLIP_SCENE": str(scene_res),
+           "BGATE_CLIP_DIR": str(out.resolve()).replace("\\", "/"),
+           "BGATE_CLIP_SAMPLES": str(int(samples)),
+           "BGATE_CLIP_LIST": ",".join(str(c) for c in (clips or []))}
     try:
-        cmd = [_godot.find_godot(), "--path", str(project),
-               "--resolution", "%dx%d" % (int(size[0]), int(size[1]))]
-        env = {**os.environ, "BGATE_CLIP_SCENE": str(scene_res),
-               "BGATE_CLIP_DIR": str(out.resolve()).replace("\\", "/"),
-               "BGATE_CLIP_SAMPLES": str(int(samples)),
-               "BGATE_CLIP_LIST": ",".join(str(c) for c in (clips or []))}
-        try:
-            with _godot._enginelock.hold(project, what="godot_clip_capture"):
-                proc = _godot._run_capture(cmd, timeout=timeout, env=env,
-                                           script_name=_CAPTURE_SCRIPT)
-        except _godot.AutoloadFailed as exc:
-            return {"ok": False, **exc.info}
-        except subprocess.TimeoutExpired:
-            return {"ok": False, "error": f"the capture run did not exit within {timeout}s"}
-        except _godot._enginelock.EngineBusy as exc:
-            return {"ok": False, "error": str(exc), "engine_contended": True}
-        text = (proc.stdout or "") + (proc.stderr or "")
-        report = None
-        for line in text.splitlines():
-            if CAPTURE_MARK in line:
-                try:
-                    report = json.loads(line.split(CAPTURE_MARK, 1)[1])
-                except json.JSONDecodeError:
-                    report = None
-        if report is None:
-            return {"ok": False, "error": "the capture printed no report",
-                    "exit_code": proc.returncode, "output": text[-1500:],
-                    "errors": _godot._errors(text)}
-        report["errors"] = _godot._errors(text)
-        if not report.get("ok"):
-            return report
-        report["sheets"] = _sheets(report.get("frames") or [], out)
+        with _godot._injected(project, _CAPTURE_SCRIPT, _CAPTURE_GD,
+                              "BGateClipShot", "godot_clip_capture"):
+            proc = _godot._run_capture(cmd, timeout=timeout, env=env,
+                                       script_name=_CAPTURE_SCRIPT)
+    except (_godot.AutoloadFailed, _godot._InjectionRefused) as exc:
+        return {"ok": False, **exc.info}
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": f"the capture run did not exit within {timeout}s"}
+    except _godot._enginelock.EngineBusy as exc:
+        return {"ok": False, "error": str(exc), "engine_contended": True}
+    text = (proc.stdout or "") + (proc.stderr or "")
+    report = None
+    for line in text.splitlines():
+        if CAPTURE_MARK in line:
+            try:
+                report = json.loads(line.split(CAPTURE_MARK, 1)[1])
+            except json.JSONDecodeError:
+                report = None
+    if report is None:
+        return {"ok": False, "error": "the capture printed no report",
+                "exit_code": proc.returncode, "output": text[-1500:],
+                "errors": _godot._errors(text)}
+    report["errors"] = _godot._errors(text)
+    if not report.get("ok"):
         return report
-    finally:
-        _godot._end_injection(project, _CAPTURE_SCRIPT)
+    report["sheets"] = _sheets(report.get("frames") or [], out)
+    return report
 
 
 def _sheets(frames: list, out: Path) -> list:

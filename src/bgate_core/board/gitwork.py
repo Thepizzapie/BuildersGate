@@ -270,9 +270,26 @@ def commit_paths(root: str | os.PathLike[str], paths: Sequence[str],
         return {"ok": False, "reason": "nothing to commit", "committed": []}
     # -- ends the option list: a path that begins with a dash is a filename
     # here, not a flag, and a generated asset legitimately can.
-    ok, _out, err = _run(root, ["add", "--", *wanted])
+    #
+    # Tracked and new files are added separately. `git add` on a tracked file
+    # whose folder is in .gitignore (an exported build/web, committed before
+    # the rule) stages it and still exits 1, so one such path used to fail the
+    # whole commit and leave a dirty tree that stopped the board. `-u` has no
+    # opinion about ignore rules; new files still go through the plain add,
+    # which must keep refusing an ignored one.
+    ok, listed, err = _run(root, ["ls-files", "-z", "--", *wanted])
     if not ok:
-        return {"ok": False, "reason": f"git add failed: {err}", "committed": []}
+        return {"ok": False, "reason": f"git ls-files failed: {err}",
+                "committed": []}
+    tracked = {p for p in listed.split("\0") if p}
+    for flags, some in ((["-u"], sorted(tracked)),
+                        ([], [p for p in wanted if p not in tracked])):
+        if not some:
+            continue
+        ok, _out, err = _run(root, ["add", *flags, "--", *some])
+        if not ok:
+            return {"ok": False, "reason": f"git add failed: {err}",
+                    "committed": []}
     # Staged-only check: `add` on an unchanged path stages nothing, and
     # `commit` with nothing staged is an error whose message reads like a
     # fault. Asking first turns that into an honest "nothing changed".
