@@ -12,19 +12,19 @@ the generator returns on its own. Breaking out of an unbounded stream is what
 hangs the portal thread, and a test that hangs teaches nothing. TestClient
 also runs the whole response to completion before handing back the first
 byte, so "a row that lands while the subscriber is connected" is a thread
-that emits after a short delay, not an emit between two reads.
+that emits once it has connected, not an emit between two reads.
 """
 from __future__ import annotations
 
 import json
 import threading
-import time
 
 import pytest
 from fastapi.testclient import TestClient
 
 from bgate_core.store import events
 from bgate_ui.app import app
+from bgate_ui.routes import events as route
 
 SSE = {"Accept": "text/event-stream"}
 
@@ -54,10 +54,22 @@ def _frames(text: str) -> list[dict]:
     return out
 
 
-def _emit_later(root, kind: str, ref: str, delay: float = 0.8) -> None:
+def _emit_later(monkeypatch, root, kind: str, ref: str) -> None:
+    """Emit once the subscriber is connected. Waiting a fixed time instead hung
+    the whole run on a slow machine: the row landed first, "from now" started
+    after it, and the stream waited for a second one forever."""
+    ready = threading.Event()
+    known = route._known_kinds
+
+    def watched(*args, **kwargs):
+        got = known(*args, **kwargs)      # the last thing read before the hello
+        ready.set()
+        return got
+
     def go():
-        time.sleep(delay)
+        ready.wait(30)
         events.emit(root, kind, ref=ref)
+    monkeypatch.setattr(route, "_known_kinds", watched)
     threading.Thread(target=go, daemon=True).start()
 
 
@@ -80,14 +92,14 @@ class TestWireShape:
         assert row["data"]["ref"] == "7"
         assert row["data"]["payload"] == {"seat": "art"}
 
-    def test_a_fresh_subscriber_starts_from_now(self, client, root):
+    def test_a_fresh_subscriber_starts_from_now(self, client, root, monkeypatch):
         """No Last-Event-ID and no ``after`` means no replay. The hello names
         the head as its id, so the browser's first reconnect resumes there,
         and the first row the subscriber sees is the first one emitted AFTER
         it connected."""
         events.emit(root, "item.done", ref="1")
         events.emit(root, "item.failed", ref="2")
-        _emit_later(root, "item.done", "3")
+        _emit_later(monkeypatch, root, "item.done", "3")
         got = _stream(client, "/api/events/stream?limit=1")
         assert got[0]["event"] == "hello"
         assert got[0]["id"] == "2"
@@ -120,12 +132,13 @@ class TestResume:
                       **{"Last-Event-ID": "2"})
         assert got[1]["id"] == "3"
 
-    def test_a_kind_outside_the_vocabulary_is_announced_first(self, client, root):
+    def test_a_kind_outside_the_vocabulary_is_announced_first(
+            self, client, root, monkeypatch):
         """EventSource dispatches a named event only to a listener registered
         for that name, so a kind the hello did not list must be announced
         before it is sent or the browser drops it on the floor."""
         events.emit(root, "item.done", ref="1")
-        _emit_later(root, "greenlight.stage", "slice")
+        _emit_later(monkeypatch, root, "greenlight.stage", "slice")
         got = _stream(client, "/api/events/stream?limit=1")
         assert "greenlight.stage" not in got[0]["data"]["kinds"]
         assert got[1]["event"] == "vocabulary"
