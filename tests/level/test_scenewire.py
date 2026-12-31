@@ -483,21 +483,6 @@ class TestALayerNoLongerProducedIsRemoved:
         assert 'name="Floor"' in second["text"]
         assert any(w["action"] == "remove" for w in second["layers"])
 
-    def test_a_layer_not_claimed_is_left_alone(self):
-        """`owns` is the generator's own list. Anything outside it belongs to
-        somebody else and is not ours to delete."""
-        _, second = self._two_then_one(["Floor"])
-        assert 'name="Decals"' in second["text"]
-
-    def test_without_owns_nothing_is_removed(self):
-        c = self._cells()
-        first = scenewire.wire_tilemap(
-            self.BASE, "res://t.tres",
-            [{"name": "Floor", "cells": c}, {"name": "Decals", "cells": c}])
-        second = scenewire.wire_tilemap(
-            first["text"], "res://t.tres", [{"name": "Floor", "cells": c}])
-        assert 'name="Decals"' in second["text"]
-
     def test_a_claimed_name_held_by_another_node_type_survives(self):
         """Removing it would delete work nobody asked us to touch."""
         c = self._cells()

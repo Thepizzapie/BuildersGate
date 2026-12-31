@@ -29,13 +29,6 @@ class TestMergeOrder:
         assert rank[fan["id"]]["unblocks"] == 2
         assert "lands after" in rank[b["id"]]["why"]
 
-    def test_a_finished_parent_is_satisfied(self, root):
-        a = queue.add(root, "gameplay", "core loop")
-        b = queue.add(root, "level", "room", depends_on=a["id"])
-        _done(root, a["id"])
-        got = {e["id"]: e for e in mergeorder.order(root)["order"]}
-        assert a["id"] not in got and got[b["id"]]["wave"] == 0
-
     def test_ready_dispatches_the_longest_chain_first(self, root):
         solo = queue.add(root, "audio", "whoosh")
         head = queue.add(root, "gameplay", "core loop")

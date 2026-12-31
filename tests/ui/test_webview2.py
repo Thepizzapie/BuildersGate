@@ -160,18 +160,6 @@ class TestHitTest:
         """Pack a screen point the way WM_NCHITTEST does."""
         return (y << 16) | (x & 0xFFFF)
 
-    def test_corners_and_edges(self, win):
-        from bgate_ui.window import webview2 as v
-
-        cases = [
-            (102, 102, v.HTTOPLEFT), (1098, 102, v.HTTOPRIGHT),
-            (102, 898, v.HTBOTTOMLEFT), (1098, 898, v.HTBOTTOMRIGHT),
-            (600, 102, v.HTTOP), (600, 898, v.HTBOTTOM),
-            (102, 500, v.HTLEFT), (1098, 500, v.HTRIGHT),
-        ]
-        for x, y, want in cases:
-            assert win._hittest(self._at(x, y)) == want, (x, y)
-
     def test_the_bar_drags_and_the_buttons_do_not(self, win):
         from bgate_ui.window import webview2 as v
 

@@ -365,7 +365,7 @@ single clip used alone as an attract loop or a sting. A three-shot demo went fro
 | Shot lists, style, model, locations, sound / transitions / VO | `src/bgate_core/store/db.py` migrations 0027, 0028 |
 | The seat, its lane, its workflow and its trap | `src/bgate_core/board/seats.py` |
 | Twenty MCP tools (`cinematic_*`) | `src/bgate_mcp/server.py` |
-| Dashboard endpoints and seat workspace | `src/bgate_ui/routes/cinematic.py`, `frontend/public/seats/cinematic.js` |
+| Dashboard endpoints and seat workspace | `src/bgate_ui/routes/cinematic.py`, `frontend/src/shell/seats/Cinematic.tsx` |
 | `video` asset kinds (`.mp4`, `.ogv`, `.webm`, `.mov`) | `src/bgate_core/store/assets.py` |
 | libtheora on the ffmpeg row | `src/bgate_core/runtime/doctor.py` |
 

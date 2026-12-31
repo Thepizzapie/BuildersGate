@@ -21,6 +21,18 @@ def _sheet(path, cell, figures, colour=(200, 40, 40)):
     return path
 
 
+def _boxes(path, cell):
+    """(width, height) of the opaque figure in each cell of a strip."""
+    cw, ch = cell
+    out = []
+    with Image.open(path) as im:
+        alpha = im.convert("RGBA").getchannel("A")
+        for x in range(0, im.width, cw):
+            l, t, r, b = alpha.crop((x, 0, x + cw, ch)).getbbox()
+            out.append((r - l, b - t))
+    return out
+
+
 def test_fit_scales_every_frame_by_the_anchors_factor_and_keeps_offsets(tmp_path):
     src = _sheet(tmp_path / "chuco_battle.png", (64, 96), [
         {"w": 20, "h": 50},                       # idle, 50px: the anchor
@@ -35,19 +47,17 @@ def test_fit_scales_every_frame_by_the_anchors_factor_and_keeps_offsets(tmp_path
     assert r["report"][0]["feet_row"] == 93
     # the jump keeps its air: 10px * 1.8 = 18px above the feet row
     assert r["report"][2]["feet_row"] == 93 - 18
-    m = spritefit.measure(tmp_path / "out.png", (64, 96))
-    assert m["frames"][0]["height"] == 90
+    assert _boxes(tmp_path / "out.png", (64, 96))[0][1] == 90
 
 
 def test_fit_reports_an_overflowing_frame_instead_of_cropping_it(tmp_path):
     src = _sheet(tmp_path / "s.png", (64, 96), [{"w": 20, "h": 50}, {"w": 60, "h": 60}])
     r = spritefit.fit_sheet(src, tmp_path / "o.png", cell=(64, 96), standing_px=90)
     assert r["overflow"] == [1]
-    m = spritefit.measure(tmp_path / "o.png", (64, 96))
-    assert m["frames"][1]["width"] <= 64 and m["frames"][1]["height"] <= 96
+    width, height = _boxes(tmp_path / "o.png", (64, 96))[1]
+    assert width <= 64 and height <= 96
     # nothing was cut: the box is whole (its aspect survives the shrink)
-    f = m["frames"][1]
-    assert abs(f["width"] / f["height"] - 1.0) < 0.1
+    assert abs(width / height - 1.0) < 0.1
 
 
 def test_fit_can_widen_the_cell_and_snap_to_a_palette(tmp_path):

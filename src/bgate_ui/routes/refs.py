@@ -122,13 +122,6 @@ def task_refs_remove(item_id: int, ref: str) -> dict:
     return _task_refs.remove(root(), item_id, ref)
 
 
-@router.get("/api/tasks/{item_id}/refs/resolved")
-def task_refs_resolved(item_id: int, kind: str | None = None) -> dict:
-    """The layered set (task anchors first, then global) an art agent should
-    condition on for this task."""
-    return {"resolved": _task_refs.resolve_for_task(root(), item_id, kind=kind)}
-
-
 # ---- bible-section anchored references --------------------------------------
 #
 # Same three verbs as the task block above, same payload keys, same failures.

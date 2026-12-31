@@ -31,7 +31,7 @@ import time
 from typing import Any
 
 # Which providers can serve which job. ORDER IS THE DOCTRINE, not a fallback
-# chain of equals: sprites/stills are minted with kie (nano-banana-2), motion
+# chain of equals: sprites/stills are minted with kie (nano-banana-3), motion
 # is Retro Diffusion, and that division is a hard project rule stated in the
 # art seat's house rules - this table must never quietly reorder it.
 CAPABILITIES: dict[str, tuple[str, ...]] = {

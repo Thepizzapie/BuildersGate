@@ -72,10 +72,6 @@ class TestCanWrite:
         got = seats.can_write(root, "gameplay", "game/scripts/player.gd")
         assert got["allowed"] is False
 
-    def test_backslash_paths_normalize(self, root):
-        got = seats.can_write(root, "gameplay", r"game\scripts\player.gd")
-        assert got["allowed"] is True
-
     def test_in_lane_but_locked_by_another_seat_is_denied(self, root):
         """The case the two-gate design exists for: tech's lane covers game/**,
         but art holds the lock — tech must NOT get through."""

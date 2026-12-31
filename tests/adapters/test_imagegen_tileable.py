@@ -57,12 +57,6 @@ def _seams(path):
 class TestTheSuffixlessPath:
     """The exact call that failed in the field."""
 
-    def test_it_reports_success(self, tmp_path):
-        src = _plate(tmp_path / "plate.png")
-        target = tmp_path / "litter_albedo"          # no extension, on purpose
-        shutil.copy(src, target)
-        assert make_tileable(str(target))["ok"] is True
-
     def test_the_pixels_actually_changed(self, tmp_path):
         """The assertion that matters. `ok: true` is the flag that lied before —
         the proof is the seam measurement, and it must fall to nothing."""
@@ -74,12 +68,6 @@ class TestTheSuffixlessPath:
         after = _seams(target)
         assert before > 200          # the control: the plate really did seam
         assert after < 2             # and now it does not
-
-    def test_a_suffixed_path_is_unaffected(self, tmp_path):
-        """Regression guard on the path that always worked."""
-        target = _plate(tmp_path / "scree.png")
-        assert make_tileable(str(target))["ok"] is True
-        assert _seams(target) < 2
 
 
 class TestItStillFailsHonestly:

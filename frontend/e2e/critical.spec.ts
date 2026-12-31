@@ -97,10 +97,12 @@ test("lazy screens load their chunks from the static mount", async ({ page }) =>
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("response", (response) => {
     const path = new URL(response.url()).pathname;
-    if (path.startsWith("/static/dist/bgate-") && path.endsWith(".js")
-        && response.ok()) loadedChunks.add(path);
-    if ((path.startsWith("/dist/") || path.includes("/static/dist/dist/"))
-        && response.status() >= 400) brokenChunkUrls.push(path);
+    const chunk = path.match(/\/(bgate-[^/]+\.js)$/)?.[1];
+    if (!chunk) return;
+    // The page loads its bundle from a folder named for the build, so a new
+    // build is never served from the browser's cache of the old one.
+    if (/^\/static\/build\/\d+\/bgate-/.test(path) && response.ok()) loadedChunks.add(chunk);
+    else brokenChunkUrls.push(path);
   });
 
   await page.goto("/");
@@ -114,7 +116,7 @@ test("lazy screens load their chunks from the static mount", async ({ page }) =>
   }
   for (const chunk of ["Overview", "Assets", "World", "Playtests", "Floor",
                        "Agents", "Room", "Settings", "Seats"]) {
-    expect(loadedChunks).toContain(`/static/dist/bgate-${chunk}.js`);
+    expect(loadedChunks).toContain(`bgate-${chunk}.js`);
   }
   expect(brokenChunkUrls).toEqual([]);
   expect(pageErrors).toEqual([]);

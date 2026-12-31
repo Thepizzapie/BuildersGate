@@ -13,7 +13,6 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from bgate_core.three_d import modelmap
 from bgate_ui.app import app
 
 # Not a real glTF binary — the server never parses geometry, only serves the
@@ -173,11 +172,6 @@ def test_reset_deletes_the_sidecar(client, game):
     assert not (game / "assets/models/hero.model3d.json").is_file()
 
 
-def test_sockets_share_the_same_slot_taxonomy_as_sprite_rigs(client, game):
-    from bgate_core.art import rigmap
-    assert modelmap.KNOWN_SLOTS == rigmap.KNOWN_SLOTS
-
-
 # ---------------------------------------------------------------------------
 # Snapshot / preview
 # ---------------------------------------------------------------------------
@@ -219,19 +213,6 @@ def test_snapshot_refuses_garbage_base64(client, game):
 from pathlib import Path  # noqa: E402
 
 STATIC = Path(__file__).resolve().parents[2] / "frontend" / "public"
-
-
-def test_the_editor_is_loaded_by_the_shell():
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert 'src="/static/modeledit.js"' in html, "modeledit.js is never loaded"
-    assert (STATIC / "modeledit.js").is_file()
-
-
-def test_the_editor_uses_the_shared_endpoints_not_invented_ones():
-    js = (STATIC / "modeledit.js").read_text(encoding="utf-8")
-    for path in ("/api/model3d/open", "/api/model3d/list", "/api/model3d/save",
-                 "/api/model3d/snapshot", "/api/model3d/reset"):
-        assert path in js, f"{path} not called from modeledit.js"
 
 
 def test_three_js_is_vendored_not_fetched_from_a_cdn():

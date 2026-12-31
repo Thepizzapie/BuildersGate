@@ -5395,7 +5395,7 @@ rest, and a call that does not mention it cannot wipe it:
            the agent in as many words that it changes tone and not the job,
            and that the mission wins wherever the two disagree.
   name     what the seat goes by on the floor's nameplate
-  lines    this seat's own lounge banter, replacing the shared pool
+  lines    kept with the seat; nothing on the floor speaks them today
   cast     which character sprite walks around the room ("art", "tech",
            ... , or "generic" for an invented seat with no art)
   surface  the room's floor: carpet | tile | wood | vinyl | concrete

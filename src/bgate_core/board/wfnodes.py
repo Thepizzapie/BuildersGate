@@ -74,13 +74,6 @@ SRC_ROOT = "root"        # the Builders Gate project root (for godot_project)
 SRC_CONST = "const"      # a fixed value the node cannot change
 SRC_DATA = "data"        # the first upstream structured value (a plan, a list)
 
-SOURCES = (SRC_CONFIG, SRC_TEXT, SRC_PATH, SRC_PATHS, SRC_ROOT, SRC_CONST,
-           SRC_DATA)
-
-# What a card widget should be for an argument. The palette reads this; nothing
-# in the engine depends on it.
-WIDGETS = ("text", "area", "number", "toggle", "select", "hidden")
-
 
 class ToolNodeRefused(ValueError):
     """This tool node cannot run, and the reason is something a human can fix.

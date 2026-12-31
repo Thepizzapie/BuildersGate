@@ -321,7 +321,7 @@ export function Room({ seat }: { seat?: string } = {}) {
      dashboard's whole world and has no business on this screen's poll. */
   const loadSeats = useCallback(async () => {
     const d = await readJSON<{ seats: { role?: string; write_globs?: string[] }[] }>(
-      "/api/state", { seats: [] });
+      "/api/state?lean=1", { seats: [] });
     setFileSeats((d.seats || []).map((s) => s.role || "").filter(Boolean));
     // Same read, second use: the lane globs ride on the same rows, so the
     // promote control's "would touch" costs no extra request.

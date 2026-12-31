@@ -123,8 +123,6 @@ class TestSeatScopedTools:
         assert modules.seat_tool_enabled("brainstorm_new", "")
         assert modules.seat_tool_enabled("queue_add", "")
         assert modules.seat_tool_enabled("music_generate", "mystery-seat")
-        assert "image" in modules.hidden_crafts("")
-        assert modules.hidden_crafts("mystery-seat") == []
 
     def test_brainstorm_is_the_sessions_craft(self):
         """A room is opened from the human's session; no seat's measured
@@ -284,7 +282,6 @@ class TestTheFloorAssetsPack:
                              / "pyproject.toml").read_text(encoding="utf-8"))
         patterns = cfg["tool"]["setuptools"]["exclude-package-data"]["bgate_ui"]
         assert any("img/floor" in p for p in patterns)
-        assert any("audio/floor" in p for p in patterns)
         assert "builders-gate-floor-assets" in str(
             cfg["project"]["optional-dependencies"]["floor"])
 

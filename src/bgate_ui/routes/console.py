@@ -24,7 +24,7 @@ from __future__ import annotations
 import threading
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from bgate_core.board import activity as _activity
 from bgate_core.store import artifacts as _artifacts
@@ -33,6 +33,7 @@ from bgate_core.board import queue as _queue
 from bgate_core.board import steerbox as _steerbox
 from bgate_core.store import workspace as _ws
 from bgate_ui import api as _api
+from bgate_ui import shared as _shared
 from bgate_ui.agents import autodeploy as _autodeploy
 from bgate_ui.agents import dispatch as _dispatch
 from bgate_ui.agents import phases as _phases
@@ -733,6 +734,10 @@ def _owner_item(owner: str) -> int:
 
 
 @router.get("/api/console/state")
+def console_state_read(request: Request, steps: bool = True):
+    return _shared.answer(request, root(), lambda: console_state(steps))
+
+
 def console_state(steps: bool = True) -> dict:
     r = root()
     # The dashboard can acquire its project after process startup (project

@@ -328,14 +328,6 @@ def binary(engine: str) -> str:
     return adapter(engine).find_binary()
 
 
-def binary_env(engine: str) -> str:
-    """Name of the environment variable that overrides this engine's binary."""
-    try:
-        return spec(engine)["binary_env"]
-    except ValueError:
-        return ""
-
-
 def template_dir_name(engine: str) -> str:
     """Subdirectory of src/templates holding this engine's scaffold ('' = none)."""
     try:

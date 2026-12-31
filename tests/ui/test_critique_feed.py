@@ -114,13 +114,6 @@ class TestTheCard:
         artifacts.review(root, art["id"], "approved", actor="Sam")
         assert _get(client)["latest"]["awaiting_human"] is False
 
-    def test_a_reviewed_revision_is_still_reported(self, root, client):
-        """An overlay wants to SHOW the render; whether a human has since
-        approved it is a field on the card, not a reason to hide it."""
-        art = _make(root)
-        artifacts.review(root, art["id"], "approved", actor="Sam")
-        assert _get(client)["latest"]["artifact_id"] == art["id"]
-
 
 class TestTheCursor:
     def test_since_the_newest_reports_nothing_new(self, root, client):

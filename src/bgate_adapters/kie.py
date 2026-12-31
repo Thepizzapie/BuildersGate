@@ -408,6 +408,40 @@ MODELS: dict[str, dict] = {
                 "14) and a shorter prompt ceiling, so it is not a strict "
                 "upgrade for cast work.",
     },
+    # READ OFF /market/google/nano-banana-3 (2026-12-11), released 2026-12-08.
+    # Bare id like nano-banana-2; "google/nano-banana-3" does not appear on the
+    # page. Same 14 references and ratio set as nano-banana-2, plus 8K, a
+    # background switch (transparent PNG straight out of the model), an
+    # inpainting mask and a video reference. The 10-object/4-character split
+    # and the 13-image limit with mask_url are prose on the page, not schema,
+    # so only the flat cap of 14 is enforced here. kie's landing page lists
+    # 4/6/9/18 credits for 1K/2K/4K/8K; credits stays None like the rest.
+    # The kie default for stills, sprites and tiles since 2026-12-11 (owner's
+    # call: "just swap it to 3"), replacing nano-banana-2.
+    "nano-banana-3": {
+        "model": "nano-banana-3",
+        "kind": "image",
+        "label": "Google Nano Banana 3",
+        "required": ("prompt",),
+        "supports": {"prompt", "image_input", "aspect_ratio", "resolution",
+                     "background", "video_url", "mask_url", "output_format"},
+        "enums": {
+            "output_format": ("auto", "png", "jpeg", "jpg", "webp"),
+            "resolution": ("1K", "2K", "4K", "8K"),
+            "background": ("auto", "transparent", "opaque"),
+            "aspect_ratio": ("1:1", "2:3", "3:2", "1:4", "4:1", "3:4", "4:3",
+                             "4:5", "5:4", "1:8", "8:1", "9:16", "16:9", "21:9",
+                             "auto"),
+        },
+        "ranges": {"prompt": (1, 20000)},
+        "caps": {"image_input": 14},
+        "images": "image_input",
+        "images_list": True,
+        "credits": None,
+        "note": "Newest Google model: up to 14 references, 8K, and "
+                "background='transparent' for cut-out sprites without a "
+                "chroma pass. The kie default.",
+    },
     "flux-2-pro-edit": {
         "model": "flux-2/pro-image-to-image",
         "kind": "image",
@@ -1160,17 +1194,11 @@ def _refresh_model_kinds() -> None:
     IMAGE_MODELS = tuple(k for k, v in MODELS.items() if v["kind"] == "image")
     VIDEO_MODELS = tuple(k for k, v in MODELS.items() if v["kind"] == "video")
 
-DEFAULT_IMAGE_MODEL = "nano-banana"
+DEFAULT_IMAGE_MODEL = "nano-banana-3"
 DEFAULT_VIDEO_MODEL = "seedance-2"
 
 IMAGE_MODELS = tuple(k for k, v in MODELS.items() if v["kind"] == "image")
 VIDEO_MODELS = tuple(k for k, v in MODELS.items() if v["kind"] == "video")
-
-# What a finished job's file is called when the caller did not say. The market
-# API hands back a URL whose extension is the truth; these are only the fallback
-# for a URL that carries none.
-_SUFFIX = {"image": ".png", "video": ".mp4"}
-
 
 # ---------------------------------------------------------------------------
 # Suno. Its own vocabulary, because it is its own API.
@@ -1308,16 +1336,6 @@ def cost_usd(credits: Optional[int]) -> Optional[float]:
         return round(float(credits) * rate, 6)
     except (TypeError, ValueError):
         return None
-
-
-def price_for(model: str = DEFAULT_IMAGE_MODEL) -> Optional[float]:
-    """Always None, and the signature exists so callers can ask.
-
-    Mirrors krea.price_for_3d: a caller enforcing a budget must treat None as
-    unknown and ask a human, not fall back to zero.
-    """
-    _spec(model)
-    return None
 
 
 # ---------------------------------------------------------------------------
@@ -2158,12 +2176,17 @@ DOWNLOAD_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) BuildersGate/1.0 "
 
 def download(url: str, out_path: str | os.PathLike[str], *,
              timeout: float = 300.0, accept: str = "*/*") -> int:
-    """Fetch a finished file to disk. Returns bytes written."""
+    """Fetch a finished file to disk. Returns bytes written.
+
+    Refuses an HTML page served in place of the file. Kie's result host has
+    answered `image/jpeg` with a Google sign-in page as the body (Dec 2026,
+    nano-banana-3 `/vnp/` results); the header alone reads as success.
+    """
     try:
-        return _http.download(str(url), out_path, timeout=timeout,
-                              provider="kie",
-                              headers={"Accept": accept,
-                                       "User-Agent": DOWNLOAD_UA})
+        n = _http.download(str(url), out_path, timeout=timeout,
+                           provider="kie",
+                           headers={"Accept": accept,
+                                    "User-Agent": DOWNLOAD_UA})
     except _http.ProviderError as exc:
         hint = ""
         if exc.status == 403:
@@ -2172,6 +2195,16 @@ def download(url: str, out_path: str | os.PathLike[str], *,
                     f"{SUNO_URL_TTL_DAYS} days")
         raise KieError(f"{exc}{hint}", provider="kie", status=exc.status,
                        body=exc.body) from exc
+    p = Path(out_path)
+    with p.open("rb") as fh:
+        head = fh.read(64).lstrip().lower()
+    if head.startswith((b"<!doctype", b"<html")):
+        p.unlink(missing_ok=True)
+        raise KieError(f"kie served an HTML page instead of the file at {url} "
+                       "(the result host is broken for this output; the job "
+                       "was still billed)", provider="kie", status=200,
+                       body=head.decode("ascii", "replace"))
+    return n
 
 
 # ---------------------------------------------------------------------------
@@ -2961,19 +2994,6 @@ def _expires_at(days: int) -> str:
             + timedelta(days=int(days))).isoformat(timespec="seconds")
 
 
-def doctor_row() -> dict:
-    """One row for `bgate doctor`, in the optional-capability sense: absent means
-    three paths are unavailable and nothing else breaks."""
-    got = available()
-    return {
-        "name": "kie",
-        "available": bool(got.get("available")),
-        "detail": ("images, Suno music and Seedance video"
-                   if got.get("available") else (got.get("reason") or "")),
-        "optional": True,
-    }
-
-
 # SOUND EFFECTS, NOT MUSIC. The same Suno surface has a sounds endpoint
 # (docs.kie.ai/suno-api/generate-sounds: POST /api/v1/generate/sounds with
 # {prompt, model, soundLoop, soundTempo, soundKey}), polled through the same
@@ -3048,4 +3068,3 @@ def generate_sound(prompt: str, out_dir: str | os.PathLike[str], *,
             "credits_consumed": spent,
             "credits_source": "balance_delta" if spent is not None else "unavailable",
             "accounted": spent is not None}
-

@@ -66,10 +66,6 @@ _SKIP_DIRS = frozenset({".godot", ".bgate_out", ".bgate", ".git", ".asset_work",
                         "export", "build", "__pycache__"})
 
 
-def _skip(p: Path) -> bool:
-    return bool(_SKIP_DIRS & set(p.parts))
-
-
 # ---------------------------------------------------------------------------
 # Cache
 # ---------------------------------------------------------------------------
@@ -135,7 +131,7 @@ def invalidate(root: str | os.PathLike[str] | None = None) -> None:
 def _walk(base: Path, match: Callable[[Path], bool]) -> list[Path]:
     """rglob, but PRUNING the skipped trees instead of filtering after them.
 
-    `rglob` enumerates everything and hands back paths for _skip() to throw
+    `rglob` enumerates everything and hands back paths for a filter to throw
     away, so the cost of a scan was set by the biggest directory in the project
     — which is always `.godot`, the engine's own import cache. On a real game
     that is ~2000 files of pure overhead per walk, three walks per scan, and it

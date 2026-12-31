@@ -114,7 +114,6 @@ def test_proof_renders_the_gym_into_the_shots_folder(project, doc, shooter):
     assert "shots" in Path(got["image"]).parts
     assert shooter[0]["scene"].endswith("hero_proof_gym.tscn")
     assert "LOOK AT IT" in got["look"]
-    assert cutoutproof.latest_proof(project, "hero") == Path(got["image"])
 
 
 def test_a_proof_that_cannot_render_is_reported_not_raised(project, doc, monkeypatch):

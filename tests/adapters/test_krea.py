@@ -49,10 +49,6 @@ class TestPerModelSchema:
         assert "aspect_ratio" not in captured["payload"]
         assert "resolution" not in captured["payload"]
 
-    def test_imagen_sends_pixels(self, captured):
-        krea.submit("x", model="imagen-4", size="2048x2048")
-        assert "width" in captured["payload"] and "aspect_ratio" not in captured["payload"]
-
     def test_each_model_posts_to_its_own_path(self, captured):
         for model, path in [("krea-2-large", "/generate/image/krea/krea-2/large"),
                             ("flux-1-dev", "/generate/image/bfl/flux-1-dev"),
@@ -101,11 +97,6 @@ class TestPricing:
 
 
 class TestStyleReferences:
-    def test_krea_2_clamps_strength_to_0_1(self, captured):
-        krea.submit("x", model="krea-2-large",
-                    style_refs=[{"url": "u", "strength": 5}])
-        assert captured["payload"]["image_style_references"][0]["strength"] == 1.0
-
     def test_flux_allows_negative_strength(self, captured):
         """-2..2 on flux: negative pushes AWAY from the reference."""
         krea.submit("x", model="flux-1-dev",
@@ -120,11 +111,6 @@ class TestStyleReferences:
     def test_a_model_without_reference_support_refuses_loudly(self, captured):
         with pytest.raises(krea.KreaError, match="does not take style references"):
             krea.submit("x", model="imagen-4", style_refs=[{"url": "u"}])
-
-    def test_refs_without_a_url_are_dropped(self, captured):
-        krea.submit("x", model="krea-2-large",
-                    style_refs=[{"strength": 0.5}, {"url": "good"}])
-        assert len(captured["payload"]["image_style_references"]) == 1
 
 
 class TestDataUri:

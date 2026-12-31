@@ -106,61 +106,11 @@ class TestWiring:
         writes these until somebody drags, so the fallback IS the layout.
         """
         css = stylesheets()
-        for var in ("--ck-left-w", "--ckd-w", "--sb-side-w", "--sv-play-w"):
+        for var in ("--sb-side-w", "--sv-play-w"):
             assert re.search(r"var\(" + re.escape(var) + r",[^)]+\)", css), (
                 f"{var} is read with no fallback — an undragged boundary "
                 "would collapse to nothing"
             )
-
-
-class TestCollapse:
-    """Below each stacking breakpoint the handle must leave the layout."""
-
-    def test_cockpit_splitter_is_hidden_when_the_panes_stack(self):
-        css = CSS.read_text(encoding="utf-8")
-        block = css.split("@media(max-width:1150px)", 1)[1].split("}\n  }", 1)[0]
-        assert "grid-template-columns:1fr" in block
-        assert ".cockpit > .split{display:none}" in block
-
-    def test_a_collapsed_grid_declares_no_track_for_the_hidden_handle(self):
-        """The bug this caught, kept caught.
-
-        `.deck` was left as `64px 0 1fr` while its handle went display:none.
-        A hidden element is not a grid item, so the STAGE slid into the 0px
-        track the handle had vacated and the whole page rendered as a rail and
-        a sliver. Track count has to follow item count, not intent.
-        """
-        css = stylesheets()
-        for media, selector, items in (
-            ("1180px", ".deck", 2),   # rail + stage, handle gone
-            ("1150px", ".cockpit", 1),  # stacked: one column, two rows
-        ):
-            block = css.split(f"@media(max-width:{media})", 1)[1]
-            rule = re.search(
-                re.escape(selector) + r"\{[^}]*grid-template-columns:([^;}]+)", block)
-            assert rule, f"{selector} declares no columns inside {media}"
-            tracks = len(rule.group(1).strip().split())
-            assert tracks == items, (
-                f"{selector} at {media} declares {tracks} tracks for {items} "
-                "visible items — the extra track swallows a pane"
-            )
-
-    def test_hidden_means_display_none_not_just_invisible(self):
-        """An opacity:0 handle is still tabbable and still draggable.
-
-        The inspector handle DOES use opacity while its drawer is closed, which
-        is correct — the drawer is coming back and the handle should animate in
-        with it. A collapsed layout is not coming back until the window widens,
-        so there the handle has to leave the box model entirely.
-        """
-        css = CSS.read_text(encoding="utf-8")
-        for media in ("1150px", "1180px", "820px"):
-            block = css.split(f"@media(max-width:{media})", 1)[1].split("\n  }", 1)[0]
-            for rule in re.findall(r"[^{}\n]*\.split[^{}]*\{([^}]*)\}", block):
-                assert "display:none" in rule, (
-                    f"a handle rule inside the {media} collapse does not remove "
-                    f"it from the layout: {rule!r}"
-                )
 
 
 class TestModule:

@@ -52,9 +52,6 @@ WS_OVERLAPPEDWINDOW = 0x00CF0000
 WS_VISIBLE = 0x10000000
 CW_USEDEFAULT = -2147483648
 SW_SHOW = 5
-SW_MINIMIZE = 6
-SW_MAXIMIZE = 3
-SW_RESTORE = 9
 WM_DESTROY = 0x0002
 WM_SIZE = 0x0005
 WM_CLOSE = 0x0010
@@ -77,7 +74,6 @@ HTCLIENT, HTCAPTION = 1, 2
 HTLEFT, HTRIGHT, HTTOP, HTBOTTOM = 10, 11, 12, 15
 HTTOPLEFT, HTTOPRIGHT, HTBOTTOMLEFT, HTBOTTOMRIGHT = 13, 14, 16, 17
 
-SM_CYCAPTION = 4
 SM_CXSIZEFRAME, SM_CYSIZEFRAME, SM_CXPADDEDBORDER = 32, 33, 92
 
 # How tall the page's own header is, in unscaled pixels, and how much of its
@@ -416,17 +412,6 @@ class Window:
         """Width of the invisible resize border, in device pixels."""
         return (user32.GetSystemMetrics(SM_CXSIZEFRAME)
                 + user32.GetSystemMetrics(SM_CXPADDEDBORDER)) or 8
-
-    def _caption_inset(self) -> int:
-        """How much DefWindowProc took off the top for the caption it draws.
-
-        Given back in WM_NCCALCSIZE so the page can draw its own bar there.
-        Measured rather than assumed: it is the system caption height plus the
-        top resize border, and both move with the display's scaling.
-        """
-        return (user32.GetSystemMetrics(SM_CYCAPTION)
-                + user32.GetSystemMetrics(SM_CYSIZEFRAME)
-                + user32.GetSystemMetrics(SM_CXPADDEDBORDER))
 
     def _hittest(self, lparam) -> int:
         """Which part of a frameless window the cursor is over.

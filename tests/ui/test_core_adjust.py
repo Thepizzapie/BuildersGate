@@ -319,19 +319,6 @@ def client(root, monkeypatch):
 
 
 class TestOrchestrator:
-    def test_the_overview_is_paged_and_brief_free(self, root, client):
-        for n in range(12):
-            queue.add(root, "art", f"item {n}", brief="x" * 5000)
-        got = client.get("/api/orchestrator/overview?limit=5").json()
-        shown = [i for column in got["queue"].values() for i in column]
-        assert len(shown) == 5
-        assert got["page"]["total"] == 12
-        assert got["page"]["next_offset"] == 5
-        assert got["totals"]["by_seat"]["art"] == 12
-        assert all("brief" not in item for item in shown)
-        assert shown[0]["brief_len"] == 5000
-        assert len(shown[0]["brief_preview"]) == 200
-
     def test_delegation_lineage_is_persisted_not_remembered(self, root, client,
                                                             monkeypatch):
         from bgate_ui.agents import dispatch as _dispatch
@@ -354,12 +341,10 @@ class TestOrchestrator:
             source="seat:director")
 
         # A fresh request — i.e. the page reloaded and remembers nothing.
-        tree = client.get(f"/api/orchestrator/lineage/{delegate_id}").json()
-        assert tree["parent"]["id"] == source["id"]
-        assert [c["id"] for c in tree["children"]] == [child["id"]]
-
-        overview = client.get("/api/orchestrator/overview").json()
-        assert overview["lineage"]["parents"][str(child["id"])] == delegate_id
+        lineage = client.get("/api/console/state").json()["lineage"]
+        assert lineage["parents"][str(delegate_id)] == source["id"]
+        assert lineage["parents"][str(child["id"])] == delegate_id
+        assert lineage["children"][str(delegate_id)] == [child["id"]]
 
     def test_the_delegate_brief_names_its_own_id(self, root, client, monkeypatch):
         from bgate_ui.agents import dispatch as _dispatch

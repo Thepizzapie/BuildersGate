@@ -41,7 +41,7 @@ function FloorOverlay() {
 
   useEffect(() => {
     fetchJSON<{ seats: { role?: string; title?: string }[] }>(
-      "/api/state", { seats: [] },
+      "/api/state?lean=1", { seats: [] },
     ).then((d) => {
       setSeats((d.seats || []).filter((r): r is Seat => !!r.role));
     });

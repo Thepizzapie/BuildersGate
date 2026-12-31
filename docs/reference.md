@@ -79,16 +79,19 @@ tree, `ci.yml`'s `wheel-smoke` job and `release-exe.yml` both run it before
 packaging. `src/bgate_ui/static/` is build output: editing it is editing a
 file the next build overwrites.
 
-The floor's paintings and soundtrack (`/static/img/floor`, `/static/audio/floor`,
-~30MB) are not in `frontend/` at all. They are a separate package,
+The floor's paintings (`/static/img/floor`, ~8MB) are not in `frontend/` at all. They are a separate package,
 `builders-gate-floor-assets`, with its source in `packaging/floor-assets/`;
 `pip install "builders-gate[floor]"` (or `pip install -e packaging/floor-assets`
 from a checkout) installs it and the server mounts it. Without it the floor
-draws its procedural fallback and the lounge radio says so.
+draws its procedural fallback.
+
+`/static/floor-overlay.html` is that floor on its own with a transparent
+background, live from the board: add it to OBS as a browser source and the
+agents walk around over the game.
 
 ## Seats
 
-Eight stable identities: director, narrative, gameplay, tech, art, audio,
+Nine stable identities: director, narrative, gameplay, level, tech, art, audio,
 cinematic, qa. A seat is an identity a working agent adopts, not a spawned
 process. There is no per-task registration.
 
@@ -813,7 +816,7 @@ URL and the size, rather than discovered from a failed deploy.
 deployment. A plain `python -m http.server` would hand the browser gzip bytes
 labelled `application/wasm` and the game would die at the loader.
 
-The shipped Web preset (`src/templates/shared/export_presets.cfg`) exports without
+The shipped Web preset (`src/templates/godot/shared/export_presets.cfg`) exports without
 threads. Threaded builds need cross-origin isolation on the host, which free
 static hosts and iOS Safari do not reliably give you. `_headers` still sets
 COOP/COEP, so flipping `variant/thread_support=true` later is a re-export, not a

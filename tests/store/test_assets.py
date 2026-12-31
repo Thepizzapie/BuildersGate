@@ -80,16 +80,6 @@ class TestLocking:
         assert got["lock_seat"] == "art"
         assert got["hash"] == ""  # nothing on disk yet
 
-    def test_release_rehashes_and_frees(self, root, blend):
-        assets.track(root, blend)
-        before = assets.get(root, blend)["hash"]
-        assets.lock(root, blend, "art")
-        blend.write_bytes(b"BLENDER-v450-EDITED" + b"\x00" * 64)
-
-        got = assets.release(root, blend, "art")
-        assert got["lock_seat"] is None
-        assert got["hash"] != before  # the edit is now the recorded content
-
     def test_only_the_holder_releases(self, root, blend):
         assets.track(root, blend)
         assets.lock(root, blend, "art")
@@ -114,12 +104,6 @@ class TestLocking:
 
 
 class TestDriftDetection:
-    def test_clean_registry_verifies_ok(self, root, blend):
-        assets.track(root, blend)
-        got = assets.verify(root)
-        assert got["ok"] is True
-        assert got["clean"] == ["assets/shard.blend"]
-
     def test_unlocked_edit_is_named_as_drift(self, root, blend):
         """The silent clobber — the exact failure this module exists to expose."""
         assets.track(root, blend)

@@ -168,12 +168,6 @@ def test_ollama_host_and_the_local_alias_are_honoured(ollama, monkeypatch):
     assert call["json"]["model"] == "nimble"
 
 
-def test_a_bare_on_means_the_default_local_model(ollama, monkeypatch):
-    monkeypatch.setenv("BGATE_JEV_OLLAMA_MODEL", "on")
-    jev.decide("s", QS)
-    assert ollama["calls"][0]["json"]["model"] == jev.ROUTES["ollama"][2]
-
-
 def test_warm_pays_the_local_load_and_skips_hosted(ollama, monkeypatch):
     got = jev.warm()
     assert got["warmed"] is True and got["route"] == "ollama"

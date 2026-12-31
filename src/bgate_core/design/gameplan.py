@@ -246,18 +246,29 @@ def _referenced_names(root: str | os.PathLike[str]) -> set[str]:
     return out
 
 
+_scanned: dict[str, tuple[tuple, set[str]]] = {}
+
+
 def _scan_dir(game) -> set[str]:
     out: set[str] = set()
-    for pattern in ("**/*.tscn", "**/*.tres"):
-        for path in game.glob(pattern):
+    for where, folders, names in os.walk(game):
+        folders[:] = [f for f in folders if f not in (".godot", ".git", "node_modules")]
+        for name in names:
+            if not name.lower().endswith((".tscn", ".tres")):
+                continue
+            path = os.path.join(where, name)
             try:
-                text = path.read_text(encoding="utf-8", errors="ignore")
+                st = os.stat(path)
+                mark = (st.st_mtime_ns, st.st_size)
+                kept = _scanned.get(path)
+                if kept is None or kept[0] != mark:
+                    with open(path, encoding="utf-8", errors="ignore") as fh:
+                        kept = _scanned[path] = (mark, {
+                            line for line in fh.read().splitlines()
+                            if "path=" in line or "ExtResource" in line})
             except OSError:
                 continue
-            for line in text.splitlines():
-                if "path=" not in line and "ExtResource" not in line:
-                    continue
-                out.add(line)
+            out |= kept[1]
     return out
 
 
@@ -449,10 +460,6 @@ def slice_check_due(root: str | os.PathLike[str]) -> dict:
     one open check at a time, and never a second for a slice that has not
     moved since the last one.
     """
-    state = status(root)
-    if not state["slice"]["rows"]:
-        return {"due": False, "why": "this project has no vertical slice rows",
-                "open": 0}
     # The slice check gates LEAVING the slice stage. Once the project is in
     # production or release it has nothing left to decide, and re-filing it
     # after every slice-row commit took one of two dispatch slots all day
@@ -465,6 +472,11 @@ def slice_check_due(root: str | os.PathLike[str]) -> dict:
                     "open": 0}
     except Exception:                                             # noqa: BLE001
         pass
+    # After the stage: this reads every scene in the project.
+    state = status(root)
+    if not state["slice"]["rows"]:
+        return {"due": False, "why": "this project has no vertical slice rows",
+                "open": 0}
     try:
         existing = rows(db.connect(root).execute(
             "SELECT id, status, source_ref FROM work_item "

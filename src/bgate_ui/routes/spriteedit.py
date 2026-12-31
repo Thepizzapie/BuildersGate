@@ -37,6 +37,7 @@ from PIL import Image
 
 from bgate_core.art import rigmap
 from bgate_ui import api
+from bgate_ui.deps import res_path as _res_path
 from bgate_ui.deps import root, safe_under
 
 router = APIRouter()
@@ -80,17 +81,6 @@ def _sheet(rel: str) -> tuple[Path, Path]:
     if not target.is_file():
         raise api.not_found(f"no sheet at {rel}", rel=rel)
     return base, target
-
-
-def _res_path(project_root: Path, target: Path) -> Optional[str]:
-    """The ``res://`` address of a file, if it lives inside the Godot project."""
-    for cand in (project_root, project_root / "game"):
-        if (cand / "project.godot").is_file():
-            try:
-                return f"res://{target.relative_to(cand).as_posix()}"
-            except ValueError:
-                continue
-    return None
 
 
 def _describe(project_root: Path, target: Path) -> dict:

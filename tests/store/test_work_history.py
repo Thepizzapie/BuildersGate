@@ -599,11 +599,3 @@ class TestWorkEndpointShape:
 
     def test_an_unknown_item_is_a_404(self, root, client):
         assert client.get("/api/history/999999/work").status_code == 404
-
-    def test_the_list_payload_stays_free_of_all_this(self, root, client):
-        """Artifacts are resolved when a row is OPENED. Statting every produced
-        file for forty rows is the one thing that would make the list slow."""
-        item = queue.add(root, "art", "work")
-        _close(root, item["id"])
-        row = client.get("/api/history").json()["items"][0]
-        assert "produced" not in row and "captures" not in row

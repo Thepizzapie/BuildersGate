@@ -9,12 +9,11 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Optional
 
 from fastapi import HTTPException
 
 from bgate_core.store import db
-
-STATIC = Path(__file__).with_name("static")
 
 # Only ever serve images, and only from inside the project (mirrors app.py).
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".gif"}
@@ -58,6 +57,17 @@ def root() -> Path:
     except Exception:                                            # noqa: BLE001
         pass
     return resolved
+
+
+def res_path(project_root: Path, target: Path) -> Optional[str]:
+    """The ``res://`` address of a file, if it lives inside the Godot project."""
+    for cand in (project_root, project_root / "game"):
+        if (cand / "project.godot").is_file():
+            try:
+                return f"res://{target.relative_to(cand).as_posix()}"
+            except ValueError:
+                continue
+    return None
 
 
 def safe_under(root_dir: Path, rel: str, *, must_be_image: bool = False) -> Path:

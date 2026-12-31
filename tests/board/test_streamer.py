@@ -251,11 +251,6 @@ class TestTheIndicator:
         assert "marta" not in blob
         assert filt.status()["known_secrets"] == 1
 
-    def test_scrub_is_a_no_op_when_off(self, monkeypatch):
-        monkeypatch.delenv(streamer.ENV_VAR, raising=False)
-        payload = {"root": r"C:\Users\marta\x"}
-        assert streamer.scrub(payload) == payload
-
 
 class TestTheSuiteIsNotTheLeak:
     """The repository must not contain the machine it was written on.

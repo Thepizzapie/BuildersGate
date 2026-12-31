@@ -90,10 +90,6 @@ KEY_URL = "https://console.deepgram.com/"
 HOST = "api.deepgram.com"
 LISTEN_URL = f"wss://{HOST}/v1/listen"
 SPEAK_URL = f"https://{HOST}/v1/speak"
-# The road not taken, named so nobody has to go looking for it: this is what
-# would hand a browser its own short-lived credential. routes/voice.py explains
-# why the relay won instead.
-GRANT_URL = f"https://{HOST}/v1/auth/grant"
 
 # ---------------------------------------------------------------------------
 # Models and money
@@ -440,11 +436,3 @@ def _speak_help(status: int, body: str) -> str:
     if status >= 500:
         return f"Deepgram had an internal error ({status}) — retry"
     return f"Deepgram refused the request ({status}): {body}"
-
-
-def doctor_row() -> dict:
-    """The shape ``bgate_core.runtime.doctor`` wants from an adapter it probes."""
-    verdict = available()
-    return {"name": "deepgram", "available": bool(verdict["available"]),
-            "detail": verdict["reason"] or "streaming STT and TTS ready",
-            "optional": True}

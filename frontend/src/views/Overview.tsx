@@ -26,18 +26,18 @@ export default function Overview() {
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
   const [sessions, setSessions] = useState<unknown[]>([]);
-  const [assets, setAssets] = useState<unknown[]>([]);
+  const [assets, setAssets] = useState(0);
   const [readError, setReadError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const [st, board, arts, act] = await Promise.all([
-      readJSON<{ sessions?: unknown[]; assets?: unknown[] }>("/api/state", {}), consoleState(),
+      readJSON<{ sessions?: unknown[]; counts?: { assets?: number } }>("/api/state?lean=1", {}), consoleState(),
       readJSON<{ artifacts?: Artifact[] }>("/api/artifacts", { artifacts: [] }),
       readJSON<{ events?: Event[] }>("/api/activity?after_id=0", { events: [] }),
     ]);
     setReadError([st, board, arts, act].map((x) => x.__error).find(Boolean) || null);
     if (!board.__error) setConsoleData(board);
-    setSessions(st.sessions || []); setAssets(st.assets || []);
+    setSessions(st.sessions || []); setAssets(st.counts?.assets || 0);
     setArtifacts(arts.artifacts || []); setEvents(act.events || []);
   }, []);
   useEvents(refresh, { enabled: active });
@@ -60,7 +60,7 @@ export default function Overview() {
     <main ref={host} className="ov-brief">
       <section className={`ov-callout ${attentionCount ? "needs" : "clear"}`}>
         <div className="ov-callout-copy"><span className="ov-kicker">Studio briefing</span>
-          <h2>{attentionCount ? `${attentionCount} decision${attentionCount === 1 ? "" : "s"} need you` : "The studio can keep moving"}</h2>
+          <h2>{attentionCount ? `${attentionCount} ${attentionCount === 1 ? "decision needs" : "decisions need"} you` : "The studio can keep moving"}</h2>
           <p>{attentionCount ? "Questions, approvals, blocked work, and failures are grouped in one place."
             : liveAgents.length ? `${liveAgents.length} agent${liveAgents.length === 1 ? " is" : "s are"} executing the current plan.`
             : queued.length ? `${queued.length} queued item${queued.length === 1 ? " is" : "s are"} ready for dispatch.`
@@ -74,7 +74,7 @@ export default function Overview() {
       <section className="ov-strip" aria-label="Studio totals">
         <div><strong>{liveAgents.length}</strong><span>Running</span></div><div><strong>{queued.length}</strong><span>Queued</span></div>
         <div><strong>{artifacts.filter((a) => a.status === "candidate").length}</strong><span>Awaiting review</span></div>
-        <div><strong>{sessions.length}</strong><span>Playtests</span></div><div><strong>{assets.length}</strong><span>Tracked assets</span></div>
+        <div><strong>{sessions.length}</strong><span>Playtests</span></div><div><strong>{assets}</strong><span>Tracked assets</span></div>
       </section>
 
       <div className="ov-grid">

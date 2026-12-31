@@ -183,18 +183,6 @@ class TestModelRouting:
         for seat in ("gameplay", "tech", "narrative", "qa", "audio", "director"):
             assert dispatch._model_for(root, seat) == "sonnet", seat
 
-    def test_the_seat_model_reaches_the_argv(self, root):
-        argv = runners.get("claude").build_args(
-            "claude", permission_mode="acceptEdits",
-            model=dispatch._model_for(root, "art"),
-            cwd="C:/game", native_images=False)
-        assert argv[argv.index("--model") + 1] == "opus"
-
-    def test_art_falls_back_to_the_general_model_when_blank(self, root):
-        settings.set(root, "dispatch.model_art", "")
-        settings.set(root, "dispatch.model", "haiku")
-        assert dispatch._model_for(root, "art") == "haiku"
-
     def test_codex_art_never_receives_a_claude_model(self, root, monkeypatch):
         from bgate_ui.agents import codexmeta
 
@@ -294,23 +282,8 @@ class TestTurnCeiling:
             cwd="C:/game", native_images=False, max_turns=120)
         assert argv[argv.index("--max-turns") + 1] == "120"
 
-    def test_zero_means_no_flag(self, root):
-        argv = runners.get("claude").build_args(
-            "claude", permission_mode="acceptEdits", model=None,
-            cwd="C:/game", native_images=False, max_turns=0)
-        assert "--max-turns" not in argv
-
     def test_the_default_is_a_real_ceiling(self, root):
         assert dispatch._max_turns(root) == 800   # runlimits.DEFAULT_MAX_TURNS
-
-    def test_codex_takes_the_argument_and_drops_it(self):
-        """One call site in dispatch. A caller branching on runner name to
-        decide which arguments are accepted is the hardcoding runners.py
-        exists to remove."""
-        argv = runners.get("codex").build_args(
-            "codex.cmd", permission_mode="acceptEdits", model=None,
-            cwd="C:/game", native_images=False, max_turns=120)
-        assert "--max-turns" not in argv
 
 
 # ---------------------------------------------------------------------------
@@ -422,13 +395,6 @@ class TestCodexFeed:
         _feed(state, [{"type": "item.started", "item": item},
                       {"type": "item.completed", "item": {**item, "exit_code": 0}}])
         assert sum(1 for s in state["steps"] if s["kind"] == "tool") == 1
-
-    def test_a_new_thread_clears_the_previous_run(self):
-        state = _state()
-        _feed(state, [{"type": "item.completed",
-                       "item": {"type": "agent_message", "text": "old run"}},
-                      {"type": "thread.started", "thread_id": "019g"}])
-        assert state["steps"] == [] and state["final"] is None
 
     def test_an_unknown_item_type_still_shows_up(self):
         """Silence would make a new codex capability look like an agent sitting

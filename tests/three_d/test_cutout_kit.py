@@ -488,14 +488,6 @@ def test_a_failed_sheet_fails_every_slot_and_stops(tmp_path, reference):
     assert got["parts"] == {} and got["calls"] == 1
 
 
-def test_the_old_per_part_loop_is_still_there_by_name(tmp_path, reference):
-    gen = FakeGenerator(200)
-    got = cutoutkit.generate_kit(tmp_path, "hero", str(reference),
-                                 out_dir=tmp_path / "parts", provider="fake",
-                                 generate=gen, mode="parts")
-    assert got["mode"] == "parts" and got["calls"] == len(cutoutkit.plan())
-
-
 def test_a_rerun_keeps_the_kit_sheet(tmp_path, reference):
     gen = FakeSheetGenerator()
     got = cutoutkit.generate_kit(tmp_path, "hero", str(reference),

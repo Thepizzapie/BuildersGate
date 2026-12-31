@@ -109,8 +109,6 @@ _CONSISTENCY_TYPES = {"control.consistency"}
 _GENERATE_TYPES = {"model.image", "model.generate", "llm.prompt"}
 # Passive inputs whose config text IS their output — the head of a prompt wire.
 _TEXT_TYPES = {"input.task", "input.text", "input.prompt"}
-# World context nodes: the bible and the lore graph, on a prompt wire.
-_CONTEXT_TYPES = {"input.bible", "input.lore"}
 
 # Kinds a human can run one at a time from the canvas. A gate/pick is resolved,
 # not run; that is a different verb with a different guard.

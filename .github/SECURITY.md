@@ -62,6 +62,3 @@ Useful in a report: what an attacker controls to begin with, the exact request
 or file that triggers it, and what they get. This is a solo project with no SLA.
 You will get an honest answer, not a fast one.
 
-Note that `docs/qa-nitpick-audit.md` is a **historical**
-self-audit; several issues it describes are fixed. Its status header lists which.
-Please check the code before reporting something from it.

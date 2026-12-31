@@ -88,9 +88,7 @@ def answering(session_id: int) -> bool:
 # re-exports with a wrapper: `_ask` has to stay a module GLOBAL that the
 # endpoints below look up by name, because that is what lets the suite stub the
 # model out per test without patching the core for every other caller.
-CHAT_TIMEOUT = _bs.CHAT_TIMEOUT
 SYNTH_TIMEOUT = _bs.SYNTH_TIMEOUT
-USD_PER_CHAT = _bs.USD_PER_CHAT
 USD_PER_SYNTH = _bs.USD_PER_SYNTH
 _available = _bs.available
 _thinker = _bs.thinker

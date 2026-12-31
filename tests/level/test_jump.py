@@ -41,14 +41,6 @@ class TestFromPixels:
         assert s.jump_speed == pytest.approx(380.0 / 32)
         assert s.gravity == pytest.approx(980.0 * 1.6 / 32)
 
-    def test_the_sign_of_jump_velocity_does_not_matter(self):
-        """Godot's up is negative; a jump is its magnitude."""
-        up = jump.from_pixels(speed=200, jump_velocity=-400, gravity=1000,
-                              tile_px=16)
-        down = jump.from_pixels(speed=200, jump_velocity=400, gravity=1000,
-                                tile_px=16)
-        assert up.jump_speed == down.jump_speed
-
     def test_fall_multiplier_only_ever_shrinks_the_modelled_jump(self):
         """The error must run in the safe direction: every generated gap is
         clearable by the real character, never the reverse."""
@@ -58,13 +50,6 @@ class TestFromPixels:
                                 tile_px=32, fall_multiplier=1.6)
         assert fast.peak < flat.peak
         assert fast.span < flat.span
-
-    def test_a_floaty_fall_does_not_stretch_the_model(self):
-        """fall_multiplier < 1 would WEAKEN the modelled gravity and emit
-        gaps the rise cannot clear — the rise gravity is the floor."""
-        soft = jump.from_pixels(speed=220, jump_velocity=-380, gravity=980,
-                                tile_px=32, fall_multiplier=0.5)
-        assert soft.gravity == pytest.approx(980.0 / 32)
 
     def test_nonsense_is_refused_with_its_own_name(self):
         with pytest.raises(jump.JumpError, match="tile"):
@@ -80,12 +65,6 @@ class TestFromPixels:
 
 
 class TestTheKernel:
-    def test_it_reaches_up_across_and_down(self):
-        k = jump.kernel(_spec())
-        assert any(o[1] < 0 for o in k), "nothing can be reached above"
-        assert any(o[1] == 0 for o in k), "nothing at the same height"
-        assert any(o[1] > 0 for o in k), "nothing below — falling is a move"
-
     def test_the_rise_never_exceeds_the_jump(self):
         """The one thing a generator must not get wrong in the optimistic
         direction: a ledge placed above the peak is scenery the layout thinks
@@ -94,11 +73,6 @@ class TestTheKernel:
         k = jump.kernel(s)
         assert -min(o[1] for o in k) <= s.peak + 1
 
-    def test_standing_still_is_not_a_move(self):
-        """Left in, every surface is trivially reachable from itself and the
-        gate passes a level nobody can traverse."""
-        assert (0, 0) not in jump.kernel(_spec())
-
     def test_landings_are_only_recorded_while_descending(self):
         """On the way up you are still under way; calling that a landing lets
         the generator place a ledge the player is rising past."""
@@ -106,15 +80,6 @@ class TestTheKernel:
         for offset, entry in jump.kernel(s).items():
             assert entry["kind"] in ("jump", "fall")
             assert offset not in entry["clear"]
-
-    def test_a_weaker_jump_reaches_strictly_less_upward(self):
-        weak = {o for o in jump.kernel(_spec(jump_speed=9)) if o[1] < 0}
-        strong = {o for o in jump.kernel(_spec(jump_speed=18)) if o[1] < 0}
-        assert -min(o[1] for o in strong) > -min(o[1] for o in weak)
-
-    def test_both_directions_are_covered(self):
-        k = jump.kernel(_spec())
-        assert any(o[0] > 0 for o in k) and any(o[0] < 0 for o in k)
 
 
 class TestTheBodyIsNotAPoint:

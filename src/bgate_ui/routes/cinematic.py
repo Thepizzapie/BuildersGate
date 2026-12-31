@@ -17,7 +17,6 @@ Auto-registers via routes/__init__.py — no edit to app.py.
 """
 from __future__ import annotations
 
-import time
 
 from fastapi import APIRouter, Request
 
@@ -31,11 +30,6 @@ from bgate_ui.routes import jobs as _jobs
 router = APIRouter()
 
 KEEP_JOB = "cinematic_keep"
-
-# Same reason routes/music.py records it: a job row lives in the database and
-# the thread advancing it lives in this process, so a non-terminal job created
-# before this process started cannot still be running.
-_STARTED_AT = time.time()
 
 
 @router.get("/api/cinematic/options")
@@ -214,44 +208,6 @@ def cinematic_stuck(older_than_s: int = 0, poll: bool = True) -> dict:
         root(), poll=bool(poll),
         older_than_s=(int(older_than_s) if older_than_s > 0
                       else _cine.STUCK_AFTER_S)))
-
-
-def _orphan_state(view: dict, job: dict) -> tuple:
-    """Is this job dead, live, or unknowable? Returns ``(state, reason)``.
-
-    THREE STATES, BECAUSE COLLAPSING THEM HID THE EXPENSIVE ONE. This used to be
-    a bool: an unparseable ``created_at`` reported False, on the reasoning that
-    calling a live job orphaned is worse than missing a dead one. That reasoning
-    is right and the encoding was not — False does not mean "not orphaned", it
-    is READ as "healthy", and a generate job is a paid provider call. So a shot
-    whose timestamp this could not parse was displayed as running fine, for
-    ever, while its clip sat finished and billed at kie.
-
-    The bias is kept: nothing here calls a job orphaned on a guess. What changes
-    is that a guess is now ``None`` rather than a clean bill of health.
-    """
-    import datetime as _dt
-
-    if view.get("status") in ("done", "failed", "cancelled"):
-        return False, ""
-    stamp = str(job.get("created_at") or "").strip()
-    if not stamp:
-        return None, ("this job has no created_at, so whether it predates this "
-                      "process cannot be told. If it is a generation it may be "
-                      "finished and already charged — check /api/cinematic/stuck")
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
-        try:
-            when = _dt.datetime.strptime(stamp[:19], fmt)
-        except ValueError:
-            continue
-        if when.replace(tzinfo=_dt.timezone.utc).timestamp() < _STARTED_AT:
-            return True, ("this job was created before the current dashboard "
-                          "process started, so the thread that would advance it "
-                          "is gone and it will never move again")
-        return False, ""
-    return None, (f"created_at {stamp[:40]!r} is in a format this could not "
-                  "read, so whether the job is still live is unknown — not "
-                  "resolved. Check /api/cinematic/stuck before waiting on it.")
 
 
 # ---------------------------------------------------------------------------

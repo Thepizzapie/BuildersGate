@@ -365,13 +365,6 @@ class TestSweep:
         assert stamped["info"]["stalled"] is True
         assert workflows.get(root, run["id"])["status"] == "running"
 
-    def test_a_fresh_claim_is_not_called_stalled(self, root, provider):
-        run = workflows.start(root, image_graph(), dispatch=False)
-        _orphan(root, run["id"], "gen")
-        assert workflows.sweep(root)["stalled"] == []
-        assert "reopen" not in node(workflows.get(root, run["id"]),
-                                    "gen")["detail"]
-
     def test_a_worker_this_process_still_holds_is_not_stalled(
             self, root, provider):
         run = workflows.start(root, image_graph(), dispatch=False)

@@ -2405,7 +2405,7 @@ def tileset_generate(name: Annotated[str, Field(description='Tileset name; the a
                 # office carpet three times running, in words that had worked
                 # minutes before. A texture pipeline cannot rest on that, so
                 # the non-Google model leads and Google's is the second try.
-                model = "seedream-4-t2i" if attempt == 0 else "nano-banana-2"
+                model = "seedream-4-t2i" if attempt == 0 else "nano-banana-3"
                 got = _kie.generate_image(
                     prompt_text, str(raw), model=model,
                     size="1024x1024", task_kind="tile", tileable=True,
@@ -3658,13 +3658,8 @@ def item_to_spriteframes(sprite: str, name: str, res_dir: str = "assets/gear",
     if not src.exists():
         return {"ok": False, "error": f"no image at {rel}"}
 
-    # STAMP THE CONFORM (EXIT 67 postmortem item 9). This is the tool that
-    # takes a GENERATED item icon into a character's equip slot, which makes
-    # it the last chance to catch a held weapon that drifted off the bible's
-    # pinned palette before it rides into every combat frame. `gear.
-    # stamp_generated` was speced for exactly this and never landed in this
-    # tree; conform_to_palette is its stand-in (see gear.py) and this call
-    # site does not change shape the day stamp_generated does either.
+    # The last chance to catch a generated weapon that drifted off the bible's
+    # pinned palette before it rides into every combat frame.
     conform: dict = {"ok": True, "applied": False, "reason": "no pinned palette"}
     try:
         pinned_palette = _artdirection.palette_pinned(str(root))
@@ -3673,10 +3668,9 @@ def item_to_spriteframes(sprite: str, name: str, res_dir: str = "assets/gear",
     if pinned_palette:
         from bgate_core.art import gear as _gear
 
-        stamp_fn = getattr(_gear, "stamp_generated", None) or _gear.conform_to_palette
         try:
-            conform = stamp_fn(src, pinned_palette, stroke_width=1)
-            conform["applied"] = True
+            conform = _gear.conform_to_palette(src, pinned_palette, stroke_width=1)
+            conform["applied"] = bool(conform["ok"])
         except Exception as exc:                                  # noqa: BLE001
             conform = {"ok": False, "applied": False,
                       "error": f"{type(exc).__name__}: {exc}"}
@@ -4792,16 +4786,6 @@ def _reference_sanity(path):
         return True, f"sanity check skipped: {type(exc).__name__}"
 
 
-# Chroma keying MOVED to bgate_core.art.chroma - it is a contract now, not a local
-# trick. Generating on a solid backdrop the character never uses and keying it
-# out is the ONLY way either provider yields alpha (gpt-image's transparent mode
-# returns gradients and punches eye-whites to holes; Krea has no alpha parameter
-# at all), so the picking + prompt clause + keying + audit had to live somewhere
-# both providers can reach. These names stay as thin aliases: the sprite tool
-# below and tests/adapters/test_mcp_adjust.py both call them.
-_CHROMA = _chroma.CHROMA
-_pick_chroma = _chroma.pick
-_chroma_key = _chroma.key
 
 
 @_tool
@@ -5165,7 +5149,7 @@ def image_sprites(character_prompt: Annotated[str, Field(description='The charac
             _tally(got)
             return got
 
-        def _stop_reason(next_cost: float) -> str:
+        def _stop_reason() -> str:
             """Why this run must not start another paid call - or "" to go on.
             Checked before EVERY pose, because retries and a slow API turn a
             plan into a run that is still going long after it should be."""
@@ -5209,7 +5193,7 @@ def image_sprites(character_prompt: Annotated[str, Field(description='The charac
         for label, angle in _VIEWS[:max(0, int(anchor_views) - 1)]:
             if not _Path(ref_path).is_file():
                 break
-            stop = _stop_reason(imagegen.price_per_image(ref_quality))
+            stop = _stop_reason()
             if stop:
                 result.setdefault("model_sheet_skipped", []).append(
                     {"view": label, "reason": stop})
@@ -5249,7 +5233,7 @@ def image_sprites(character_prompt: Annotated[str, Field(description='The charac
             pname = pose["name"]
             desc = pose.get("description", pname)
             pose_desc[pname] = desc
-            stop = _stop_reason(per_pose)
+            stop = _stop_reason()
             if stop:
                 # Stop BUYING, don't abort: the poses already painted still
                 # assemble into a partial sheet, and the caller is told exactly
@@ -5448,7 +5432,7 @@ def image_sprites(character_prompt: Annotated[str, Field(description='The charac
             for pname in flagged:
                 if pname not in pose_path or pname not in pose_desc:
                     continue
-                stop = _stop_reason(per_pose)
+                stop = _stop_reason()
                 if stop:
                     # Re-rolls are where an unbounded run actually happens: the
                     # gate can flag every frame every round. The cap applies to

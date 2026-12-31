@@ -184,12 +184,6 @@ def test_a_file_that_is_not_a_glb_refuses(tmp_path):
     assert mq.faceting_verdict(report)["passed"] is False
 
 
-def test_an_unmeasured_report_never_passes():
-    verdict = mq.faceting_verdict({"measured": False, "reason": "nothing"})
-    assert verdict["passed"] is False
-    assert verdict["issues"] == []
-
-
 def test_a_file_with_no_triangles_refuses(tmp_path):
     path = _write_glb(tmp_path, "empty.glb", [(0.0, 0.0, 0.0)], [])
     report = mq.faceting(path)
@@ -328,12 +322,6 @@ def test_flat_shading_is_detected_but_does_not_fail_by_default(tmp_path):
     strict = mq.faceting_verdict(report, flag_flat_shaded=True)
     assert strict["passed"] is False
     assert "flat_shaded" in {i["kind"] for i in strict["issues"]}
-
-
-def test_a_smooth_sphere_is_not_called_flat_shaded(tmp_path):
-    v, t, n = _sphere()
-    report = mq.faceting(_write_glb(tmp_path, "smooth2.glb", v, t, n))
-    assert report["flat_shaded"] is False
 
 
 # ---------------------------------------------------------------------------

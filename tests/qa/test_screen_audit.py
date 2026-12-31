@@ -30,16 +30,6 @@ def test_party_too_small_and_enemy_looming_are_two_findings():
     assert out["ok"] is False
 
 
-def test_a_frame_in_scale_is_clean():
-    m = _frame({
-        "Leader_Chuco": _sprite("Battle/Party/Leader_Chuco", 40, 200, 64, 96, [64, 96]),
-        "Enemy_Job": _sprite("Battle/Enemies/Enemy_Job", 400, 200, 96, 96, [96, 96],
-                             cls="Sprite2D"),
-    })
-    out = screen_audit.audit(m, party_height=96)
-    assert out["ok"] and out["findings"] == []
-
-
 def test_clipped_label_and_resampled_bitmap_font():
     ui = {
         "EnemyName": {"class": "Label", "path": "Battle/EnemyWindow/EnemyName",

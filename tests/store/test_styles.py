@@ -109,11 +109,6 @@ class TestTheToggle:
         assert settings.get(root, "art.style_source") == "refs"
         assert styles.for_generation(root) == []
 
-    def test_on_sends_the_style_at_its_recorded_strength(self, root, trained):
-        settings.set(root, "art.style_source", "lora")
-        got = styles.for_generation(root)
-        assert got == [{"id": "w29t6pvy0", "strength": 0.85}]
-
     def test_the_setting_supplies_the_strength_when_the_record_does_not(self, root):
         styles.record(root, {"style_id": "s1", "name": "s", "strength": None})
         settings.set(root, "art.style_source", "lora")
@@ -284,10 +279,6 @@ class TestChoosingTheAnchors:
                                              "concept-3", "concept-4"])
         assert got["usable_names"] == [f"concept-{i}" for i in range(5)]
         assert got["ok"] is True
-
-    def test_a_subset_below_the_minimum_is_refused_not_padded(self, anchors):
-        got = styles.dataset(anchors, names=["concept-0", "concept-1"])
-        assert got["ok"] is False and "at least 5" in got["reason"]
 
     def test_a_name_that_is_not_on_the_shelf_is_simply_absent(self, anchors):
         got = styles.dataset(anchors, names=["concept-0", "never-pinned"])

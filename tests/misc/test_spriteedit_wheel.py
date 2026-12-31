@@ -147,16 +147,6 @@ def test_the_wheel_uses_only_custom_properties_for_colour(js):
         pytest.fail(f"hard-coded colour {lit} in the wheel's CSS")
 
 
-def test_the_wheel_ships_in_spriteedits_own_style_block(js):
-    """spriteedit.js injects its own <style>; several agents are live in
-    app.css and index.html and the wheel must not need either."""
-    assert '".se-wheelwrap{' in js
-    assert '"se-wheel"' in js
-    css = (STATIC / "app.css").read_text(encoding="utf-8")
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert "se-wheel" not in css and "se-wheel" not in html
-
-
 # ---------------------------------------------------------------------------
 # It is a second path, never the only one
 # ---------------------------------------------------------------------------

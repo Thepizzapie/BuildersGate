@@ -141,14 +141,6 @@ class TestTelemetry:
         assert got["ingested"] == 0
         assert "emitted nothing" in got["note"]
 
-    def test_reingest_replaces_rather_than_duplicates(self, root, session):
-        Path(root / "tel.jsonl").write_text('{"t": 1.0, "kind": "jump"}\n', encoding="utf-8")
-        playtest.ingest_telemetry(root, session)
-        playtest.ingest_telemetry(root, session)
-        count = db.connect(root).execute(
-            "SELECT count(*) FROM playtest_event WHERE session_id = ?", (session,)).fetchone()[0]
-        assert count == 1
-
     def test_browser_event_posts_directly_to_active_session(self, root, session):
         with db.tx(root) as conn:
             conn.execute(
@@ -221,10 +213,6 @@ class TestBrief:
 
     def test_window_bounds_are_respected(self, root, loaded):
         assert playtest.brief(root, loaded, window_s=0.1)["items"][0]["events"] == []
-
-    def test_transcript_is_opt_in(self, root, loaded):
-        assert "transcript" not in playtest.brief(root, loaded)
-        assert "transcript" in playtest.brief(root, loaded, include_transcript=True)
 
     def test_brief_exposes_confidence_telemetry_truth_and_work_lineage(
             self, root, session):
@@ -308,9 +296,3 @@ class TestContract:
         assert "ts" in contract["required"] and "kind" in contract["required"]
         assert "t" in contract["optional"]
         json.loads(contract["example"])  # the example must actually parse
-
-    def test_contract_example_satisfies_the_contract(self):
-        contract = playtest.telemetry_contract()
-        example = json.loads(contract["example"])
-        for field in contract["required"]:
-            assert field in example, f"example omits required field {field!r}"

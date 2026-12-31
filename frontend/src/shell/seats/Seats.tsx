@@ -154,9 +154,7 @@ const recall = (k: string, fallback: string) => {
 
 declare global {
   interface Window {
-    /* seats/_core.js still owns this object for BGWS and SeatStage; this screen
-       only replaces its `select`. */
-    SeatShell?: { select?(role: string): void } & Record<string, unknown>;
+    SeatShell?: { select?(role: string): void };
   }
 }
 
@@ -201,24 +199,16 @@ export function Seats() {
     setUrlParams({ seat: role, seat_tab: null });
   }
 
-  /* THE OLD SHELL'S ONE PUBLIC VERB, KEPT ALIVE.
-     chatlive.js calls SeatShell.select("director") to jump the user to a seat,
-     and seats/_core.js still defines it — but its DOM (#seat-subnav,
-     #seat-body) is gone, so the call would land on nothing and the jump would
-     silently do nothing. Re-pointing it here keeps that one caller working
-     without _core.js knowing React exists. Registered while this screen is
-     mounted and handed back on unmount, so the classic implementation is never
-     permanently clobbered. */
+  /* SeatShell.select(role) is how the delegation graph and the chat pane jump
+     to a seat from outside React. */
   useEffect(() => {
-    const prev = window.SeatShell;
     window.SeatShell = {
-      ...(prev || {}),
       select: (role: string) => {
         window.setWorkspace?.("seats");
         if (BODIES[role]) pickSeat(role);
       },
     };
-    return () => { window.SeatShell = prev; };
+    return () => { delete window.SeatShell; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   function pickTab(id: string) {

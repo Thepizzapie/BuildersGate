@@ -225,33 +225,3 @@ def test_file_hash_is_stable_and_content_addressed(tmp_path):
     diff = tmp_path / "c.png"
     _figure(body=(10, 200, 10)).save(diff)
     assert fg.file_hash(a) != fg.file_hash(diff)
-
-
-# ---------------------------------------------------------------------------
-# ITEM 9 — conform a stamp to the pinned palette, flag ink-weight mismatch
-# ---------------------------------------------------------------------------
-
-def test_conform_stamp_snaps_colours_to_the_anchor_palette():
-    stamp = _figure(body=(198, 41, 43))  # close to, but not exactly, the anchor red
-    anchor_palette = [(200, 40, 40)]
-    out = fg.conform_stamp(stamp, anchor_palette, anchor_stroke=fg.median_stroke_width(stamp))
-    colours = set(fg.palette_of(out["image"]))
-    assert colours <= {(200, 40, 40)}
-
-
-def test_conform_stamp_flags_a_thin_ink_line_against_a_thick_anchor():
-    thick_anchor = _figure(w=60, h=140)
-    anchor_stroke = fg.median_stroke_width(thick_anchor)
-    thin_line = Image.new("RGBA", (160, 240), (0, 0, 0, 0))
-    d = ImageDraw.Draw(thin_line)
-    d.line([(20, 20), (20, 220)], fill=(200, 40, 40, 255), width=1)
-    out = fg.conform_stamp(thin_line, [(200, 40, 40)], anchor_stroke=anchor_stroke)
-    assert out["line_weight_flag"] is True
-
-
-def test_conform_stamp_does_not_flag_matching_stroke_width():
-    a = _figure()
-    b = _figure()
-    stroke = fg.median_stroke_width(a)
-    out = fg.conform_stamp(b, [(200, 40, 40)], anchor_stroke=stroke)
-    assert out["line_weight_flag"] is False

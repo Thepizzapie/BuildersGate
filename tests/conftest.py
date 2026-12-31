@@ -152,6 +152,38 @@ def anyio_backend():
     return "asyncio"
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _migrate_once():
+    """Every NEW database in the run is a copy of one that is already migrated.
+
+    Replaying every migration takes 70 ms and hundreds of tests make projects
+    of their own. Only an empty database with the real migration list takes the
+    copy, so a test that starts from an old version, or swaps the list, still
+    runs the real thing (tests/store/test_db_migrations.py).
+    """
+    import sqlite3
+    import threading
+
+    real, steps = db._migrate, tuple(db._MIGRATIONS)
+    made = sqlite3.connect(":memory:", check_same_thread=False)
+    real(made)
+    lock = threading.Lock()
+
+    def migrate(conn):
+        empty = not conn.execute("SELECT count(*) FROM sqlite_master").fetchone()[0]
+        if (empty and conn.execute("PRAGMA user_version").fetchone()[0] == 0
+                and tuple(db._MIGRATIONS) == steps):
+            with lock:
+                made.backup(conn)
+            conn.execute("PRAGMA journal_mode = WAL")
+        real(conn)
+
+    db._migrate = migrate
+    yield
+    db._migrate = real
+    made.close()
+
+
 @pytest.fixture(scope="session")
 def _seed_project(tmp_path_factory):
     """One initialised project, built once for the whole run.

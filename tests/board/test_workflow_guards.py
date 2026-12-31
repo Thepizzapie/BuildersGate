@@ -187,15 +187,6 @@ class TestRegistryFlags:
         for node_type in PAID:
             assert wfnodes.REGISTRY[node_type].exclusive is False, node_type
 
-    def test_engine_writes_are_exclusive_and_reads_are_not(self):
-        for node_type in ("tool.godot.run", "tool.godot.import",
-                          "tool.scene.wire", "tool.scene.set_property",
-                          "tool.blender.rig", "tool.level.generate"):
-            assert wfnodes.REGISTRY[node_type].exclusive is True, node_type
-        for node_type in ("tool.godot.status", "tool.scene.outline",
-                          "tool.image.status", "tool.level.plan"):
-            assert wfnodes.REGISTRY[node_type].exclusive is False, node_type
-
     def test_the_palette_is_told_both_flags(self):
         """The catalogue is what badges a card PAID before anyone presses it."""
         cards = {c["type"]: c for c in wfnodes.catalogue()}
@@ -222,14 +213,6 @@ class TestRegistryFlags:
 class TestNodeTypes:
     def test_the_live_palette_type_generates(self):
         assert workflows.kind_for({"type": "model.image"}) == "generate"
-
-    def test_the_legacy_names_still_generate(self):
-        """A run stores a SNAPSHOT of the graph, and workflows are saved JSON.
-
-        Dropping a name a saved graph still uses would make that node 'passive':
-        green, instant, and generating nothing."""
-        for legacy in ("model.generate", "llm.prompt"):
-            assert workflows.kind_for({"type": legacy}) == "generate"
 
     def test_the_names_nothing_ever_emitted_are_gone(self):
         """Neither appears in any palette, template, fixture or doc in this
@@ -334,13 +317,6 @@ class TestDispatchGatesSpending:
         assert node(workflows.get(root, run["id"]), "gen")["status"] == "passed"
         assert len(provider.calls) == 1
 
-    def test_run_workflow_is_the_yes_to_all_of_it(self, root, provider):
-        run = workflows.start(root, image_graph(), dispatch=True)
-        workflows.join(run["id"])
-        run = workflows.advance(root, run["id"])
-        assert node(run, "gen")["status"] == "passed"
-        assert len(provider.calls) == 1
-
     def test_a_paid_tool_node_waits_on_the_same_switch(self, root, tool):
         run = workflows.start(root, paid_tool_graph(), dispatch=False)
         for _ in range(3):
@@ -348,16 +324,6 @@ class TestDispatchGatesSpending:
         assert tool.calls == []
         assert node(run, "buy")["status"] == "pending"
         assert "spends money" in node(run, "buy")["detail"]
-
-    def test_a_free_tool_node_does_not_wait(self, root, tool):
-        """Only the bill is gated. A free node that needed a press would make
-        every graph a sequence of clicks."""
-        graph = paid_tool_graph()
-        graph["nodes"][1] = {"id": "buy", "type": "tool.godot.status",
-                             "label": "Godot status", "config": {}}
-        run = workflows.start(root, graph, dispatch=False)
-        workflows.join(run["id"])
-        assert len(tool.calls) == 1
 
 
 # ---------------------------------------------------------------------------

@@ -422,11 +422,9 @@ def generate_kit(root: str | os.PathLike[str], name: str, reference_path: str,
 SHEET_SIZE = (1536, 1024)
 SHEET_MARGIN = 16
 SHEET_LABEL = 26
-SHEET_FIGURE_W = 400
 SHEET_LAYOUT = "_sheet_layout"
 #: Sheet pixels per template pixel for the silhouettes: at most this, less
 #: when the cells are too small for it.
-SHEET_SCALE = 5.0
 SHEET_SCALE_MAX = 10.0
 SILHOUETTE_GREY = (150, 150, 150)
 #: Template px the clip grows the silhouette by, so the painted outline on
@@ -666,8 +664,7 @@ def clear_grey(piece, tol: int = 10):
 
 def slice_sheet(sheet_path: str | os.PathLike[str], layout: dict,
                 out_dir: str | os.PathLike[str],
-                chroma_rgb: tuple[int, int, int],
-                rig_height_px: int = 0) -> dict:
+                chroma_rgb: tuple[int, int, int]) -> dict:
     """Key the painted sheet and clip every silhouette back out.
 
     Each piece is found where its silhouette was drawn - registered to the
@@ -679,7 +676,6 @@ def slice_sheet(sheet_path: str | os.PathLike[str], layout: dict,
     Returns ``{parts: {slot: path}, empty, clipped, gaps, grey, scale}``:
     `empty` slots had nothing painted; `grey` slots were left mostly
     unpainted; `gaps` lists joint discs the paint does not cover.
-    `rig_height_px` is accepted for the old call shape and ignored.
     """
     import numpy as np
     from PIL import Image

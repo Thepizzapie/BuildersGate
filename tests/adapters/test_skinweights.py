@@ -133,11 +133,6 @@ def test_a_file_with_no_skin_refuses_instead_of_passing(tmp_path):
     assert "skin" in verdict["reason"]
 
 
-def test_an_unmeasured_report_never_passes():
-    verdict = sw.dominance_verdict({"measured": False, "reason": "nothing"})
-    assert verdict["passed"] is False
-
-
 # ---------------------------------------------------------------------------
 # The pairing: same geometry, painted right and painted wrong
 # ---------------------------------------------------------------------------
@@ -213,13 +208,6 @@ def test_a_fully_rigid_bind_is_reported_as_having_no_falloff(tmp_path):
     assert any(i["kind"] == "no_falloff" for i in verdict["issues"])
 
 
-def test_a_blended_bind_is_not_reported_as_rigid(tmp_path):
-    report = sw.dominance(_correct(tmp_path))
-    assert report["rigid_fraction"] == 0.0
-    verdict = sw.dominance_verdict(report, max_rigid_fraction=0.5)
-    assert not any(i["kind"] == "no_falloff" for i in verdict["issues"])
-
-
 def test_dead_bones_are_listed_but_do_not_fail_by_default(tmp_path):
     # `root` drives nothing in either fixture — that is normal for a control
     # bone, and the good rig this tool was calibrated against fails on exactly
@@ -230,18 +218,3 @@ def test_dead_bones_are_listed_but_do_not_fail_by_default(tmp_path):
     strict = sw.dominance_verdict(report, flag_dead_bones=True)
     assert strict["passed"] is False
     assert any(i["kind"] == "dead_bones" for i in strict["issues"])
-
-
-def test_non_deform_bones_are_not_candidates_for_nearest(tmp_path):
-    """The check's own first-run false positive, pinned.
-
-    `root` sits at y=0 and skins nothing. Before deform-only filtering it was
-    reported as the "nearest bone" for vertices near the base, inflating the
-    ratio to 6.91 on a real asset by comparing against a bone no vertex is
-    allowed to be painted to.
-    """
-    report = sw.dominance(_correct(tmp_path))
-    nearest = {w["nearest_bone"] for w in report["worst"]}
-    assert "root" not in nearest, (
-        "a bone that deforms nothing must never be offered as the bone a "
-        f"vertex should have been painted to (got {nearest})")

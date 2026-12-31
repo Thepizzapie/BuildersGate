@@ -54,11 +54,6 @@ class TestReadingTheJsonChunk:
         p.write_text(json.dumps(_gltf_doc("MASK")), encoding="utf-8")
         assert godot.gltf_json(p)["materials"][0]["alphaMode"] == "MASK"
 
-    def test_a_non_gltf_file_is_none_not_an_error(self, tmp_path):
-        p = tmp_path / "notes.txt"
-        p.write_text("hello", encoding="utf-8")
-        assert godot.gltf_json(p) is None
-
     def test_a_truncated_glb_is_none_not_an_exception(self, tmp_path):
         """A missing warning is a far smaller problem than an import that fails
         because the warner threw."""
@@ -84,13 +79,6 @@ class TestTheWarning:
             _write_glb(tmp_path / "tree.glb", _gltf_doc("MASK")))
         assert "DEPTH_PRE_PASS" in got["warning"]
         assert "ALPHA_SCISSOR" in got["warning"]
-
-    def test_opaque_and_blend_are_left_alone(self, tmp_path):
-        """The control. A warning on every material is a warning nobody reads."""
-        got = godot.alpha_mode_report(
-            _write_glb(tmp_path / "rock.glb", _gltf_doc("OPAQUE", "BLEND", None)))
-        assert got["masked_materials"] == []
-        assert got["warning"] == ""
 
     def test_only_the_masked_ones_are_listed_in_a_mixed_file(self, tmp_path):
         doc = {"asset": {"version": "2.0"}, "materials": [

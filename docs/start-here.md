@@ -16,8 +16,8 @@ Builders Gate is one of those, for game development in Godot, on the web
 (vite + TypeScript) or in Unity (adopted, compiled, tested and photographed
 through the editor).
 It runs as a local
-process over stdin and stdout: no network service, no account, no cloud. Close
-to 200 tools, including `godot_run`, `image_sprites`, `bible_add`, `asset_lock`
+process over stdin and stdout: no network service, no account, no cloud. Over
+350 tools, including `godot_run`, `image_sprites`, `bible_add`, `asset_lock`
 and `playtest_start`. Each game gets one SQLite file at `.bgate/game.db` that
 travels with the repo.
 
@@ -38,7 +38,7 @@ This is more machinery than a small project needs.
 
 | Term | Meaning |
 |---|---|
-| **Seat** | A fixed job title an agent adopts for a session. Eight of them: director, narrative, gameplay, tech, art, audio, cinematic, qa. A seat is an identity, not a process: a session sets `BGATE_SEAT=art` and inherits art's mission and writable paths. |
+| **Seat** | A fixed job title an agent adopts for a session. Nine of them: director, narrative, gameplay, level, tech, art, audio, cinematic, qa. A seat is an identity, not a process: a session sets `BGATE_SEAT=art` and inherits art's mission and writable paths. |
 | **Lane** | The glob patterns a seat normally writes. Art's are `game/assets/**`, `blender/**`, `art/**`; gameplay's are `game/scripts/**`, `game/scenes/**`. Advisory by default: an out-of-lane write lands and is reported to you rather than refused (`BGATE_LANES=block` restores hard enforcement). The hard boundary is the project itself, a dispatched agent cannot touch files outside the game it was dispatched for. |
 | **Lock** | A claim on one binary file. Text merges, a `.blend` does not. `asset_lock` before editing, `asset_release` after. A held lock errors instead of queueing, so the second agent goes and does something else. |
 | **Work item** | One unit of queued work: seat, title, brief, status. A database row. Filing one costs nothing and starts nothing. |
@@ -173,7 +173,7 @@ it is not.
 
 ### 4. Write the bible before you build anything
 
-In a Claude session, or in the dashboard's World Bible view, write down:
+In a Claude session, or in the dashboard's World authoring screen, write down:
 
 - Your **pillars**: the three or four things the game is about.
 - The **core loop**: what the player does over and over.
@@ -185,9 +185,9 @@ the image prompts.
 
 ### 5. Do one thing, end to end
 
-File a small work item, dispatch it from the dashboard, watch it in the Agents
-view, then read the diff. Ask Claude to file this, or type it into the queue
-form:
+File a small work item, dispatch it from the dashboard, watch it on the
+Orchestration screen, then read the diff. Ask Claude to file this, or type it to
+the director on that screen:
 
 - **Seat:** `gameplay`
 - **Title:** Add a double jump
@@ -292,7 +292,7 @@ Once you are past the first hour, a day looks like this:
    only summarises.
 2. Split the work. Dependent pieces go in one `queue_add_chain`, not separate
    `queue_add` calls with different priorities.
-3. Dispatch from the dashboard and watch the Agents view. You can type at a
+3. Dispatch from the dashboard and watch the Orchestration screen. You can type at a
    running agent.
 4. Re-read `queue_list` after every `queue_complete`. Closing a chain link
    releases the next one, so the board moves while you are reading it.
@@ -350,8 +350,8 @@ looks like from outside.
 
 ## Stopping agents
 
-One control stops everything, from the dashboard's red `stop all` button in the
-Agents console, or from a terminal when the dashboard is wedged:
+One control stops everything: `Stop everything` under Settings, Running agents in the
+dashboard, or from a terminal when the dashboard is wedged:
 
 ```bash
 bgate panic
@@ -374,7 +374,7 @@ off and re-queue it.
 
 | Backstop | Default | What it catches |
 |---|---|---|
-| Runtime ceiling | 30 min (`max_runtime_s`) | a run that never finishes |
+| Runtime ceiling | about 2 h 45 min (`max_runtime_s`) | a run that never finishes |
 | Hard runtime cap | 2 h (`BGATE_MAX_RUNTIME_S`) | a project with its runtime set to 0 |
 | Stall timeout | 25 min (`BGATE_STALL_S`) | a hung session: alive, silent, holding a slot |
 | Concurrency cap | 4 agents (`max_concurrent`) | the whole fleet at once |

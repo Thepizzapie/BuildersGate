@@ -58,6 +58,9 @@ from pathlib import Path
 from bgate_core.board import activity as _activity
 from bgate_core.board import gitwork as _gitwork
 from bgate_core.board import queue as _queue
+from bgate_core.board.agentlog import final_tokens as _tokens
+from bgate_core.board.agentlog import read_events as _read_events
+from bgate_core.board.agentlog import turn_model as _model_of
 from bgate_core.store import settings as _settings
 from bgate_ui.agents import runners as _runners
 
@@ -922,56 +925,6 @@ def status(root) -> dict:
 def _user_msg(text: str) -> str:
     return json.dumps({"type": "user", "message": {
         "role": "user", "content": [{"type": "text", "text": text}]}}) + "\n"
-
-
-def _read_events(entry: dict) -> list[dict]:
-    """Forward from a byte cursor, partial last line carried over — the same
-    tail-the-log read every stream consumer in this repo uses."""
-    try:
-        with open(entry["log"], "rb") as fh:
-            fh.seek(entry["scan_pos"])
-            chunk = entry["rem"] + fh.read()
-            entry["scan_pos"] = fh.tell()
-    except OSError:
-        return []
-    lines = chunk.split(b"\n")
-    entry["rem"] = lines.pop()
-    out = []
-    for line in lines:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            ev = json.loads(line)
-        except (ValueError, TypeError):
-            continue  # the CLI also writes plain stderr into this file
-        if isinstance(ev, dict):
-            out.append(ev)
-    return out
-
-
-def _tokens(ev: dict) -> dict:
-    usage = ev.get("usage")
-    if not isinstance(usage, dict):
-        return {}
-
-    def n(key: str) -> int:
-        try:
-            return max(0, int(usage.get(key) or 0))
-        except (TypeError, ValueError):
-            return 0
-
-    return {"input": n("input_tokens"), "output": n("output_tokens"),
-            "cache_read": n("cache_read_input_tokens"),
-            "cache_write": n("cache_creation_input_tokens")}
-
-
-def _model_of(ev: dict) -> str:
-    usage = ev.get("modelUsage")
-    if isinstance(usage, dict) and usage:
-        return max(usage, key=lambda k: (usage[k] or {}).get("outputTokens", 0)
-                   if isinstance(usage[k], dict) else 0)
-    return str(ev.get("model") or "")
 
 
 def _context_limit(ev: dict) -> int:

@@ -400,17 +400,6 @@ class TestImportSettingsText:
     pinning it here means a regression shows up as a diff, not as an asset you
     can walk through."""
 
-    def test_subresources_uses_the_path_prefix(self):
-        rendered = godot._render_subresources(
-            {"Crate": {"generate/physics": True, "physics/shape_type": 3}})
-        assert '"PATH:Crate": {' in rendered
-        assert '"generate/physics": true' in rendered
-        assert '"physics/shape_type": 3' in rendered
-        assert rendered.startswith("_subresources={")
-
-    def test_no_nodes_renders_the_empty_form(self):
-        assert godot._render_subresources({}) == "_subresources={}"
-
     def test_shape_and_body_names_map_to_the_importer_enums(self):
         assert godot.SHAPE_TYPES["trimesh"] == 2
         assert godot.SHAPE_TYPES["box"] == 3

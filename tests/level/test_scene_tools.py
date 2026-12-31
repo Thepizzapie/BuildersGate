@@ -117,14 +117,12 @@ def test_force_is_the_deliberate_override(client, root, game):
 def test_reads_report_the_lock_so_the_builder_can_say_so_first(client, root, game):
     """Learning the file is claimed at `apply`, after twenty staged drags, is
     learning it too late for the information to be worth anything."""
-    for url in ("/api/scene/tree?scene=res://scenes/main.tscn",
-                "/api/scene/outline?scene=res://scenes/main.tscn",
+    for url in ("/api/scene/outline?scene=res://scenes/main.tscn",
                 "/api/scene/render?scene=res://scenes/main.tscn"):
         assert client.get(url).json()["lock"] is None
 
     assets.lock(root, "game/scenes/main.tscn", "gameplay", owner="item-7")
-    for url in ("/api/scene/tree?scene=res://scenes/main.tscn",
-                "/api/scene/outline?scene=res://scenes/main.tscn",
+    for url in ("/api/scene/outline?scene=res://scenes/main.tscn",
                 "/api/scene/render?scene=res://scenes/main.tscn"):
         assert client.get(url).json()["lock"]["seat"] == "gameplay"
 

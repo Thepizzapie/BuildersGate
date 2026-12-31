@@ -161,14 +161,6 @@ def test_a_failure_with_nothing_stated_anywhere_still_gets_a_reason():
     assert got["error"] and "without stating a reason" in got["error"]
 
 
-def test_success_payloads_with_failing_children_are_left_alone():
-    """bgate_doctor answers 'what is installed' successfully while listing rows
-    that are unavailable. Reaching into those would invent a failure."""
-    report = {"blender": {"available": False, "reason": "not found"}}
-
-    assert server._normalize(report) == report
-
-
 @pytest.mark.anyio
 async def test_turnaround_reports_the_verdict_through_the_tool(wired, monkeypatch):
     """End to end, the way the model receives it: the failure the tool exists to

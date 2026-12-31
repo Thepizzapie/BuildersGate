@@ -34,11 +34,6 @@ import os
 from pathlib import Path
 from typing import Optional
 
-#: A run that wrote at least this many project files probably got somewhere. It
-#: is a threshold for the WORDING of the recommendation, never for skipping the
-#: inspection: the inspection is free and the retry is not.
-SUBSTANTIAL_FILES = 1
-
 #: Paid artifacts that landed. Regenerating one of these is paying twice for a
 #: file that is already sitting there correct.
 PAID_STATUSES = ("candidate", "approved", "integrated")
@@ -171,25 +166,3 @@ def brief_note(root: str | os.PathLike[str], item_id: int,
             lines.append(f"  {row['path']} [{row['status']}]{mark}")
     lines.append("If it is all present and correct, say so and close the item.")
     return "\n".join(lines)
-
-
-def ceilings(item: dict) -> dict:
-    """The two INDEPENDENT ceilings, side by side, and which one bit.
-
-    ``max_runtime_s`` and the turn ceiling are unrelated numbers. An item can
-    survive one and die on the other, so raising the clock buys nothing for a
-    run that then dies on turns — and "raise the ceiling" was the reflex.
-    Reporting them together is what makes that visible at the moment somebody
-    is about to reach for it.
-    """
-    return {
-        "max_runtime_s": item.get("max_runtime_s"),
-        "num_turns": item.get("num_turns"),
-        "total_cost_usd": item.get("total_cost_usd"),
-        "note": ("these ceilings are independent of one another. Raising the "
-                 "clock does nothing for a run that died on turns, and raising "
-                 "turns does nothing for one that died on the clock. Before "
-                 "raising either, inspect() what the run already delivered — a "
-                 "retry that regenerates finished work costs more than the "
-                 "ceiling did."),
-    }

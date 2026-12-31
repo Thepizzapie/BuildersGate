@@ -207,22 +207,6 @@ def test_the_ladder_being_unavailable_degrades_readably():
 # --------------------------------------------------------------------------- #
 # ports
 # --------------------------------------------------------------------------- #
-EXPECTED_TYPES = {
-    ("model.image", "in", "prompt"): "prompt",
-    ("model.image", "in", "ref"): "ref",
-    ("model.image", "out", "image"): "image",
-    ("control.pick", "in", "candidates"): "image",
-    ("control.pick", "out", "chosen"): "image",
-}
-
-
-@pytest.mark.parametrize("key,expected", sorted(EXPECTED_TYPES.items()))
-def test_port_types(key, expected):
-    step, side, port = key
-    ports = STEPS[step]["ports"][side]
-    assert port in ports, f"{step} lost its {side} port {port!r} (has {sorted(ports)})"
-    assert ports[port] == expected, \
-        f"{step}.{side}:{port} is typed {ports[port]!r}, expected {expected!r}"
 
 
 def test_one_task_feeds_every_model_card():

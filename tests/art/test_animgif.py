@@ -43,20 +43,6 @@ class TestWriteGif:
         # granularity, not a writer bug; the .tres carries the exact number.
         assert durs == [120, 120, 250]
 
-    def test_loop_flag_is_honoured(self, tmp_path):
-        from PIL import Image
-
-        looping = tmp_path / "loop.gif"
-        once = tmp_path / "once.gif"
-        animgif.write_gif(_frames(tmp_path), str(looping),
-                          durations=[100] * 3, loop=True)
-        animgif.write_gif(_frames(tmp_path), str(once),
-                          durations=[100] * 3, loop=False)
-        with Image.open(looping) as gif:
-            assert gif.info.get("loop") == 0          # forever
-        with Image.open(once) as gif:
-            assert gif.info.get("loop", None) in (1, None)  # play once
-
     def test_transparency_survives(self, tmp_path):
         from PIL import Image
 

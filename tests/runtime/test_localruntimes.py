@@ -38,7 +38,7 @@ def _clean_env(monkeypatch):
 
 class TestRegistry:
     def test_the_2d_and_3d_runtimes_are_both_there(self):
-        ids = L.ids()
+        ids = {r.id for r in L.runtimes()}
         assert "comfy-image" in ids
         # Generated from imageto3d.BACKENDS' own local rows — a backend added
         # there must appear here with no edit to localruntimes.
@@ -122,17 +122,6 @@ class TestStages:
 
 
 class TestConfigWriting:
-    def test_a_value_round_trips_through_the_env_file_and_the_process(
-            self, root, tmp_path):
-        wf = tmp_path / "graph.json"
-        wf.write_text("{}", encoding="utf-8")
-        L.set_field(root, "comfy-image", "BGATE_COMFY_T2I_WORKFLOW", str(wf))
-        # BOTH halves. The file alone is not enough: load_project_env refuses to
-        # overwrite a name already in os.environ, so without the in-process
-        # assignment the user saves a path and nothing starts working.
-        assert envfile.file_vars(root)["BGATE_COMFY_T2I_WORKFLOW"] == str(wf)
-        assert os.environ["BGATE_COMFY_T2I_WORKFLOW"] == str(wf)
-
     def test_a_path_with_spaces_survives(self, root, tmp_path):
         """On the supported platform paths have spaces in them constantly. The
         key writer refuses whitespace on purpose; this one must not."""

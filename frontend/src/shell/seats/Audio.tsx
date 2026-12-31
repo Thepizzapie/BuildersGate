@@ -3,7 +3,7 @@ import { Ti } from "../Ti";
 import { Head, Nothing, Tag, Banner, ReadError } from "./prims";
 import { useJSON, useLocks } from "./api";
 import { useSeatChips } from "./chips";
-import { readJSON, mutate, pollQueue, toast } from "../../bridge";
+import { readJSON, mutate, toast } from "../../bridge";
 import type { SeatBodyProps } from "./types";
 import "./artaudio.css";
 
@@ -228,7 +228,6 @@ export function Audio({ seat, active, tab }: SeatBodyProps) {
     if (!res.ok) { toast(res.error || "could not file the work", "warn"); return; }
     const id = Number((res.data as { id?: number } | null)?.id || 0);
     setFiled((f) => ({ ...f, [r.event]: id }));
-    pollQueue();
     toast(`filed ${r.event} on the board${id ? ` as #${id}` : ""}`, "ok");
   }
 

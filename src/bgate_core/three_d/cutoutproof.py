@@ -274,11 +274,3 @@ def _game_height(scene_path) -> int:
         return int((got.get("game_fit") or {}).get("game_height_px") or 0)
     except (OSError, ValueError, TypeError):
         return 0
-
-
-def latest_proof(project_dir: str | os.PathLike[str], name: str) -> Optional[Path]:
-    shots = Path(project_dir) / ".bgate_out" / "shots"
-    if not shots.is_dir():
-        return None
-    found = sorted(shots.glob(f"rigproof-{name}-*.png"))
-    return found[-1] if found else None

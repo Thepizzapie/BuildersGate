@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import contextlib
 import glob
+import hashlib
 import json
 import os
 import re
@@ -59,6 +60,8 @@ import sys
 import time
 from pathlib import Path
 from typing import Optional
+
+from bgate_core.runtime import proc as _proc
 
 # Windows: never flash a console window out of a background call.
 _NO_WINDOW = 0x08000000 if os.name == "nt" else 0
@@ -447,21 +450,53 @@ def scripts_installed(project_dir: str | os.PathLike[str]) -> dict:
             "dir": str(base)}
 
 
+#: sha256[:16] (CRLF folded to LF) of EVERY version of each bundled script
+#: Builders Gate has shipped, OLDEST FIRST. A copy in a project that matches
+#: one of these is ours and unedited, so a LATER bundled version replaces it;
+#: a copy that is a later version than the bundled one is kept (an older bgate
+#: must never downgrade a project a newer one installed into: measured, a
+#: build without BGateBuild.WebGL reverted a project's WebGL script, 2026-11-12);
+#: anything else is the human's edit and is kept. Without this an install was frozen at the
+#: day it happened: a project scaffolded before BGateBuild.WebGL existed could
+#: never build for the web. test_every_bundled_script_is_a_known_version
+#: fails when a template changes and its hash is not added here.
+SHIPPED_HASHES: dict[str, tuple[str, ...]] = {
+    TELEMETRY_FILE: ("a3f26bc0ce697f88", "d72dd60abc9b83ae"),
+    CAPTURE_FILE: ("b669a83849984b27",),
+    AGENT_FILE: ("d16c470f99aac312", "b020c0e7ab17a2bd", "e9b1d91b689ef254"),  # #123
+    BUILD_FILE: ("6da1fda34fb2eaf9", "e6732f248718e849"),          # e673: #121's WebGL
+    EDIT_FILE: ("9d47cbdda3435ede", "339b84d04d7a64f3",            # 339b: #127's verbs
+                "ee7bfc852e751539", "cf7873dd6381dfc9"),
+}
+_SCRIPT_NAMES = {"telemetry": TELEMETRY_FILE, "capture": CAPTURE_FILE,
+                 "agent": AGENT_FILE, "build": BUILD_FILE, "edit": EDIT_FILE}
+
+
+def script_hash(path: str | os.PathLike[str]) -> str:
+    data = Path(path).read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
 def install_scripts(project_dir: str | os.PathLike[str],
                     which: tuple[str, ...] = ("telemetry", "capture")) -> dict:
-    """Copy the bundled C# into Assets/BGate/. Never overwrites an edited copy.
+    """Copy the bundled C# into Assets/BGate/, and bring every BGate script
+    already there up to the bundled version. Never overwrites an edited copy:
+    only a file whose content is a version Builders Gate shipped
+    (SHIPPED_HASHES) is replaced; an edited one is listed under `edited`.
 
     Unity generates the .meta files on its next import, so none are shipped;
     a hand-written GUID would collide the moment two projects held one.
+    Replacing a .cs keeps its .meta, so the GUID survives the update.
     """
     base = Path(project_dir)
     if not is_project(base):
         return {"action": "skipped", "why": f"no {MARKER} in {project_dir}"}
-    names = {"telemetry": TELEMETRY_FILE, "capture": CAPTURE_FILE,
-             "agent": AGENT_FILE, "build": BUILD_FILE, "edit": EDIT_FILE}
-    written, unchanged, missing = [], [], []
-    for key in which:
-        name = names.get(key)
+    written, updated, unchanged, edited, newer, missing = [], [], [], [], [], []
+    # Asked-for keys install; every BGate script already present refreshes.
+    keys = list(dict.fromkeys(list(which) + [
+        k for k, n in _SCRIPT_NAMES.items() if (base / SCRIPTS_REL / n).is_file()]))
+    for key in keys:
+        name = _SCRIPT_NAMES.get(key)
         if not name:
             continue
         source = TEMPLATE_DIR / name
@@ -470,14 +505,40 @@ def install_scripts(project_dir: str | os.PathLike[str],
             continue
         target = base / SCRIPTS_REL / name
         if target.is_file():
-            unchanged.append(str(target))
+            have, bundled = script_hash(target), script_hash(source)
+            versions = SHIPPED_HASHES.get(name, ())
+            if have == bundled:
+                unchanged.append(str(target))
+            elif have in versions:
+                at = versions.index(have)
+                # The bundled copy's place in the history; one missing from
+                # it is newer than anything listed.
+                ours = versions.index(bundled) if bundled in versions else len(versions)
+                if at < ours:
+                    shutil.copyfile(source, target)
+                    updated.append(str(target))
+                else:
+                    newer.append(str(target))
+            else:
+                edited.append(str(target))
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
         written.append(str(target))
-    action = "installed" if written else ("unchanged" if unchanged else "skipped")
-    out = {"action": action, "written": written, "unchanged": unchanged,
-           "dir": str(base / SCRIPTS_REL)}
+    action = ("installed" if written else "updated" if updated
+              else "unchanged" if (unchanged or edited or newer) else "skipped")
+    # `written` carries every file this call changed, so the callers that
+    # record tool writes see the updates too.
+    out = {"action": action, "written": written + updated, "updated": updated,
+           "unchanged": unchanged, "dir": str(base / SCRIPTS_REL)}
+    if newer:
+        # A newer Builders Gate installed these; this one leaves them alone.
+        out["newer"] = newer
+    if edited:
+        out["edited"] = edited
+        out["edited_note"] = ("these differ from every version Builders Gate "
+                              "shipped, so they were kept; delete one to get "
+                              "the current bundled copy")
     if missing:
         out["missing_from_build"] = missing
     return out
@@ -490,6 +551,23 @@ def _scratch(project_dir: Path) -> Path:
     out = project_dir / "Temp" / "bgate"
     out.mkdir(parents=True, exist_ok=True)
     return out
+
+
+def _finish(args: list, timeout: float, env: Optional[dict] = None) -> int:
+    """Run the editor to its end and return its exit code.
+
+    What it has to say goes to its -logFile. Past the limit everything it
+    started goes with it: the editor's workers outlive it, and with piped
+    output they also held the caller until they were done.
+    """
+    editor = _proc.popen(args, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         env={**os.environ, **(env or {})})
+    try:
+        return editor.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _proc.kill_tree(editor)
+        raise
 
 
 def _batch(project_dir: str, verb: list[str], *, timeout: int,
@@ -534,11 +612,7 @@ def _batch_run(project: Path, verb: list[str], *, timeout: int, stem: str,
         args.insert(1, "-nographics")
     started = time.monotonic()
     try:
-        proc = subprocess.run(args, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace",
-                              timeout=timeout, creationflags=_NO_WINDOW,
-                              env={**os.environ, **(env or {})})
-        code = proc.returncode
+        code = _finish(args, timeout, env)
         timed_out = False
     except subprocess.TimeoutExpired:
         code, timed_out = -1, True
@@ -611,10 +685,7 @@ def scaffold_prepare(dest: str | os.PathLike[str], *, timeout: int = 1200) -> di
             "-createProject", str(target), "-logFile", str(log_path)]
     started = time.monotonic()
     try:
-        proc = subprocess.run(args, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace",
-                              timeout=timeout, creationflags=_NO_WINDOW)
-        code = proc.returncode
+        code = _finish(args, timeout)
     except subprocess.TimeoutExpired:
         return {"ok": False, "timeout": True, "log_path": str(log_path),
                 "error": f"the editor did not finish creating the project "
@@ -1264,15 +1335,44 @@ def player_log_errors(log: str) -> list[str]:
     return out[:20]
 
 
+_STEP_RE = re.compile(r"^\d+(?:\.\d+)?:[+-]?[A-Za-z0-9_.]+$")
+
+
+def script_text(inputs) -> str:
+    """unity_play's `inputs` as BGATE_SCRIPT: a list (or a ';'-joined
+    string) of `seconds:action` steps, `+a` hold, `-a` release, bare
+    `a` tap. Raises ValueError naming the first malformed step, so a typo
+    is a sentence before a build, not a silently ignored press."""
+    steps = inputs.split(";") if isinstance(inputs, str) else list(inputs or [])
+    clean = [str(s).strip() for s in steps if str(s).strip()]
+    for s in clean:
+        if not _STEP_RE.match(s):
+            raise ValueError(f"bad input step {s!r}: want 'seconds:action', "
+                             "'seconds:+action' (hold) or 'seconds:-action' (release)")
+    return ";".join(clean)
+
+
 def play(project_dir: str | os.PathLike[str], *, seconds: float = 10.0,
-         scene: str = "", headless: bool = True, build_timeout: int = 1800) -> dict:
+         scene: str = "", headless: bool = True, build_timeout: int = 1800,
+         inputs=None, capture_every: float = 0.0) -> dict:
     """Build (or reuse) the player, run it for `seconds` of game time with
     telemetry on, and report what the game emitted and what it threw.
 
     The Unity answer to godot_run / web_run: proof the game RUNS, as
     against engine_check's proof that it compiles. `scene` is a Build
     Settings scene path or name to load first; empty boots the first.
+
+    `inputs` scripts presses through BGateInput (see script_text), so a
+    run can get past a title screen and drive. `capture_every` > 0 writes a
+    frame every that many game seconds (`frames` in the result): what the
+    player SAW. Capturing needs a window, so it overrides `headless`.
     """
+    try:
+        script = script_text(inputs)
+    except ValueError as exc:
+        return {"ok": False, "ran": False, "error": str(exc)}
+    if capture_every and capture_every > 0:
+        headless = False
     project = Path(project_dir)
     built = build_player(project, timeout=build_timeout)
     if not built.get("ok"):
@@ -1286,6 +1386,16 @@ def play(project_dir: str | os.PathLike[str], *, seconds: float = 10.0,
     if scene:
         # BGateAgent switches scenes; with no BGATE_AGENT_URL it does only that.
         env["BGATE_SCENE"] = scene
+    frames_dir = out_dir / f"frames_{stamp}"
+    if script or capture_every > 0:
+        # The agent quits on game time; the telemetry autoquit stays as the
+        # fallback for an older agent script that knows neither variable.
+        env["BGATE_AGENT_SECONDS"] = str(float(seconds))
+    if script:
+        env["BGATE_SCRIPT"] = script
+    if capture_every > 0:
+        env["BGATE_CAPTURE_DIR"] = str(frames_dir)
+        env["BGATE_CAPTURE_EVERY"] = str(float(capture_every))
     wall_cap = float(seconds) * 4 + 60
     started = time.monotonic()
     timed_out = False
@@ -1326,6 +1436,13 @@ def play(project_dir: str | os.PathLike[str], *, seconds: float = 10.0,
            "telemetry_path": str(telemetry), "log_path": str(log_path),
            "exe": built["exe"], "cached_build": built.get("cached", False),
            "headless": headless}
+    if capture_every > 0:
+        out["frames"] = sorted(str(p) for p in frames_dir.glob("frame_*.png"))
+        if not out["frames"] and out["ok"]:
+            out["ok"] = False
+            out["error"] = ("no frames were written; the agent script in "
+                            "Assets/BGate/ may predate capture "
+                            "(unity_install_scripts updates it)")
     if timed_out:
         out["error"] = (f"the player was still running after {wall_cap:.0f}s "
                         "of wall time and was killed")

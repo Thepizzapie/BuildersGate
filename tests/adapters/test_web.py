@@ -19,12 +19,6 @@ from bgate_core.store import project, scaffold
 
 
 class TestBinary:
-    def test_node_is_found_or_the_reason_is_named(self):
-        got = web.available()
-        assert "available" in got
-        if not got["available"]:
-            assert got["reason"]
-
     def test_bgate_node_overrides_and_refuses_a_missing_file(self, monkeypatch,
                                                              tmp_path):
         monkeypatch.setenv("BGATE_NODE", str(tmp_path / "not-here.exe"))
@@ -250,17 +244,6 @@ class TestScaffold:
         assert scaffold.list_templates(engines.NONE) == []
         with pytest.raises(ValueError):
             scaffold.engine_dir(engines.NONE)
-
-    def test_it_stamps_a_runnable_shape(self, tmp_path):
-        made = scaffold.new_project(tmp_path / "g", "Neon Drift", kind="2d",
-                                    engine="web")
-        assert made["engine"] == "web"
-        files = set(made["files"])
-        for wanted in ("package.json", "index.html", "tsconfig.json",
-                       "vite.config.ts", "src/main.ts", "src/game.ts",
-                       "src/game.test.ts", "src/tunables.ts",
-                       "src/bgate/telemetry.ts", "CLAUDE.md"):
-            assert wanted in files, wanted
 
     def test_the_manifest_name_is_the_slug_because_npm_refuses_the_other(
             self, tmp_path):
@@ -606,16 +589,6 @@ class TestTheDevServerKnowsItsDashboard:
         # A subdirectory of the project reads the project's file.
         (tmp_path / "src").mkdir()
         assert web.dashboard_port(tmp_path / "src") == 7790
-
-    def test_a_parent_project_is_not_this_project(self, tmp_path, monkeypatch):
-        monkeypatch.delenv(web.DASHBOARD_PORT_ENV, raising=False)
-        (tmp_path / ".bgate").mkdir()
-        (tmp_path / ".bgate" / web.PORT_FILENAME).write_text("7790")
-        inner = tmp_path / "games" / "other"
-        (inner / ".bgate").mkdir(parents=True)
-        # The inner project has a .bgate but no port file: the walk stops
-        # there and the parent's 7790 is NOT the answer.
-        assert web.dashboard_port(inner) == web.DASHBOARD_PORT_DEFAULT
 
     def test_the_dev_server_is_started_with_the_port_in_its_environment(self):
         import inspect

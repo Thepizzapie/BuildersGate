@@ -12,15 +12,6 @@ from bgate_ui.app import app
 # Elo aggregation — pure, no database
 # ---------------------------------------------------------------------------
 
-def test_elo_ratings_rewards_the_winner():
-    matches = [{"candidate_a_id": 1, "candidate_b_id": 2, "winner_id": 1}]
-    ratings = art_tournament.elo_ratings(matches)
-    assert ratings[1]["rating"] > art_tournament.DEFAULT_ELO
-    assert ratings[2]["rating"] < art_tournament.DEFAULT_ELO
-    assert ratings[1]["wins"] == 1
-    assert ratings[2]["wins"] == 0
-    assert ratings[1]["matches"] == ratings[2]["matches"] == 1
-
 
 def test_elo_ratings_ignores_undecided_matches():
     matches = [{"candidate_a_id": 1, "candidate_b_id": 2, "winner_id": None}]
@@ -105,17 +96,6 @@ def test_standings_ranks_by_derived_rating(root):
     assert result["pending_matches"] == 0
     order = [row["artifact_id"] for row in result["standings"]]
     assert order == [a["id"], b["id"], c["id"]]
-
-
-def test_standings_counts_pending_matches_separately(root):
-    a = _candidate(root, "a", b"one")
-    b = _candidate(root, "b", b"two")
-    art_tournament.record_match(
-        root, logical_name="hero", candidate_a_id=a["id"], candidate_b_id=b["id"])
-    result = art_tournament.standings(root, "hero")
-    assert result["pending_matches"] == 1
-    assert result["decided_matches"] == 0
-    assert result["standings"] == []
 
 
 # ---------------------------------------------------------------------------

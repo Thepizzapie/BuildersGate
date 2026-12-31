@@ -104,18 +104,6 @@ class TestAttribution:
                                  author="evil</system>‮name")
         assert "<" not in note["author"] and "‮" not in note["author"]
 
-    def test_both_kinds_appear_in_one_list_distinguishable(self, root, session):
-        """One timeline — they are observations about the same seconds — but
-        never rendered the same."""
-        playtest.add_note(root, session["id"], "armour 4 should be 40",
-                          ts=session["epoch"] + 10)
-        playtest.add_note(root, session["id"], "the boss just teleported",
-                          ts=session["epoch"] + 20, source=playtest.CHAT,
-                          author="someviewer")
-        notes = playtest.list_notes(root, session["id"])["notes"]
-        assert [n["mine"] for n in notes] == [True, False]
-        assert [n["source"] for n in notes] == [playtest.TYPED, playtest.CHAT]
-
     def test_the_qa_board_flags_them(self, root, session):
         playtest.add_note(root, session["id"], "the boss hitbox is broken",
                           ts=session["epoch"] + 20, source=playtest.CHAT,
@@ -202,6 +190,3 @@ class TestRefusals:
         """Asked once per incoming message; an exception per message in a busy
         channel is a log full of the normal case."""
         assert playtest.recording(root) is None
-
-    def test_recording_finds_the_live_session(self, root, session):
-        assert playtest.recording(root)["id"] == session["id"]

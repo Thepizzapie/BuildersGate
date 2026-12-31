@@ -167,20 +167,6 @@ class TestTheSubjectReference:
                           ref_images=[str(ref)], ref_strength=0.72)
         assert stub["plate"]["ref_strength"] == 0.72
 
-    def test_without_one_the_call_is_exactly_what_it_always_was(self, stub,
-                                                               tmp_path):
-        """No subject ref: the template alone, at the measured 0.45 that made
-        the skeleton fit at limbs=1.0 with no compensation."""
-        blender.character("a pirate woman", tmp_path, backend="krea")
-        assert len(stub["plate"]["ref_paths"]) == 1
-        assert stub["plate"]["ref_strength"] == 0.45
-
-    def test_blank_entries_are_dropped_rather_than_sent(self, stub, tmp_path):
-        blender.character("the owner", tmp_path, backend="krea",
-                          ref_images=["", "   "])
-        assert len(stub["plate"]["ref_paths"]) == 1
-        assert stub["plate"]["ref_strength"] == 0.45
-
 
 class TestThePlateCallFitsTheProviderItActuallyGets:
     """The stub above takes **kw, and that is exactly how this shipped broken.

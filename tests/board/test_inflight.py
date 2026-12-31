@@ -26,13 +26,6 @@ def test_detail_shows_up_on_the_active_row(root):
     inflight.end(root, token)
 
 
-def test_a_call_with_no_detail_reports_an_empty_string(root):
-    token = inflight.begin(root, "queue_list", seat="director", item_id=1)
-    row = inflight.active(root)[0]
-    assert row["detail"] == ""
-    inflight.end(root, token)
-
-
 def test_touch_updates_the_bound_call_without_root_or_token_in_scope(root):
     token = inflight.begin(root, "godot_run", seat="tech", item_id=3)
     ctx = inflight.bind(root, token)

@@ -8,8 +8,6 @@ reading it keeps working, and is removed in the next.
 """
 from __future__ import annotations
 
-KEYS = ("ok", "path", "usd", "provider", "model", "seconds")
-
 
 def shape(result: dict, **defaults) -> dict:
     """``result`` with every shared key present (``defaults`` fill the gaps)

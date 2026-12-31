@@ -34,7 +34,7 @@ class TestNoStudio:
         assert studio.status() == {"set": False, "ok": False, "root": None,
                                    "source": ""}
         with pytest.raises(studio.StudioError, match="no studio is set"):
-            studio.games_dir()
+            studio.modules_dir("godot")
 
     def test_init_without_a_studio_still_lands_in_the_cwd(self, tmp_path,
                                                           monkeypatch, capsys):

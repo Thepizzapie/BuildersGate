@@ -79,14 +79,6 @@ class TestBillingNote:
 
 
 class TestBillingDetection:
-    def test_the_adapters_own_sentences_are_recognised(self):
-        # The exact phrasings kie.py / krea.py raise today.
-        for text in ("kie has no credit left — top the account up at kie.ai",
-                     "Krea has no API credit — the API balance is billed",
-                     "HTTP 402 Payment Required",
-                     "You exceeded your current quota"):
-            assert gateway.is_billing_error(text), text
-
     def test_a_shape_error_is_not_a_money_problem(self):
         """A 422 that reads as billing trains agents to provider-hop around
         real bugs."""

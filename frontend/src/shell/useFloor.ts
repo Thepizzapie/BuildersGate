@@ -99,7 +99,7 @@ export function useFloor(ms = 4000, enabled = true): Floor {
 
   const refresh = useCallback(async () => {
     const [q, ag, act] = await Promise.all([
-      readJSON<{ items?: QueueItem[] }>("/api/queue", { items: [] }),
+      readJSON<{ items?: QueueItem[] }>("/api/queue?lean=1", { items: [] }),
       readJSON<{ agents?: Agent[] }>("/api/agents", { agents: [] }),
       readJSON<{ events?: Event[] }>("/api/activity?after_id=0", { events: [] }),
     ]);

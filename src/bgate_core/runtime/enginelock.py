@@ -218,14 +218,3 @@ def hold(project_dir: str | os.PathLike[str], what: str = "",
                 path.unlink(missing_ok=True)
             except OSError:
                 pass
-
-
-def clear(project_dir: str | os.PathLike[str]) -> dict:
-    """Drop a lock left by a killed run. Reports what it removed."""
-    path = lock_path(project_dir)
-    was = _read(path)
-    try:
-        path.unlink(missing_ok=True)
-    except OSError as exc:
-        return {"ok": False, "error": str(exc), "held": was}
-    return {"ok": True, "removed": bool(was), "held": was}

@@ -50,9 +50,8 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import Optional
 
-from ..art.rigmap import KNOWN_SLOTS, RigError, slot_name  # one taxonomy, 2D and 3D alike
+from ..art.rigmap import KNOWN_SLOTS  # one taxonomy, 2D and 3D alike
 
 SCHEMA_VERSION = 1
 
@@ -277,30 +276,8 @@ def delete(model: str | os.PathLike[str]) -> bool:
     return False
 
 
-# ---------------------------------------------------------------------------
-# Reading
-# ---------------------------------------------------------------------------
-def sockets_for(data: dict, node: Optional[str] = None) -> list[dict]:
-    """Sockets hung off one node, or every socket when ``node`` is omitted."""
-    if node is None:
-        return list(data.get("sockets") or [])
-    want = node_name(node)
-    return [s for s in (data.get("sockets") or []) if s.get("node") == want]
-
-
-def known_slot_hint(name: str) -> bool:
-    """Whether a socket name matches the shared 2D/3D slot taxonomy — the
-    editor uses this to suggest the known list first without REQUIRING it;
-    free-form socket names (a custom prop point, a VFX origin) are legal."""
-    try:
-        return slot_name(name) in KNOWN_SLOTS
-    except RigError:
-        return False
-
-
 __all__ = [
     "SCHEMA_VERSION", "DISPLAY_MODES", "MAX_SOCKETS", "MAX_NODE_OVERRIDES",
     "ModelError", "sidecar_path", "node_name", "socket_name", "empty",
-    "normalise", "load", "save", "delete", "sockets_for", "known_slot_hint",
-    "KNOWN_SLOTS",
+    "normalise", "load", "save", "delete", "KNOWN_SLOTS",
 ]

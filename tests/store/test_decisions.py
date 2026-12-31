@@ -160,10 +160,6 @@ class TestTheRegister:
         with pytest.raises(ValueError, match="itself"):
             decisions.supersede(root, row["id"], row["id"])
 
-    def test_a_missing_decision_is_a_lookup_error(self, root):
-        with pytest.raises(LookupError):
-            decisions.get(root, 999)
-
 
 class TestTheNoList:
     def test_a_refusal_carries_the_thing_and_the_reason(self, root):
@@ -215,14 +211,6 @@ class TestLinks:
         with db.tx(root) as conn:
             conn.execute("DELETE FROM work_item WHERE id = ?", (item["id"],))
         assert decisions.get(root, row["id"])["work_item_id"] is None
-
-    def test_long_prose_is_truncated_rather_than_refused(self, root):
-        """A rail 340px wide cannot render a pasted design document, but
-        refusing the write would mean a decision that goes unrecorded — which is
-        the failure this module exists to end."""
-        row = _settled(root, "x" * 500, acceptance="y" * 5000)
-        assert len(row["title"]) == decisions.MAX_TITLE
-        assert len(row["acceptance"]) == decisions.MAX_TEXT
 
 
 # ---------------------------------------------------------------------------

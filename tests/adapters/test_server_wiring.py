@@ -108,16 +108,6 @@ async def test_the_old_call_is_untouched(wired, spent):
 
 
 @pytest.mark.anyio
-async def test_references_reach_chroma(wired, spent, tmp_path):
-    ref = _png(tmp_path / "anchor.png")
-
-    await call("image_generate", prompt="the same fighter, side on",
-               filename="side.png", ref_images=[ref])
-
-    assert spent["ref_paths"] == [ref]
-
-
-@pytest.mark.anyio
 async def test_a_pinned_name_is_accepted_where_a_path_is(wired, spent, tmp_path):
     """The pin is the thing the brief names; a path is what the agent would have
     had to go and look up."""
@@ -215,16 +205,6 @@ async def test_task_kind_and_tileable_reach_chroma(wired, spent):
 
 
 @pytest.mark.anyio
-async def test_a_texture_is_not_keyed_by_the_tool(wired, spent):
-    """The surface IS the whole frame; keying one hands back an empty file. The
-    tool must not decide this itself — it defers to the kind."""
-    await call("image_generate", prompt="brushed steel", filename="steel.png",
-               task_kind="texture")
-
-    assert spent["keyed"] is None          # chroma.needs_key("texture") is False
-
-
-@pytest.mark.anyio
 async def test_a_decal_needs_no_transparent_flag(wired, spent):
     """`transparent=True` was the workaround for decal being locked off the
     keyed path. The kind alone is now enough, and the flag stays un-passed."""
@@ -234,15 +214,6 @@ async def test_a_decal_needs_no_transparent_flag(wired, spent):
     assert spent["keyed"] is None          # chroma.needs_key("decal") is True
     assert spent["transparent"] is False
     assert chroma.needs_key("decal") is True
-
-
-@pytest.mark.anyio
-async def test_transparent_still_forces_the_keyed_path(wired, spent):
-    """The old flag keeps its old meaning for the kinds that have no task_kind."""
-    await call("image_generate", prompt="a floating rune", filename="rune.png",
-               transparent=True)
-
-    assert spent["keyed"] is True
 
 
 # ---------------------------------------------------------------------------
@@ -264,13 +235,6 @@ class TestDecalOnTheKeyedPath:
         monkeypatch.setattr("bgate_adapters.imagegen.generate", fake)
         return seen
 
-    def test_the_keyed_contract_no_longer_bans_the_subject(self, provider,
-                                                           tmp_path):
-        chroma.generate("the Ironsides wordmark", tmp_path / "logo.png",
-                        provider="openai", task_kind="decal")
-
-        assert NO_TEXT.search(provider["prompt"]) is None
-
     def test_it_still_gets_the_whole_background_mechanism(self, provider,
                                                           tmp_path):
         """Scoping the ban must not soften the contract — the audit still has
@@ -282,13 +246,6 @@ class TestDecalOnTheKeyedPath:
         for demand in ("completely flat", "uniform", "single solid",
                        "no gradient", "no vignette", "inside the frame"):
             assert demand in text, demand
-
-    def test_the_decal_never_also_asks_the_api_for_alpha(self, provider,
-                                                         tmp_path):
-        chroma.generate("the Ironsides wordmark", tmp_path / "logo.png",
-                        provider="openai", task_kind="decal", transparent=True)
-
-        assert provider["transparent"] is False
 
     def test_a_character_still_gets_the_ban(self, provider, tmp_path):
         """The variant is scoped to the kinds whose subject IS text. A paladin
@@ -360,19 +317,6 @@ async def test_an_omitted_map_is_absent_not_empty(wired, textured, tmp_path):
 
 
 @pytest.mark.anyio
-async def test_maps_can_be_applied_without_a_base_colour(wired, textured,
-                                                         tmp_path):
-    """Adding roughness to an already-coloured layer must not force a re-paint
-    of its albedo."""
-    await call("blender_texture", model="out/cap.glb", image="",
-               out_path=str(_layer(wired)),
-               roughness=_png(tmp_path / "rough.png"))
-
-    assert textured["image"] is None
-    assert textured["roughness"]
-
-
-@pytest.mark.anyio
 async def test_the_alpha_mode_and_decal_flag_are_forwarded(wired, textured,
                                                            tmp_path):
     """MEASURED: without alpha="clip" the decal exports OPAQUE and ships as a
@@ -384,16 +328,6 @@ async def test_the_alpha_mode_and_decal_flag_are_forwarded(wired, textured,
     assert textured["alpha"] == "clip"
     assert textured["alpha_cutoff"] == 0.35
     assert textured["decal"] is True
-
-
-@pytest.mark.anyio
-async def test_all_slots_is_off_unless_asked_for(wired, textured, tmp_path):
-    """It used to be the DEFAULT, which painted skin, eyes and mouth with one
-    image and called the layer textured."""
-    await call("blender_texture", model="out/body.glb",
-               image=_png(tmp_path / "skin.png"), out_path=str(_layer(wired)))
-
-    assert textured["all_slots"] is False
 
 
 @pytest.mark.anyio

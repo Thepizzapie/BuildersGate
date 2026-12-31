@@ -133,11 +133,6 @@ class TestShell:
 
 
 class TestSeatModules:
-    def test_seat_tab_glyphs_come_from_the_icon_set(self):
-        core = (STATIC / "seats" / "_core.js").read_text(encoding="utf-8")
-        assert "BGIcon" in core
-        assert '"◆"' not in core and '"¶"' not in core
-
     def test_no_pictograph_glyphs_left_in_seat_modules(self):
         for path in sorted((STATIC / "seats").glob("*.js")):
             src = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)

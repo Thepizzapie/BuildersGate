@@ -116,6 +116,27 @@ def set(root: str | os.PathLike[str], seat: str, key: str, data: dict, *,
             VERSION_KEY: _version_of(payload)}
 
 
+def document(seat: str, key: str):
+    """``(load, save)`` for a module that keeps its state in ONE document.
+
+    ``load(root)`` answers ``{}`` for a missing or unreadable document;
+    ``save(root, doc)`` strips the version stamp and returns what was stored.
+    """
+    def load(root: str | os.PathLike[str]) -> dict:
+        try:
+            got = get(root, seat, key, {}) or {}
+        except Exception:                                        # noqa: BLE001
+            return {}
+        return got if isinstance(got, dict) else {}
+
+    def save(root: str | os.PathLike[str], doc: dict) -> dict:
+        clean = {k: v for k, v in doc.items() if k != VERSION_KEY}
+        set(root, seat, key, clean)
+        return clean
+
+    return load, save
+
+
 def list_keys(root: str | os.PathLike[str], seat: str) -> list[dict]:
     return rows(db.connect(root).execute(
         "SELECT seat, key, updated_at FROM workspace_doc WHERE seat = ? "

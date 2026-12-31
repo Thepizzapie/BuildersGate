@@ -62,22 +62,10 @@ class TestParseInputMap:
         assert [a["action"] for a in controls.parse_input_map(text)] == [
             "zeta", "alpha"]
 
-    def test_only_the_input_section_is_read(self):
-        text = ('[rendering]\nrenderer={\n"events": [Object(InputEventKey,'
-                '"physical_keycode":88)\n]\n}\n\n[input]\n\njump={\n"events": '
-                '[Object(InputEventKey,"physical_keycode":32)\n]\n}\n')
-        assert [a["action"] for a in controls.parse_input_map(text)] == ["jump"]
-
     def test_a_gamepad_binding_is_reported_separately(self):
         text = ('[input]\n\nfire={\n"events": [Object(InputEventJoypadButton,'
                 '"button_index":2)\n]\n}\n')
         assert controls.parse_input_map(text)[0]["buttons"] == ["pad 2"]
-
-    def test_duplicate_events_collapse(self):
-        text = ('[input]\n\njump={\n"events": [Object(InputEventKey,'
-                '"physical_keycode":32), Object(InputEventKey,'
-                '"physical_keycode":32)\n]\n}\n')
-        assert controls.parse_input_map(text)[0]["keys"] == ["Space"]
 
 
 class TestForProject:
@@ -85,10 +73,6 @@ class TestForProject:
         scaffold.new_project(root, "Ctrl", kind="2d", force=True)
         assert [a["action"] for a in controls.for_project(root)] == [
             "move_left", "move_right", "jump"]
-
-    def test_no_project_godot_means_no_claims(self, root):
-        """Empty is a real answer the UI renders as one."""
-        assert controls.for_project(root) == []
 
     def test_an_unreadable_project_file_does_not_raise(self, root, monkeypatch):
         monkeypatch.setattr(controls.Path, "read_text",

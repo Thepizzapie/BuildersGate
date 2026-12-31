@@ -114,7 +114,7 @@ export function useList<T>(path: string | null, ms: number, enabled: boolean):
  *  body on the page, so this asks for it slowly — the mission and the globs
  *  change when somebody edits seat config, not between frames. */
 export function useSeats(enabled: boolean): { seats: Seat[]; error?: string } {
-  const s = useJSON<{ seats: Seat[] }>("/api/state", { seats: [] }, 15000, enabled);
+  const s = useJSON<{ seats: Seat[] }>("/api/state?lean=1", { seats: [] }, 15000, enabled);
   return { seats: s.seats || [], error: s.__error };
 }
 

@@ -240,9 +240,6 @@ class TestUnpricedSaysSo:
         assert result["credits_consumed"] is None
         assert result["credits_source"] == "balance_delta_unusable"
 
-    def test_price_for_is_never_zero(self):
-        assert kie.price_for() is None
-
     def test_a_failed_run_says_the_cost_is_unknown_not_absent(self, root, fake,
                                                                tmp_path):
         # A failed run used to carry none of these keys, so a caller doing

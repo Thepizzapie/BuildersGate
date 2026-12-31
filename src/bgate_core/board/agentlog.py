@@ -252,6 +252,46 @@ def final_tokens(ev: dict) -> dict:
             "cache_write": n("cache_creation_input_tokens")}
 
 
+def turn_model(ev: dict) -> str:
+    """The model that did a held-open session's turn: the one that wrote the
+    most output. `final_model` answers for a whole dispatched run instead."""
+    usage = ev.get("modelUsage")
+    if isinstance(usage, dict) and usage:
+        return max(usage, key=lambda k: (usage[k] or {}).get("outputTokens", 0)
+                   if isinstance(usage[k], dict) else 0)
+    return str(ev.get("model") or "")
+
+
+def read_events(entry: dict) -> list[dict]:
+    """Whatever a held-open session has logged since the last look, parsed.
+
+    Forward from ``entry``'s byte cursor (``log``, ``scan_pos``, ``rem``), with
+    the possibly-partial last line carried over, so polling a long conversation
+    stays linear.
+    """
+    try:
+        with open(entry["log"], "rb") as fh:
+            fh.seek(entry["scan_pos"])
+            chunk = entry["rem"] + fh.read()
+            entry["scan_pos"] = fh.tell()
+    except OSError:
+        return []
+    lines = chunk.split(b"\n")
+    entry["rem"] = lines.pop()
+    out = []
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            ev = json.loads(line)
+        except (ValueError, TypeError):
+            continue      # the CLI also writes plain stderr into this file
+        if isinstance(ev, dict):
+            out.append(ev)
+    return out
+
+
 def final_model(ev: dict) -> str:
     """Which model actually ran, as the CLI names it - including the
     context-window suffix, which is the distinction that meters differently.

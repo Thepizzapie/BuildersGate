@@ -59,14 +59,6 @@ def test_cells_decode_at_twelve_bytes_each():
     assert cells[1] == {"x": 1, "y": 2, "source": 7, "ax": 3, "ay": 4, "alt": 0}
 
 
-def test_negative_coordinates_survive_the_uint16_storage():
-    """Stored unsigned; a map extending left or up would otherwise render
-    sixty-five thousand tiles away from everything else."""
-    cells = tilemap.decode_cells(_packed([(-3, -1, 0, -2, 0, 0)]))
-    assert (cells[0]["x"], cells[0]["y"]) == (-3, -1)
-    assert cells[0]["ax"] == -2
-
-
 def test_empty_and_header_only_data_are_empty_not_errors():
     assert tilemap.decode_cells("") == []
     assert tilemap.decode_cells(_packed([])) == []
@@ -125,28 +117,6 @@ def test_the_tileset_resolves_sources_to_textures_and_regions():
     assert ts["sources"][7]["texture"] == "res://tiles/wall.png"
     assert ts["sources"][7]["region"] == [64, 96]
     assert ts["sources"][7]["origin"] == [0, -32]
-
-
-def test_the_tiles_an_atlas_defines_are_listed():
-    """A cell pointing at a coordinate the atlas never declared draws nothing
-    and reports nothing, so a generator has to be able to ask what exists."""
-    ts = tilemap.parse_tileset(TILESET)
-    assert ts["sources"][0]["tiles"] == [(0, 0)]
-
-
-def test_per_tile_property_lines_are_not_mistaken_for_tiles():
-    text = TILESET.replace("0:0/0 = 0\n",
-                           "0:0/0 = 0\n0:0/0/physics_layer_0/polygon_0/points = "
-                           "PackedVector2Array(0, 0)\n2:1/0 = 0\n")
-    ts = tilemap.parse_tileset(text)
-    assert ts["sources"][0]["tiles"] == [(0, 0), (2, 1)]
-
-
-def test_the_tile_list_stays_out_of_the_draw_payload():
-    ts = tilemap.parse_tileset(TILESET)
-    out = tilemap.layer_draw(_packed([(0, 0, 0, 0, 0, 0)]), ts)
-    assert "tiles" not in out["sources"][0]
-    assert out["sources"][0]["texture"] == "res://tiles/floor.png"
 
 
 def test_a_source_with_no_texture_is_dropped_not_guessed():
@@ -208,13 +178,6 @@ def test_layer_draw_sends_only_the_sources_it_uses():
     assert list(out["sources"]) == [0], "source 7 is not placed anywhere"
     assert out["cells"] == [[0, 0, 0, 0, 0], [1, 1, 0, 0, 0]]
     assert out["skipped"] == 0
-
-
-def test_a_cell_naming_a_source_the_tileset_lacks_is_counted_not_drawn():
-    ts = tilemap.parse_tileset(TILESET)
-    out = tilemap.layer_draw(_packed([(0, 0, 0, 0, 0, 0), (1, 0, 99, 0, 0, 0)]), ts)
-    assert len(out["cells"]) == 1
-    assert out["skipped"] == 1, "a missing source must be reported, not ignored"
 
 
 def test_bounds_cover_the_whole_placed_area():

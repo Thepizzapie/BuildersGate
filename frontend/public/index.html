@@ -77,18 +77,6 @@
   <div data-react="shell"></div>
 
   <div class="stage">
-    <div class="statusbar">
-      <div class="crumb" id="sb-crumb">Overview</div>
-      <div class="spacer"></div>
-      <div class="schip" id="sb-agents" title="Agents currently executing a task."><span class="l"></span> <b>0</b> running</div>
-      <button class="schip" id="sb-vault" onclick="setWorkspace('assets',document.querySelector('.rail-item[data-view=&quot;assets&quot;]'))"><span class="l"></span> vault <b>-</b></button>
-      <!-- THE BELL'S SLOT MOVED TO THE 4a HEADER and must exist exactly once:
-           streamer.js finds #nt-host with getElementById, which returns the
-           FIRST in document order. With a copy here as well, which one it
-           anchored to was decided by where the shell island happens to sit in
-           the markup. The header renders the bell now
-           (frontend/src/shell/Bell.tsx). -->
-    </div>
     <div class="stage-body">
 
       <!-- THE FLOOR, one stream of everything the studio is doing, and the
@@ -188,11 +176,10 @@
            review queue, the tracked-binaries table and the detail drawer are
            all rendered from there against the same app.css classes.
 
-           TWO NODES INSIDE IT ARE STILL CLASSIC and are created by React with
-           no children so it never diffs what they contain: #asset-lib-root
-           (assetlib.js, which has its own scan endpoint and view state) and
-           #gallery (the shell's renderGallery). Both look themselves up by id
-           on every write, so they neither know nor care who made the element.
+           ONE NODE INSIDE IT IS STILL CLASSIC and is created by React with no
+           children so it never diffs what it contains: #asset-lib-root
+           (assetlib.js, which has its own scan endpoint and view state). It
+           looks itself up by id on every write.
 
            The data is NOT fetched here, pollState() below already reads
            /api/state for the whole shell and pushes it to the island's store. -->
@@ -229,19 +216,7 @@
   </div>
 </div>
 
-<div class="insp-scrim" id="insp-scrim" onclick="Inspector.close()"></div>
-<aside class="inspector" id="inspector" aria-hidden="true">
-  <div class="insp-head">
-    <div style="min-width:0;flex:1">
-      <div class="ie" id="insp-eyebrow"></div>
-      <div class="it" id="insp-title"></div>
-    </div>
-    <button class="insp-x" onclick="Inspector.close()" aria-label="Close">✕</button>
-  </div>
-  <div class="insp-tabs" id="insp-tabs"></div>
-  <div class="insp-body" id="insp-body"></div>
-</aside>
-
+<div id="offline" role="alert" hidden></div>
 <div id="lightbox" onclick="this.style.display='none'"><img id="lightimg" alt=""></div>
 <!-- The playtest review overlay is mounted on <body> by the Playtests island
      (frontend/src/views/playtests/Review.tsx) while a session is open. -->
@@ -266,7 +241,6 @@
     <p class="fr-alt">Same thing from a terminal: <code>bgate init &lt;name&gt; --kind 2d</code> - it prints the path it created.</p>
   </div>
 </div>
-<footer id="foot" style="display:none">builders gate · local floor · 127.0.0.1</footer>
 
 <!-- The event bus. Loaded before the page script so its watchers below can
      replace the timers that used to ask the server whether anything happened. -->
@@ -283,7 +257,6 @@ function setTheme(mode){
   else { root.dataset.theme = mode; }
   try { localStorage.setItem("bgate-theme", mode); } catch (e) {}
   if (window.BGDynamicTheme) BGDynamicTheme.sync();
-  syncThemeButtons();
   // Anything drawn to a <canvas> reads its colours once, at paint time, and
   // cannot resolve var(), those modules have to redraw on a ground change.
   window.dispatchEvent(new CustomEvent("bgate:theme", { detail:{ mode } }));
@@ -347,7 +320,7 @@ window.BGDynamicTheme = (() => {
     if (frame) cancelAnimationFrame(frame);
     frame = 0; clearInterval(clock); clock = 0;
     if (!active){
-      for (const name of ("--flux-px", "--flux-py", "--flux-h")) root.style.removeProperty(name);
+      for (const name of ["--flux-px", "--flux-py", "--flux-h"]) root.style.removeProperty(name);
       return;
     }
     phase(); paint();
@@ -360,64 +333,7 @@ window.BGDynamicTheme = (() => {
   return { sync };
 })();
 
-/* ── the navigation rail ──────────────────────────────────────────────────
-   Closed to 64px at rest; hover and focus-within open it, and both of those
-   are pure CSS because a nav that needs script to be readable is a nav that is
-   blank for the first frame after every reload.
-
-   The one thing script owns is the PIN. Pinning trades the overlay for a real
-   grid track - the stage genuinely narrows, and the drag handle appears
-   because there is finally a width worth dragging.
-
-   IT IS DROPPED, NOT FORGOTTEN, BELOW 1180px. At that width a held-open rail
-   is eating the thing that ran out of room. The stored preference survives the
-   resize, so the rail re-pins itself when the window grows back - a window you
-   dragged narrow for a minute must not cost you a setting. */
-const RAIL_PIN_KEY = "bgate-rail-pinned";
-const railNarrow = window.matchMedia("(max-width: 1180px)");
-
-function railPinWanted(){
-  try { return localStorage.getItem(RAIL_PIN_KEY) === "1"; } catch (e) { return false; }
-}
-function syncRailPin(){
-  const rail = document.querySelector(".rail");
-  const btn = document.getElementById("rail-pin");
-  const on = railPinWanted() && !railNarrow.matches;
-  if (rail) rail.classList.toggle("pin", on);
-  if (btn){
-    const label = on ? "Unpin - let the navigation collapse"
-                     : "Keep the navigation expanded";
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-    btn.setAttribute("aria-label", label);
-    btn.title = label;
-  }
-  // Pinning changes the width of the stage, and anything that measured itself
-  // once (canvases, the node graphs, the game frame) has to hear about it.
-  window.dispatchEvent(new Event("resize"));
-}
-function toggleRailPin(){
-  try { localStorage.setItem(RAIL_PIN_KEY, railPinWanted() ? "0" : "1"); } catch (e) {}
-  syncRailPin();
-}
-railNarrow.addEventListener("change", syncRailPin);
-syncRailPin();
-
-function syncThemeButtons(){
-  let saved = "system";
-  try { saved = localStorage.getItem("bgate-theme") || "system"; } catch (e) {}
-  document.querySelectorAll(".themebtn").forEach(b =>
-    b.classList.toggle("on", b.dataset.themeSet === saved));
-}
-
-const SEATS = {
-  director:{g:"director"}, narrative:{g:"narrative"}, gameplay:{g:"gameplay"}, tech:{g:"tech"},
-  art:{g:"art"}, audio:{g:"audio"}, qa:{g:"qa"},
-};
-// Icon by name, safe before icons.js has parsed. SEATS[x].g is a NAME now.
-const ICO = (n, size) => (window.BGIcon && BGIcon.has(n)) ? BGIcon(n, { size: size || 14 }) : "";
-const color = r => getComputedStyle(document.documentElement).getPropertyValue(`--c-${r}`) || "var(--text-2)";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let lastActivityId = 0;
 
 /* ── one path for every mutation ─────────────────────────────────────────
  * Every mutation in this shell used to be `await fetch(...)` with the response
@@ -473,7 +389,7 @@ async function mutate(path, options){
   if (!response.ok || (payload && payload.ok === false)){
     const message = payload
       ? apiError(payload, response.status)
-      : (text ? trunc(text.trim(), 300) : `request failed · ${response.status}`);
+      : (text ? text.trim().slice(0, 300) : `request failed · ${response.status}`);
     const code = (payload && ((payload.error && payload.error.code) || payload.code))
       || String(response.status);
     if (!quiet) toast(message);
@@ -571,12 +487,6 @@ function activateWorkspace(name){
   return !owners[name];   // a view with no module is already "activated"
 }
 
-/* The Agents view had a second mode, a delegation GRAPH over the kanban lanes
-, and a per-browser preference to choose between them. Both are gone with the
-   4a shell: lanes-by-seat is the Board screen now, so it is one screen with one
-   implementation rather than two that drift. agents_graph.js is no longer
-   loaded; nothing else referenced it.
-
 /* Atlas is two editors over one scan: SCENE (build the tree) and CODE (edit the
  * scripts behind it). They share the cached screenmap, so flipping between them
  * costs nothing. The choice sticks, because whichever one you were in is the
@@ -637,10 +547,6 @@ function setWorkspace(name, trigger){
       && typeof SceneBuild.deactivate === "function") SceneBuild.deactivate();
   document.querySelectorAll(".deck-view").forEach(view =>
     view.classList.toggle("active", view.id === `view-${next}`));
-  document.querySelectorAll(".rail-item").forEach(item =>
-    item.classList.toggle("active", item.dataset.view === next));
-  const crumb = document.getElementById("sb-crumb");
-  if (crumb) crumb.textContent = DECK_CRUMB[next];
   try{ localStorage.setItem("bgate-workspace", next); }catch(e){}
   // THE SHELL IS NOT THE ONLY CALLER. The vault chip, first-run, Atlas's own
   // deactivation and the restore on boot all switch decks directly, and a rail
@@ -653,100 +559,6 @@ function setWorkspace(name, trigger){
 }
 
 
-document.querySelector(".workspace-tabs")?.addEventListener("keydown", event => {
-  if (!["ArrowLeft","ArrowRight"].includes(event.key)) return;
-  const tabs = [...document.querySelectorAll(".workspace-tab")];
-  const index = tabs.indexOf(document.activeElement);
-  const delta = event.key === "ArrowRight" ? 1 : -1;
-  const next = tabs[(index + delta + tabs.length) % tabs.length];
-  event.preventDefault();
-  setWorkspace(next.dataset.view, next);
-});
-
-/* A seat is "at work" only when it has a LIVE dispatched agent right now
- * (window._liveSeats is refreshed by pollQueue from /api/agents). The old
- * "acted in the last 5 minutes" heuristic showed a seat as working long after
- * its agent finished, and a restart wiped it entirely, both misleading. */
-function isWorking(seat){
-  return !!(window._liveSeats && window._liveSeats.has(seat.role));
-}
-
-function renderFloor(seatsData){
-  window._seats = seatsData;
-  const floor = document.getElementById("floor");
-  if (!floor) return;
-  const load = window._seatLoad || {};
-  floor.innerHTML = seatsData.map(s => {
-    const working = isWorking(s);
-    const n = load[s.role] || 0;
-    const doing = s.last_activity
-      ? `${s.last_activity.kind}: ${s.last_activity.summary}`
-      : "idle - no ledger entries yet";
-    return `<button class="seatpill ${working ? "on" : ""}" style="--sc:${color(s.role)}"
-        onclick="dispatchToSeat('${s.role}')" title="${esc(doing)}${s.locks.length ? " · " + s.locks.length + " locked" : ""}">
-      <span class="sp-glyph">${ICO(SEATS[s.role]?.g, 15)}</span>
-      <span class="sp-name">${esc(s.role)}</span>
-      ${working ? `<span class="sp-dot"></span>` : ""}
-      ${n ? `<span class="sp-load">${n}</span>` : ""}
-    </button>`;
-  }).join("");
-}
-function dispatchToSeat(role){
-  if (seatSelect) seatSelect.value = role;
-  const t = document.getElementById("q-title"); if (t) t.focus();
-}
-
-/* THE LEDGER'S ELEMENT WENT WITH THE OVERVIEW DECK, AND THIS KEPT RUNNING.
-   #ledger was the Overview's activity list; the React floor replaced it and the
-   element with it. This function still ran on a 2s interval, threw on
-   `box.querySelector` against null, and had that throw swallowed by
-   pollActivity's own `catch(e){}`, so nothing was visible and nothing was
-   logged.
-
-   The expensive half is the SECOND-ORDER effect. `lastActivityId` only advanced
-   inside the loop below the throw, so it stayed 0 for the life of the tab and
-   every tick re-requested `/api/activity?after_id=0`, the entire event
-   backlog, every two seconds, growing with the project. On this project that is
-   6000+ rows a tick.
-
-   Kept rather than deleted because the cursor is the useful part: it is what
-   makes the request incremental. It advances whether or not anything is on
-   screen to draw, and the drawing is skipped when there is no host, which
-   there is not, and the floor (frontend/src/shell/Floor.tsx) reads the same
-   endpoint for itself. */
-function renderLedger(events, fresh){
-  if (!events || !events.length) return;
-  for (const e of events) lastActivityId = Math.max(lastActivityId, e.id || 0);
-  const box = document.getElementById("ledger");
-  if (!box) return;
-  if (box.querySelector(".empty")) box.innerHTML = "";
-  for (const e of events.slice().reverse()){
-    const div = document.createElement("div");
-    div.className = "line" + (fresh ? " fresh" : "");
-    const who = e.seat || "-";
-    div.innerHTML = `<span class="t">${esc((e.created_at || "").slice(11,19))}</span>` +
-      `<span class="who" style="color:${e.seat ? color(e.seat) : "var(--text-3)"}">${esc(who)}</span>` +
-      `<span class="what"><b>${esc(e.kind)}</b> ${esc(e.summary)}</span>`;
-    box.prepend(div);
-  }
-  while (box.children.length > 120) box.removeChild(box.lastChild);
-}
-
-let galleryKey = "";
-function renderGallery(previews){
-  const g = document.getElementById("gallery");
-  if (!g || !previews.length) return;
-  // Rebuild ONLY when the set changes: replacing innerHTML on every poll
-  // destroys <img> elements mid-load, so they never finish decoding.
-  const key = previews.map(p => p.rel + ":" + p.mtime).join("|");
-  if (key === galleryKey) return;
-  galleryKey = key;
-  g.innerHTML = previews.map(p => `
-    <div class="shot" onclick="show('${esc(p.rel)}')">
-      <img src="/api/preview?rel=${encodeURIComponent(p.rel)}" alt="${esc(p.name)}">
-      <div class="tag">${esc(p.name)}</div>
-    </div>`).join("");
-}
 function show(rel){
   document.getElementById("lightimg").src = "/api/preview?rel=" + encodeURIComponent(rel);
   document.getElementById("lightbox").style.display = "flex";
@@ -765,11 +577,10 @@ function show(rel){
 function showOffline(reason){
   // Blocker: the header must resolve to a DEFINITE state, never a permanent
   // "connecting…". On failure, say so plainly and offer a retry action.
-  const pl = document.getElementById("projline");
-  if (pl) pl.innerHTML = `<b>Offline</b> · ${esc(reason)} · ` +
-    `<a href="#" onclick="pollState();return false" style="color:var(--ember)">retry</a>`;
-  setConnection(false, "offline - " + reason);
-  setVault(false, null);
+  const bar = document.getElementById("offline");
+  bar.innerHTML = `<b>Offline</b> · ${esc(reason)} · ` +
+    `<a href="#" onclick="pollState();return false">retry</a>`;
+  bar.hidden = false;
 }
 /* ── first run ───────────────────────────────────────────────────────────
  * The absence case. /api/state answers 200 {project:null,hint} now, so this
@@ -787,10 +598,6 @@ function showOffline(reason){
    `hidden` guard below keeps a re-poll from re-triggering anything else. */
 function showFirstRun(hint){
   const box = document.getElementById("firstrun"); if (!box) return;
-  const pl = document.getElementById("projline");
-  if (pl) pl.textContent = "no project yet";
-  setConnection(false, "no project yet");
-  setVault(false, null);
   // STICKY, because this races the island. pollState() runs from a classic
   // script the moment the page is parsed; bgate.js is a module and therefore
   // deferred, so on a cold boot the "no project" decision is made BEFORE the
@@ -846,448 +653,26 @@ async function pollState(){
       return;
     }
     const s = await r.json();
+    document.getElementById("offline").hidden = true;
     if (!s || !s.project){ showFirstRun(s && s.hint); return; }
     hideFirstRun();
-    // THE PROJECT LINE LIVED IN THE OLD RAIL and the shell renders it now. This
-    // wrote to it unguarded, inside pollState's own try/catch, so the moment
-    // the element went, every poll threw on null.innerHTML, was caught, and
-    // reported as `showOffline("backend unreachable")`. A connected dashboard
-    // said offline and the store was never fed: the whole shell read "no
-    // project" against an /api/state that was answering 200 with one.
-    const projline = document.getElementById("projline");
-    if (projline) projline.innerHTML =
-      `<b>${esc(s.project.name)}</b> · ${esc(s.project.engine)} ${esc(s.project.dimension)} · ${esc(s.root)}`;
-    const v = s.verify;
-    setConnection(true, `connected · ${esc(s.project.name)}`);
-    setVault(v.ok, v.counts);
-    renderFloor(s.seats);
-    renderGallery(s.previews);
     // THE ASSETS DECK IS REACT (frontend/src/views/assets/). It does not fetch
     // /api/state for itself, this poll is already the shell's single reader of
     // the most expensive endpoint on the server, and a second copy would be a
-    // few hundred milliseconds out of step with the status bar drawn from this
-    // same body. So the payload is pushed, exactly where renderAssetWorkspace()
-    // and renderVault() used to be called.
+    // few hundred milliseconds out of step. So the payload is pushed.
+    // Kept as well as pushed: a local server answers before the bundle has run,
+    // and main.tsx picks this up when it does.
+    window.BGStateLast = s;
     window.BGState?.push(s);
-    // pollQueue() derives its Review lane from the candidates in here, and it
-    // runs on its own timer with no `s` of its own.
-    window._assetGroups = s.asset_groups || [];
-    const rcP = document.getElementById("rc-pt"); if (rcP) rcP.textContent = (s.sessions||[]).length;
-    document.getElementById("foot").textContent =
-      `builders gate · ${s.seats.length} seats · ${s.assets.length} binaries · canon ${s.lore.canon.length} · last poll ${new Date().toLocaleTimeString()}`;
   }catch(e){ showOffline("backend unreachable"); }
 }
 /* The play panel's controls hint (never a fighting-game scheme the template
  * does not bind) is drawn by the Playtests island from `controls` on the
  * BGState push, see frontend/src/views/playtests/PlayPanel.tsx. */
 
-/* ── two readouts, two facts ───────────────────────────────────────────────
-   These used to be one function writing the same vault state into both the
-   rail foot and the status bar, in two different vocabularies: the foot said
-   "55 drift · 71 missing · 2 pending" and the bar said "vault drift". Same
-   information twice, and nothing anywhere said what "drift" meant.
-
-   The rail foot now owns the CONNECTION (am I talking to the server, is there
-   a project). The status bar owns the VAULT, as one number, with the terms
-   spelled out on hover and a click through to the files themselves. */
-
-function setConnection(ok, text){
-  const l = document.getElementById("lamp");
-  if (l) l.className = "vlamp" + (ok ? "" : " bad");
-  const t = document.getElementById("lamptext");
-  if (t) t.textContent = text;
-}
-
-// counts: {modified, missing, pending, clean, locked}, or null when unknown.
-function setVault(ok, counts){
-  const chip = document.getElementById("sb-vault");
-  if (!chip) return;
-  const dot = chip.querySelector(".l");
-  const b   = chip.querySelector("b");
-  if (!counts){
-    if (dot) dot.className = "l warn";
-    if (b) b.textContent = "-";
-    chip.title = "Vault state unknown - not connected to a project.";
-    return;
-  }
-  const off = (counts.modified || 0) + (counts.missing || 0) + (counts.pending || 0);
-  if (dot) dot.className = "l" + (ok ? "" : " bad");
-  if (b) b.textContent = ok ? "clean" : `${off} to reconcile`;
-  chip.title = ok
-    ? `Every tracked file matches the hash recorded for it. `
-      + `${counts.clean || 0} tracked, ${counts.locked || 0} held by a seat.`
-    : `${off} tracked file(s) no longer match their record:\n`
-      + `· ${counts.modified || 0} changed on disk since the hash was taken\n`
-      + `· ${counts.missing || 0} tracked but no longer on disk\n`
-      + `· ${counts.pending || 0} tracked but never hashed yet\n`
-      + `Click to open Assets → Tracked binaries.`;
-}
-async function pollActivity(){
-  try{
-    const r = await fetch(`/api/activity?after_id=${lastActivityId}`);
-    if (!r.ok) return;
-    const data = await r.json();
-    renderLedger(data.events, lastActivityId > 0);
-  }catch(e){}
-}
-
-/* ── dispatch + play ───────────────────────────────────────────────────
-   THE QUEUE COMPOSER IS GONE and so are the three functions that served it
-   (toggleBrief, addItem, refreshAgentView). They were unreachable, every
-   caller went with the old Agents board, but each one dereferenced a deleted
-   element on its first line, which is the exact shape that bites the moment
-   somebody wires a caller back up. What replaced them is window.BGCompose,
-   published by the React console while it is mounted. */
-/* THE QUEUE COMPOSER WENT WITH THE OLD AGENTS BOARD. This populated its seat
-   <select> at the top level of the script and threw the moment the element was
-   gone, a TypeError at file scope, which skips every statement after it. The
-   function declarations below survive (they hoist), so the page looked fine and
-   the failure was silent: what actually stopped was the initialisation that
-   runs further down. Guarded rather than deleted, because the composer is
-   coming back as a React form and this is where its options come from. */
-const seatSelect = document.getElementById("q-seat");
-if (seatSelect) Object.keys(SEATS).forEach(r => {
-  const opt = document.createElement("option");
-  opt.value = r; opt.textContent = r;
-  seatSelect.appendChild(opt);
-});
-
-
-async function dispatchItem(id){
-  // The most common first-run failure lives here: "claude CLI not found on
-  // PATH" comes back as 200 {ok:false,error} and used to be discarded whole.
-  const r = await mutate(`/api/queue/${id}/dispatch`, {ok:`agent dispatched on item ${id}`});
-  if (!r.ok) return;
-  pollQueue();
-}
-async function stopItem(id){
-  const r = await mutate(`/api/queue/${id}/stop`, {ok:`item ${id} stopped`});
-  if (!r.ok) return;
-  pollQueue();
-}
-
-async function pollQueue(){
-  try{
-    const [qr, ar] = await Promise.all([fetch("/api/queue"), fetch("/api/agents")]);
-    if (!qr.ok) return;
-    const q = await qr.json();
-    const items = q.items || [];
-    const agents = ar.ok ? (await ar.json()).agents : [];
-    const live = agents.filter(a => a.state === "running").map(a => a.item_id);
-    const liveSet = new Set(live);
-    // Steer consumption feedback: the backend now reports how many injected
-    // steers the agent has actually READ (echoed back into its log). Flip the
-    // oldest still-"queued" chips to "applied" so a steer stops looking like
-    // it vanished into a black hole.
-    window._agentMeta = {};
-    agents.forEach(a => {
-      window._agentMeta[a.item_id] = a;
-      const chips = (window._steers && window._steers[a.item_id]) || [];
-      const consumed = (a.steers || 0) - (a.steers_pending || 0);
-      let seen = 0;
-      chips.forEach(c => {
-        if (c.state === "queued" || c.state === "applied"){
-          seen += 1;
-          if (c.state === "queued" && seen <= consumed) c.state = "applied";
-        }
-      });
-      const lat = (a.steer_latency_s || []);
-      if (lat.length) window._steerLat = lat[lat.length - 1];
-    });
-    // Seats that have a live agent right now, drives the floor "at work" dot.
-    window._liveSeats = new Set(items.filter(i => liveSet.has(i.id)).map(i => i.seat));
-    // Per-seat queued load for the seat strip badges.
-    const load = {};
-    items.forEach(i => { if (i.status === "queued") load[i.seat] = (load[i.seat] || 0) + 1; });
-    window._seatLoad = load;
-    if (window._seats) renderFloor(window._seats);   // refresh strip load/dots live
-    const rcA = document.getElementById("rc-agents"); if (rcA) rcA.textContent = live.length;
-    const sbA = document.getElementById("sb-agents");
-    if (sbA){ sbA.querySelector("b").textContent = live.length;
-      sbA.querySelector(".l").className = "l" + (live.length ? " warn" : ""); }
-
-    // Work items whose output is a candidate awaiting review (done → Review lane).
-    const reviewIds = new Set();
-    (window._assetGroups || []).forEach(g => (g.candidates || []).forEach(c => {
-      const wid = c.work_item && c.work_item.id; if (wid) reviewIds.add(wid);
-    }));
-
-    // Fetch live-agent activity (few, so cheap) for the Active-now step tickers.
-    const acts = {};
-    await Promise.all(items.filter(i => liveSet.has(i.id)).map(async i => {
-      try { acts[i.id] = await (await fetch(`/api/agent-activity/${i.id}`)).json(); }
-      catch(e){ acts[i.id] = null; }
-    }));
-
-    renderActive(items, liveSet, acts);
-    renderPipeline(items, liveSet, reviewIds);
-    if (_watching != null) refreshAgentView();
-  }catch(e){}
-}
-
-function _lastStep(act){
-  const steps = (act && act.steps) || [];
-  for (let k = steps.length - 1; k >= 0; k--){
-    const s = steps[k];
-    if (s.kind === "tool") return `${ICO("tech")}<b>${esc(s.name || "tool")}</b> ${esc(s.hint || "")}`;
-    if (s.kind === "result") return `→ ${esc(s.text || "")}`;
-    if (s.kind === "say" || s.kind === "steer") return esc(s.text || "");
-  }
-  return act ? "starting up…" : "connecting…";
-}
-
-function renderActive(items, liveSet, acts){
-  renderActive._last = [items, liveSet, acts];
-  const box = document.getElementById("orch-active");
-  const nEl = document.getElementById("orch-active-n");
-  if (!box) return;
-  const liveItems = items.filter(i => liveSet.has(i.id));
-  // .sec-n is the shared count chip (app.css). Empty when nothing is running,
-  // because an empty .sec-n hides itself and a pill reading "0" is furniture.
-  if (nEl){
-    nEl.textContent = liveItems.length || "";
-    nEl.className = "sec-n" + (liveItems.length ? " live" : "");
-  }
-  if (!liveItems.length){
-    box.innerHTML = `<div class="empty-card">No agents running. Dispatch a queued item below, or add work above and send it to a seat.</div>`;
-    return;
-  }
-  // Preserve whatever the user is typing into a steer box across the 3s poll.
-  const focused = document.activeElement;
-  let keepId = null, keepVal = "", keepCaret = 0;
-  if (focused && focused.classList && focused.classList.contains("steerin") && focused.id.startsWith("steer-inline-")){
-    keepId = focused.id.slice("steer-inline-".length); keepVal = focused.value; keepCaret = focused.selectionStart;
-  }
-  box.innerHTML = liveItems.map(i => {
-    const c = color(i.seat); const act = acts[i.id];
-    return `<div class="ac-card" style="--sc:${c}">
-      <div class="ac-head">
-        <span class="ac-glyph" style="color:${c}">${ICO(SEATS[i.seat]?.g, 14)}</span>
-        <span class="ac-seat" style="color:${c}">${esc(i.seat)}</span>
-        <span class="ac-id">#${i.id}</span>
-        <span class="ac-live">${(() => {
-          const m = (window._agentMeta || {})[i.id];
-          const s = m && m.last_output_s;
-          if (s == null) return "● working";
-          if (s > 300) return `⚠ no output ${Math.floor(s/60)}m`;
-          return `● working · output ${s < 60 ? s + "s" : Math.floor(s/60) + "m"} ago`;
-        })()}</span>
-      </div>
-      <div class="ac-title" title="${esc(i.brief || i.title)}">${esc(i.title)}</div>
-      <div class="ac-step">${_lastStep(act)}</div>
-      <div class="ac-foot">
-        <span class="ac-steps">${(act && act.step_count) || 0} steps</span>
-        <div class="ac-actions">
-          <button class="qbtn small ghost" onclick="watchAgent(${i.id})">expand</button>
-          <button class="qbtn small ghost" onclick="stopItem(${i.id})">stop</button>
-        </div>
-      </div>
-      ${_steerChips(i.id)}
-      <div class="ac-steer">
-        <input class="steerin" id="steer-inline-${i.id}" placeholder="steer this agent…"
-               onkeydown="if(event.key==='Enter')steerInline(${i.id})">
-        <button class="qbtn small" id="steerbtn-${i.id}" onclick="steerInline(${i.id})">steer</button>
-      </div>
-    </div>`;
-  }).join("");
-  if (keepId){
-    const el = document.getElementById(`steer-inline-${keepId}`);
-    if (el){ el.value = keepVal; el.focus(); try { el.setSelectionRange(keepCaret, keepCaret); } catch(e){} }
-  }
-}
-renderActive._refresh = function(){ if (renderActive._last) renderActive.apply(null, renderActive._last); };
-window._steers = window._steers || {};   // id -> [{text, state}]
-function _steerChips(id){
-  const list = (window._steers[id] || []).slice(-4);
-  if (!list.length) return "";
-  return `<div class="ac-pending">${list.map(s => {
-    const ic = s.state === "error" ? "⚠" : s.state === "applied" ? "✓" : s.state === "sending" ? "…" : "🧭";
-    const st = s.state === "sending" ? "sending" : s.state === "error" ? ("failed - " + esc(s.err || "?"))
-             : s.state === "applied" ? ("applied" + (window._steerLat ? ` · ${window._steerLat}s` : ""))
-             : "queued · agent reads it when its current step ends";
-    return `<div class="steerchip ${s.state}"><span class="sc-ic">${ic}</span>`
-         + `<span class="sc-txt" title="${esc(s.text)}">${esc(s.text)}</span>`
-         + `<span class="sc-st">${st}</span></div>`;
-  }).join("")}</div>`;
-}
-async function _sendSteer(id, text, inputEl){
-  text = (text || "").trim();
-  if (!text) return;
-  if (inputEl) inputEl.value = "";
-  const entry = { text, state: "sending" };
-  (window._steers[id] = window._steers[id] || []).push(entry);
-  const btn = document.getElementById(`steerbtn-${id}`); if (btn) btn.textContent = "sent";
-  renderActive._refresh && renderActive._refresh();   // paint the optimistic chip now
-  // Steering already read its response; it goes through mutate() too so the
-  // refusal ("agent is finishing; steer channel closed") reads the same as
-  // every other failure and lands in a toast as well as the chip.
-  const r = await mutate(`/api/queue/${id}/steer`, {body:{text}});
-  entry.state = r.ok ? "queued" : "error";
-  entry.err = r.error;
-  renderActive._refresh && renderActive._refresh();
-  // A queued steer lands at the agent's next turn; clear the chip once that's
-  // almost certainly happened (errors linger a bit so they're seen).
-  const ttl = entry.state === "error" ? 9000 : 18000;
-  setTimeout(() => {
-    const a = window._steers[id]; if (!a) return;
-    const k = a.indexOf(entry); if (k >= 0) a.splice(k, 1);
-    renderActive._refresh && renderActive._refresh();
-  }, ttl);
-  if (window.Inspector && Inspector.el && Inspector.el().classList.contains("open")) Inspector.render();
-}
-function steerInline(id){
-  _sendSteer(id, (document.getElementById(`steer-inline-${id}`) || {}).value,
-             document.getElementById(`steer-inline-${id}`));
-}
-
-function _pchip(i, liveSet, actions){
-  const c = color(i.seat); const isLive = liveSet.has(i.id);
-  return `<div class="pchip ${isLive ? "live" : ""}" id="work-${i.id}" style="--sc:${c}">
-    <div class="pchip-top">
-      <span class="pchip-seat" style="color:${c}">${esc(i.seat)}</span>
-      <span class="pchip-id">#${i.id}${isLive ? " ●" : ""}</span>
-    </div>
-    <div class="pchip-title" title="${esc(i.brief || i.title)}">${esc(i.title)}</div>
-    ${actions ? `<div class="pchip-act">${actions}</div>` : ""}
-  </div>`;
-}
-function _lane(cls, label, laneItems, liveSet, chipActions, cap){
-  cap = cap || 12;
-  const shown = laneItems.slice(0, cap);
-  const body = shown.map(i => _pchip(i, liveSet, chipActions ? chipActions(i) : "")).join("")
-    || `<div class="empty">-</div>`;
-  const more = laneItems.length > cap ? `<div class="lane-more">+${laneItems.length - cap} more</div>` : "";
-  return `<div class="lane ${cls}">
-    <div class="lane-head"><span>${label}</span><span class="lc">${laneItems.length}</span></div>
-    <div class="lane-body">${body}${more}</div>
-  </div>`;
-}
-function renderPipeline(items, liveSet, reviewIds){
-  const box = document.getElementById("orch-pipeline");
-  if (!box) return;
-  const queued  = items.filter(i => i.status === "queued");
-  const running = items.filter(i => liveSet.has(i.id));
-  const doneAll = items.filter(i => i.status === "done" && !liveSet.has(i.id));
-  const review  = doneAll.filter(i => reviewIds.has(i.id));
-  const done    = doneAll.filter(i => !reviewIds.has(i.id));
-  const failed  = items.filter(i => i.status === "failed");
-
-  let lanes = "";
-  lanes += _lane("queued", "Queued", queued, liveSet,
-    i => `<button class="qbtn small" onclick="dispatchItem(${i.id})">dispatch</button>`);
-  lanes += _lane("running", "Running", running, liveSet,
-    i => `<button class="qbtn small ghost" onclick="watchAgent(${i.id})">expand</button>`);
-  lanes += _lane("review", "Review", review, liveSet,
-    i => `<button class="qbtn small ghost" onclick="setWorkspace('assets')">review</button>`);
-  lanes += _lane("done", "Done", done, liveSet,
-    i => `<button class="qbtn small ghost" onclick="watchAgent(${i.id})">log</button>`);
-  if (failed.length) lanes += _lane("failed", "Failed", failed, liveSet,
-    i => `<button class="qbtn small ghost" onclick="watchAgent(${i.id})">log</button>`);
-  box.innerHTML = lanes;
-}
-
-/* ── inspector drawer: full detail + full-scroll history ─────────────── */
-const Inspector = {
-  el(){ return document.getElementById("inspector"); },
-  _poll:null, _tab:0, _tabs:[], _id:null,
-  open(){ this.el().classList.add("open"); this.el().setAttribute("aria-hidden","false");
-    document.getElementById("insp-scrim").classList.add("open"); },
-  close(){ this.el().classList.remove("open"); this.el().setAttribute("aria-hidden","true");
-    document.getElementById("insp-scrim").classList.remove("open");
-    if (this._poll){ clearInterval(this._poll); this._poll=null; } this._id=null; },
-  head(eyebrow,title){ document.getElementById("insp-eyebrow").textContent=eyebrow;
-    document.getElementById("insp-title").textContent=title; },
-  setTabs(tabs){ this._tabs=tabs; this._tab=0;
-    document.getElementById("insp-tabs").innerHTML = tabs.map((t,i)=>
-      `<button class="insp-tab ${i===0?"active":""}" onclick="Inspector.tab(${i})">${esc(t.label)}</button>`).join("");
-    this.render(); },
-  tab(i){ this._tab=i;
-    document.querySelectorAll("#insp-tabs .insp-tab").forEach((b,j)=>b.classList.toggle("active",j===i));
-    this.render(); },
-  render(){ const t=this._tabs[this._tab]; if (t) t.render(document.getElementById("insp-body")); },
-
-  async agent(id){
-    this._id=id; this.open(); this.head("Agent · item #"+id, "loading…");
-    const activity = { label:"Activity", render: async (body)=>{
-      const a = await readJSON(`/api/agent-activity/${id}`, {steps:[],running:false});
-      this.head(`Agent · item #${id}`, a.__error ? "unavailable"
-        : (a.running?"● working":"finished")+` · ${a.step_count||0} steps`);
-      if (a.__error){
-        body.innerHTML = `<div class="empty err">could not read this agent - ${esc(a.__error)}</div>`;
-        return;
-      }
-      const steer = a.running ? `<div class="steerbar" style="margin-bottom:12px">
-          <input id="steer-input" class="steerin" placeholder="steer this agent - e.g. that pose is off-model, regenerate against the ref"
-                 onkeydown="if(event.key==='Enter')steerAgent(${id})">
-          <button class="qbtn small" onclick="steerAgent(${id})">steer</button></div>` : "";
-      const rows = (a.steps||[]).map(s=>{
-        const k = s.kind==="tool"?"k-tool":s.kind==="result"?"k-result":s.kind==="steer"?"k-steer":"k-say";
-        const label = s.kind==="tool"?(s.name||"tool"):s.kind;
-        const txt = s.kind==="tool" ? `<b>${esc(s.name)}</b> <span style="color:var(--ash)">${esc(s.hint||"")}</span>` : esc(s.text||"");
-        return `<div class="insp-step ${k}"><span class="sg">${esc(label)}</span><span class="sx">${txt}</span></div>`;
-      }).join("") || '<div class="empty">no activity yet - the agent is starting up</div>';
-      const fin = a.final ? `<div class="insp-code" style="margin-top:12px;border-color:var(--good)">RESULT (${esc(a.final.subtype||"")}${a.final.cost?` · $${a.final.cost.toFixed(3)}`:""})\n${esc(a.final.text||"")}</div>` : "";
-      const art = await renderArtRail(id, a.running);
-      body.innerHTML = steer + art + `<div class="asteps" style="max-height:none">${rows}</div>` + fin;
-      SpriteAnim.mountAll(body);
-    }};
-    const rawlog = { label:"Raw log", render: async (body)=>{
-      body.innerHTML = '<div class="empty">loading full log…</div>';
-      const d = await readJSON(`/api/agent-log/${id}?tail=2000`, {lines:[]});
-      body.innerHTML = d.__error
-        ? `<div class="empty err">could not read the log - ${esc(d.__error)}</div>`
-        : `<div class="insp-code">${esc((d.lines||[]).join("\n")) || "empty log"}</div>`;
-    }};
-    this.setTabs([activity, rawlog]);
-    if (this._poll) clearInterval(this._poll);
-    this._poll = setInterval(()=>{ if (this._tab===0 && this.el().classList.contains("open")) this.render(); }, 3000);
-  },
-};
-window.Inspector = Inspector;
-
 /* ── live agent activity view ────────────────────────────────────────── */
-let _watching = null;
 function watchAgent(id){
   window.dispatchEvent(new CustomEvent("bgate:select-item", { detail: { itemId: Number(id) } }));
-}
-
-async function steerAgent(id, prefill){
-  const inp = document.getElementById("steer-input");
-  await _sendSteer(id, prefill != null ? prefill : (inp ? inp.value : ""), inp);
-}
-
-/* Like/dislike a produced sprite. Fans out server-side: dispositions the
-   artifact, saves a durable art preference the next agent reads, and (dislike, or
-   any note) steers the live agent to course-correct now. */
-window._reacted = window._reacted || {};
-async function reactArt(artId, verdict, itemId){
-  const noteEl = document.getElementById(`rxnote-${artId}`);
-  const note = noteEl ? noteEl.value.trim() : "";
-  window._reacted[artId] = { verdict, status: "…" };
-  const bar = noteEl ? noteEl.closest(".artreact") : null;
-  if (bar){ bar.classList.add("reacted");
-    bar.querySelectorAll(".rx").forEach(b => b.classList.remove("on"));
-    const b = bar.querySelector(".rx." + (verdict === "like" ? "up" : "down")); if (b) b.classList.add("on"); }
-  const setSt = t => { const s = bar && bar.querySelector(".rx-st"); if (s) s.textContent = t; };
-  setSt("…");
-  const got = await mutate(`/api/artifacts/${artId}/react`,
-                           {body:{verdict, note, item_id: itemId}});
-  if (!got.ok){
-    window._reacted[artId].status = "failed";
-    setSt("failed - " + got.error);
-    return;
-  }
-  const r = got.data || {};
-  const st = r.steered ? "steered + saved" : r.saved_preference ? "saved" : "done";
-  window._reacted[artId].status = st; setSt(st);
-  // if it steered the live agent, surface it as a queued-steer chip on its card
-  if (r.steered && window._steers){
-    (window._steers[itemId] = window._steers[itemId] || []).push({
-      text: (verdict === "dislike" ? "👎 " : "👍 ") + (note || ("feedback on " + (r.artifact||artId))),
-      state: "queued" });
-    renderActive._refresh && renderActive._refresh();
-  }
-  if (noteEl) noteEl.value = "";
 }
 
 /* Sprite-sheet player: plays a horizontal N-frame sheet in place so you can SEE
@@ -1330,59 +715,10 @@ const SpriteAnim = {
 };
 window.SpriteAnim = SpriteAnim;
 
-/* Art consistency rail: the renders THIS agent produced, each next to the
-   reference it was drawn against, with a one-click off-model steer. */
-async function renderArtRail(itemId, running){
-  const d = await readJSON("/api/artifacts", {artifacts:[]});
-  if (d.__error) return `<div class="artrail"><div class="artrail-h">renders this agent produced</div>`
-    + `<div class="empty err">could not read artifacts - ${esc(d.__error)}</div></div>`;
-  const arts = (d.artifacts||[]).filter(x => x.work_item_id === itemId);
-  if (!arts.length) return "";
-  arts.sort((a,b)=> (b.id||0)-(a.id||0));
-  const refRel = r => {
-    if (!r) return null;
-    r = String(r).replace(/\\/g,"/");
-    if (r.includes("/")) { const i = r.indexOf(".bgate"); return i>=0 ? r.slice(i) : null; }
-    return `.bgate/refs/${r}.png`;               // bare ref name -> conventional path
-  };
-  const cards = arts.slice(0,12).map(x => {
-    const cand = `/api/preview?rel=${encodeURIComponent(x.path)}`;
-    const rr = refRel((x.refs||[])[ (x.refs||[]).length>1 ? x.refs.length-1 : 0 ]);
-    const refImg = rr ? `<img class="refthumb" src="/api/preview?rel=${encodeURIComponent(rr)}" title="reference: ${esc(String((x.refs||[]).join(', ')))}">` : "";
-    const badge = x.status==="approved" ? "✓" : x.status==="rejected" ? "✕" : "•";
-    // frame count for the animated preview: from the sheet's metadata if present
-    const frames = (x.metadata && x.metadata.frames) || {};
-    const count = Object.keys(frames).length;
-    const offmsg = `Candidate "${x.logical_name}" (rev ${x.revision}) is OFF-MODEL / off-style. Regenerate it against the pinned reference - match silhouette, palette, cel-shaded 16-bit style exactly. Do NOT self-approve; run consistency_check before accepting.`;
-    // Animated player if it's a multi-frame sprite sheet; static image otherwise.
-    const preview = count > 1
-      ? `<div class="candthumb spr-mount" data-rel="${esc(x.path)}" data-count="${count}" data-fps="8" title="${esc(x.logical_name)} · ▶ ${count}f"></div>`
-      : `<img class="candthumb" src="${cand}" title="${esc(x.logical_name)} · ${esc(x.model||'')}">`;
-    return `<div class="artcard">
-      <div class="artpair">
-        ${refImg}
-        ${preview}
-      </div>
-      <div class="artmeta"><span class="artbadge s-${esc(x.status)}">${badge}</span> ${esc(x.logical_name)}${count>1?` <span class="artplay">▶ ${count}f</span>`:""} <span class="artmodel">${esc(x.producer||'')}</span></div>
-      ${(() => { const rx = (window._reacted||{})[x.id];
-        return `<div class="artreact ${rx?'reacted':''}">
-          <button class="rx up ${rx&&rx.verdict==='like'?'on':''}" title="like - keep as reference" onclick="reactArt(${x.id},'like',${itemId})">👍</button>
-          <button class="rx down ${rx&&rx.verdict==='dislike'?'on':''}" title="dislike - course-correct now + save preference" onclick="reactArt(${x.id},'dislike',${itemId})">👎</button>
-          <input class="rx-note" id="rxnote-${x.id}" placeholder="feedback → steers + saves" onkeydown="if(event.key==='Enter')reactArt(${x.id},'dislike',${itemId})">
-          <span class="rx-st">${rx?esc(rx.status||''):''}</span>
-        </div>`; })()}
-    </div>`;
-  }).join("");
-  return `<div class="artrail"><div class="artrail-h">renders this agent produced · ref ▏ candidate (playing)</div>
-    <div class="artscroll">${cards}</div></div>`;
-}
-
-
 /* The play panel, boot/stop the build, the recorder's start/stop, the
  * preflight and its throttling, the status poll, is the Playtests island
  * now: frontend/src/views/playtests/PlayPanel.tsx. */
 
-syncThemeButtons();
 let initialWorkspace = "overview";
 try{ initialWorkspace = localStorage.getItem("bgate-workspace") || "overview"; }catch(e){}
 if (!DECK_CRUMB[initialWorkspace]) initialWorkspace = "overview";
@@ -1394,13 +730,8 @@ document.addEventListener("DOMContentLoaded", () => activateWorkspace(initialWor
 /* THE TIMERS ARE GONE; THE BUS DOES THE NOTICING. Each watcher runs now, on
    every matching event (coalesced), on reconnect, and on a slow safety timer
    for what no event describes. (The recorder's own watcher lives in the
-   Playtests island, PlayPanel.tsx, on the same playtest.* kinds.)
-   pollActivity reads the activity LEDGER, which
-   is wider than the event bus, so it listens to everything and keeps a timer. */
+   Playtests island, PlayPanel.tsx, on the same playtest.* kinds.) */
 BGEvents.watch(pollState, { kinds: ["*"], every: 30000 });
-BGEvents.watch(pollActivity, { kinds: ["*"], every: 30000 });
-BGEvents.watch(pollQueue, { kinds: ["item.*", "chain.*", "agent.*", "dispatch.*",
-                                     "playtest.*"], every: 30000 });
 </script>
 
 <!-- askText / askConfirm / askPick are React now (frontend/src/ask.tsx) and

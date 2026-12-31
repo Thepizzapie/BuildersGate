@@ -18,7 +18,7 @@ import hashlib
 import sys
 import urllib.request
 
-sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent / "src"))
 
 from bgate_core.runtime import toolbin      # noqa: E402
 

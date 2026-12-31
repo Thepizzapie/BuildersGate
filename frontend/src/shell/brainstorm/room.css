@@ -555,15 +555,6 @@
   font: 500 11px/1.7 var(--mono); color: var(--text-3);
 }
 
-/* The rule, at the foot, where the roster ends. It is the sentence the design
-   hangs on, so it gets the space a paragraph gets and not a tooltip. */
-.bg4-rule {
-  margin-top: auto; display: flex; align-items: flex-start; gap: 9px; flex: none;
-  padding: 12px 14px; border-top: 1px solid var(--line);
-  font: 500 10px/1.6 var(--mono); color: var(--text-2);
-}
-.bg4-rule .ti { margin-top: 2px; flex: none; color: var(--text-3) }
-
 /* WHO IS IN THAT ROOM, in the rail — a row of seat-coloured dots above the
    meta line. Sized to read as a group at a glance rather than as five separate
    marks; the room's own state dot stays on the meta line below, because "is

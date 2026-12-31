@@ -64,15 +64,6 @@ def test_a_three_deep_chain_collapses_to_the_outermost_family():
     assert set(out.values()) == {"hero"}
 
 
-def test_absorbing_does_not_merge_families_that_only_share_a_category():
-    """prop_copier and prop_conference_table extend nothing of each other's —
-    the absorb rule is prefix containment, not a shared first token."""
-    out = library.group_stems([
-        "prop_copier_ne", "prop_copier_se",
-        "prop_conference_table_ne", "prop_conference_table_se"])
-    assert set(out.values()) == {"prop_copier", "prop_conference_table"}
-
-
 def test_a_tiny_sub_family_is_absorbed_by_the_family_it_extends():
     """The two dual-wield frames agree on a longer prefix than the other nine —
     left alone that makes a second 'weapon' out of two frames of the first."""
@@ -420,36 +411,3 @@ def test_a_project_with_no_artifacts_still_has_a_library(client):
 # ---------------------------------------------------------------------------
 # The UI actually ships it
 # ---------------------------------------------------------------------------
-def test_the_library_panel_is_loaded_and_owns_the_assets_view():
-    from pathlib import Path
-
-    root = Path(__file__).resolve().parents[2]
-    # Source tree; bgate_ui/static is the build output of frontend/public.
-    static = root / "frontend" / "public"
-    html = (static / "index.html").read_text(encoding="utf-8")
-    assert 'src="/static/assetlib.js"' in html
-    assert 'assets: "AssetLib"' in html, "the assets view must activate the panel"
-    js = (static / "assetlib.js").read_text(encoding="utf-8")
-    assert "/api/assets/library" in js
-
-    # THE HOST MOVED, THE CONTRACT DID NOT. The assets deck is a React island
-    # (frontend/src/views/assets/) and it is what renders #asset-lib-root now —
-    # empty, and never diffed — so assetlib.js still finds the element it has
-    # always written to. Asserted against the BUILT bundle, because a source
-    # tree whose dist/ has not been rebuilt is exactly the failure this catches:
-    # the panel would have no host at runtime.
-    # EVERY CHUNK: the shell is code-split, so the assets deck is its own lazy
-    # file (bgate-Assets.js) rather than text in the entry bundle. What this
-    # asserts is that the panel ships, and the app is the directory.
-    dist = root / "src" / "bgate_ui" / "static" / "dist"
-    assert (dist / "bgate.js").is_file(), (
-        "no built bundle — run `cd frontend && npm run build`")
-    bundle = "\n".join(chunk.read_text(encoding="utf-8", errors="replace")
-                        for chunk in sorted(dist.glob("*.js")))
-    assert 'id="asset-lib-root"' in html or "asset-lib-root" in bundle, \
-        "assetlib.js has nothing to render into"
-    assert 'data-react="assets"' in html, "the assets deck must mount its island"
-    # The review queue is still reachable — this replaced the grid, not the
-    # approve/reject workflow behind it.
-    assert "asset-grid" in bundle
-    assert "openAssetDrawer" in js

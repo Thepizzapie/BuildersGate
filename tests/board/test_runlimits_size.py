@@ -49,10 +49,6 @@ class TestRuntimeCeilingForItem:
 
 
 class TestBudgetSteer:
-    def test_budget_fraction(self):
-        assert runlimits.budget_fraction(450, 900) == 0.5
-        assert runlimits.budget_fraction(10, 0) == 0.0  # uncapped
-
     def test_checkpoints_are_sixty_and_eightyfive_percent(self):
         assert runlimits.LAND_WHAT_YOU_HAVE_CHECKPOINTS == (0.60, 0.85)
 

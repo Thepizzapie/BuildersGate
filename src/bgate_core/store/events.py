@@ -291,20 +291,6 @@ def cursor_set(root: str | os.PathLike[str], consumer: str, seq: int) -> None:
         pass
 
 
-def cursors(root: str | os.PathLike[str]) -> list[dict]:
-    """Every known subscriber and its position — what makes a stuck consumer
-    visible instead of being inferred from events that stopped arriving."""
-    out: list[dict] = []
-    try:
-        keys = _ws.list_keys(root, CURSOR_SEAT)
-    except Exception:
-        return out
-    for row in keys:
-        out.append({"consumer": row["key"], "seq": cursor_get(root, row["key"]),
-                    "updated_at": row.get("updated_at") or ""})
-    return out
-
-
 def prune(root: str | os.PathLike[str], keep_days: int = 14) -> int:
     """Delete events older than ``keep_days``. Returns how many went.
 

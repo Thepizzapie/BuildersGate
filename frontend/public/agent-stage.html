@@ -227,7 +227,7 @@
     pump();
   }
 
-  j("/api/queue").then(function (q) {
+  j("/api/queue?lean=1").then(function (q) {
     (q.items || []).forEach(function (it) { itemSeat[String(it.id)] = it.seat; });
   }).catch(function () {})
     .then(function () { return Promise.all([probe(walk, "_walk.png"), probe(head, "_talk.png")]); })
@@ -236,7 +236,7 @@
       poll();
       setInterval(poll, POLL_MS);
       setInterval(function () {
-        j("/api/queue").then(function (q) {
+        j("/api/queue?lean=1").then(function (q) {
           (q.items || []).forEach(function (it) { itemSeat[String(it.id)] = it.seat; });
         }).catch(function () {});
       }, 60000);

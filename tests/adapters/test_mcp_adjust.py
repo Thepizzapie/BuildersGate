@@ -18,6 +18,7 @@ import time
 
 import pytest
 
+from bgate_core.art.chroma import key as chroma_key
 from bgate_core.board import seats
 from bgate_mcp import server
 
@@ -442,7 +443,7 @@ def _key_case(chroma, seed=7):
 def _assert_matches_reference(chroma):
     source = _key_case(chroma)
     expected = _reference_chroma_key(source.copy(), chroma)
-    got = server._chroma_key(source.copy(), chroma)
+    got = chroma_key(source.copy(), chroma)
     for i, (want, have) in enumerate(zip(expected.getdata(), got.getdata())):
         assert want[3] == have[3], f"alpha differs at {i}"
         # Band math floors where the loop floored; allow one step of slack on
@@ -468,7 +469,7 @@ def test_the_pink_pass_only_ever_adds():
     chroma = (255, 0, 255)
     source = _key_case(chroma)
     distance_only = _reference_chroma_key(source.copy(), (0, 255, 255))
-    both = server._chroma_key(source.copy(), chroma)
+    both = chroma_key(source.copy(), chroma)
     # Every pixel the CHROMA's own distance rule keyed, keyed by hand here so the
     # comparison does not lean on the implementation being tested.
     for i, px in enumerate(source.getdata()):
@@ -484,6 +485,6 @@ def test_keyed_pixels_carry_no_colour_underneath():
     from PIL import Image
 
     source = Image.new("RGBA", (8, 8), (0, 255, 0, 255))
-    keyed = server._chroma_key(source, (0, 255, 0))
+    keyed = chroma_key(source, (0, 255, 0))
 
     assert set(keyed.getdata()) == {(0, 0, 0, 0)}

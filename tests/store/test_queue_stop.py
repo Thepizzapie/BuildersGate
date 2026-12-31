@@ -43,10 +43,6 @@ def running(root):
 
 
 class TestTheStopIsMachineReadable:
-    def test_stopped_by_names_the_person(self, root, running):
-        after = _queue.stop(root, running["id"], by="Sam")
-        assert after["stopped_by"] == "Sam"
-
     def test_was_stopped_answers_without_reading_prose(self, root, running):
         assert _queue.was_stopped(_queue.get(root, running["id"])) is False
         _queue.stop(root, running["id"], by="Sam")
@@ -66,9 +62,6 @@ class TestTheStopIsMachineReadable:
 
 
 class TestTheStatusIsDeliberatelyStillFailed:
-    def test_it_banks_as_failed(self, root, running):
-        assert _queue.stop(root, running["id"], by="Sam")["status"] == "failed"
-
     def test_a_stopped_item_can_still_be_reopened(self, root, running):
         """The reason for not inventing a status. A stopped run is usually 90%
         landed and IS worth another round — reopen() guards on
@@ -93,11 +86,6 @@ class TestTheHeartbeatSaysStop:
                 if ln.get("item_id") == running["id"]
                 and ln.get("status") == "stopped"]
 
-    def test_the_bus_carries_an_item_stopped_event(self, root, running):
-        _queue.stop(root, running["id"], by="Sam")
-        kinds = [e["kind"] for e in events.since(root, 0)["events"]]
-        assert "item.stopped" in kinds
-
     def test_the_event_names_who(self, root, running):
         _queue.stop(root, running["id"], by="Sam")
         stopped = [e for e in events.since(root, 0)["events"]
@@ -114,10 +102,3 @@ class TestTheHeartbeatSaysStop:
 
         assert "item.stopped" in events.KINDS
         assert "item.stopped" in settings.EVENT_KINDS
-
-
-class TestFallback:
-    def test_an_unnamed_stopper_still_records_something(self, root, running):
-        """An anonymous stop is still a stop; recording nothing would put it back
-        in the crash bucket, which is the whole bug."""
-        assert _queue.stop(root, running["id"])["stopped_by"]

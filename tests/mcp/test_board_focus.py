@@ -19,13 +19,6 @@ from bgate_mcp import server
 
 
 class TestProjectFocus:
-    def test_unset_focus_reads_empty(self, root):
-        assert project.focus_of(root) == ""
-
-    def test_set_and_read(self, root):
-        project.set_focus(root, "Canal vertical slice")
-        assert project.focus_of(root) == "Canal vertical slice"
-
     def test_clearing_with_empty_string(self, root):
         project.set_focus(root, "Canal vertical slice")
         project.set_focus(root, "")

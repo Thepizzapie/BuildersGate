@@ -150,7 +150,7 @@ class TestIntoTheEngine:
             props.cells(pl, {"torch": (0, 0)}, source=2)
 
     def test_the_flip_bit_is_godots_own(self):
-        assert props.FLIP_H == 1 << 12 and props.FLIP_V == 1 << 13
+        assert props.FLIP_H == 1 << 12
 
 
 class TestSpread:

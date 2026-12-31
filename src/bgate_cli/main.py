@@ -1690,10 +1690,24 @@ def _cmd_library(rest: list) -> int:
     return 2
 
 
+# Commands with subcommands of their own, whose first docstring line is usage.
+_GROUPS = {"animlib": _cmd_animlib, "kit": _cmd_kit, "kits": _cmd_kit,
+           "library": _cmd_library, "lib": _cmd_library, "studio": _cmd_studio}
+# `oneshot` prints its own help; the rest are run by hooks, never by a reader.
+_OWN_HELP = ("oneshot", "hook", "session-start", "session")
+
+
 def main() -> int:
     _writable_console()
     args = sys.argv[1:]
     cmd = args[0] if args else "help"
+
+    # ASKING FOR HELP MUST NEVER RUN THE COMMAND. The parsing below reads only
+    # the flags it knows, so `adopt --help` used to adopt the current directory.
+    if cmd not in _OWN_HELP and any(a in ("-h", "--help") for a in args[1:]):
+        group = _GROUPS.get(cmd)
+        print(group.__doc__.splitlines()[0] if group else __doc__)
+        return 0
 
     if cmd == "init":
         rest = args[1:]

@@ -1,19 +1,9 @@
-"""Orchestrator / control-tower endpoints — the DIRECTOR seat's cockpit.
+"""Delegation: hand a queued item to the DIRECTOR seat to split.
 
-The director seat manages many agents at once. Most of what it needs already
-exists (/api/queue, /api/agents, /api/agent-activity); this module adds the
-two orchestration-specific endpoints:
-
-  * POST /api/orchestrator/delegate — spawn a director agent that reads a queued
-    item, decides whether it's one task or a split across seats, and delegates
-    the pieces with queue_add before completing.
-  * GET  /api/orchestrator/overview — one call: the queue grouped by seat plus
-    the live agent table, so the board can paint in a single round-trip. PAGED
-    and brief-free: it is polled every 3 seconds, and shipping every item ever
-    created (briefs and all) made the board slower the longer a project lived.
-  * GET  /api/orchestrator/lineage/{item_id} — who delegated this, and what came
-    out of it. Persisted, not remembered: the parent/child relation used to live
-    only in the browser and evaporated on reload.
+POST /api/orchestrator/delegate spawns a director agent that reads a queued
+item, decides whether it's one task or a split across seats, and delegates the
+pieces with queue_add before completing. `_lineage` is who delegated what, read
+off persisted columns; the console state carries it to the board.
 
 Never raises through to the client with a bare stack: LookupError -> 404, bad
 input -> 400. Follows the existing router auto-registration contract.
@@ -22,12 +12,11 @@ from __future__ import annotations
 
 import re
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
 from bgate_core.store import db
 from bgate_core.board import queue as _queue
 from bgate_core.board import seats as _seats
-from bgate_ui import api as _api
 from bgate_ui.agents import dispatch as _dispatch
 from bgate_ui.deps import root
 
@@ -41,25 +30,6 @@ router = APIRouter()
 # useful to the working agent anyway ("where did this task come from").
 DELEGATED_FROM = "DELEGATED-FROM: #"
 _DELEGATED_RE = re.compile(re.escape(DELEGATED_FROM) + r"(\d+)")
-
-# Fields the board actually paints. `brief` is deliberately absent — it is the
-# largest column in the table and the board renders a card, not a document.
-_CARD_FIELDS = ("id", "seat", "title", "status", "priority", "source",
-                "source_ref", "attempts", "total_cost_usd",
-                "created_at", "updated_at")
-
-_BOARD_ORDER = ("ORDER BY CASE status WHEN 'queued' THEN 0 "
-                "WHEN 'dispatched' THEN 1 WHEN 'cancelled' THEN 3 ELSE 2 END, "
-                "priority DESC, id")
-
-
-def _card(row) -> dict:
-    item = {k: row[k] for k in _CARD_FIELDS}
-    brief = row["brief"] or ""
-    item["brief_preview"] = brief[:200]
-    item["brief_len"] = len(brief)
-    return item
-
 
 def _delegate_brief(item: dict, delegate_id: int) -> str:
     """The brief handed to the spawned director agent. It instructs a genuine
@@ -166,85 +136,3 @@ def _lineage(root_dir) -> dict:
     for kids in children.values():
         kids.sort()
     return {"parents": parents, "children": children}
-
-
-@router.get("/api/orchestrator/overview")
-def overview(page: _api.Page = Depends()) -> dict:
-    """One-shot control-tower state: the queue grouped by seat + the live agent
-    table. Lets the board paint (and refresh) in a single request.
-
-    Bounded on purpose. This is polled every few seconds; an unpaged board sent
-    every work item ever created — brief text included — so the payload grew
-    without limit while the visible board stayed the same size. Items an agent
-    is currently running are always included regardless of the window: the
-    agent cards index into this map and would otherwise render as '#41'.
-    """
-    r = root()
-    conn = db.connect(r)
-    total = int(conn.execute("SELECT count(*) FROM work_item").fetchone()[0])
-    rows = conn.execute(
-        f"SELECT * FROM work_item {_BOARD_ORDER} LIMIT ? OFFSET ?",
-        (page.limit, page.offset)).fetchall()
-    items = [_card(row) for row in rows]
-
-    agents = _dispatch.status(str(r))
-    seen = {it["id"] for it in items}
-    missing = [int(a["item_id"]) for a in agents
-               if a.get("item_id") is not None and int(a["item_id"]) not in seen]
-    if missing:
-        marks = ", ".join("?" * len(missing))
-        items += [_card(row) for row in conn.execute(
-            f"SELECT * FROM work_item WHERE id IN ({marks})", missing)]
-
-    grouped: dict[str, list[dict]] = {s: [] for s in _seats.DEFAULT_SEATS}
-    for item in items:
-        grouped.setdefault(item["seat"], []).append(item)
-    by_seat = {row["seat"]: int(row["n"]) for row in conn.execute(
-        "SELECT seat, count(*) AS n FROM work_item GROUP BY seat")}
-
-    nxt = page.offset + len(rows)
-    return {
-        "queue": grouped,
-        "agents": agents,
-        "lineage": _lineage(r),
-        "totals": {"items": total, "by_seat": by_seat},
-        "page": {"limit": page.limit, "offset": page.offset, "total": total,
-                 "next_offset": nxt if nxt < total else None},
-        "note": ("briefs are truncated to brief_preview — fetch the item for the "
-                 "full text"),
-    }
-
-
-@router.get("/api/orchestrator/lineage/{item_id}")
-def lineage(item_id: int) -> dict:
-    """The delegation tree around one item, rebuilt from the database.
-
-    The board used to hold 'this delegate came from that item' in a JS variable,
-    so a reload orphaned every card. Everything here is persisted.
-    """
-    r = root()
-    try:
-        item = _queue.get(r, item_id)
-    except LookupError:
-        raise HTTPException(404, f"no work item {item_id}")
-    tree = _lineage(r)
-    parent_id = tree["parents"].get(item_id)
-    child_ids = tree["children"].get(item_id, [])
-
-    conn = db.connect(r)
-
-    def _fetch(ids: list[int]) -> list[dict]:
-        if not ids:
-            return []
-        marks = ", ".join("?" * len(ids))
-        return [_card(row) for row in conn.execute(
-            f"SELECT * FROM work_item WHERE id IN ({marks}) ORDER BY id", ids)]
-
-    return {
-        "item": _card(conn.execute("SELECT * FROM work_item WHERE id = ?",
-                                   (item_id,)).fetchone()),
-        "parent": (_fetch([parent_id]) or [None])[0],
-        "children": _fetch(child_ids),
-        "source": item["source"],
-        "source_ref": item["source_ref"],
-    }

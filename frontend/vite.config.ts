@@ -30,8 +30,8 @@ const here = dirname(fileURLToPath(import.meta.url));
    `npm run build` FIRST — ci.yml's wheel-smoke and release-exe.yml both run it
    before packaging, and pyproject's package-data glob ships static/ wholesale.
 
-   The floor's img/floor and audio/floor are NOT here at all: they live in
-   packaging/floor-assets/ as their own package (builders-gate-floor-assets),
+   The floor's img/floor is NOT here at all: it lives in
+   packaging/floor-assets/ as its own package (builders-gate-floor-assets),
    which the server mounts when it is installed.
 
    FIXED FILENAMES, NOT HASHED. index.html is post-processed in Python, which
@@ -57,6 +57,9 @@ export default defineConfig({
     // Not emitted: the build output is COMMITTED, and a 900 kB map per build is
     // a megabyte of churn in every diff. `npm run dev` is the debugging path.
     sourcemap: false,
+    // The page loads the bundle from a per-build folder (index() in app.py) and
+    // preload links are absolute, so they would fetch a second copy of each.
+    modulePreload: false,
     rollupOptions: {
       input: {
         bgate: resolve(here, "src/main.tsx"),

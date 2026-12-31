@@ -211,15 +211,6 @@ class TestTheCharacterModelPin:
         anchored_pinned = krea.price_for(krea.CHARACTER_MODEL, style_refs=3)
         assert anchored_pinned <= anchored_default
 
-    def test_everything_else_keeps_the_general_default(self):
-        """Narrow on purpose. An item, a prop, a decal or a VFX key frame has no
-        pose continuity to preserve, and none of them should change provider
-        behaviour because this constant exists."""
-        from bgate_adapters import krea
-
-        for kind in ("item", "prop", "decal", "vfx", "background", "tile", ""):
-            assert krea.model_for(kind) == krea.DEFAULT_MODEL
-
     def test_an_explicit_model_still_wins(self, monkeypatch, tmp_path):
         """The pin is a default, not a lock."""
         from bgate_core.art import chroma

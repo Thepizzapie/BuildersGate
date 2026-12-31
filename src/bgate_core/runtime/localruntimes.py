@@ -83,6 +83,7 @@ backend added there appears here with no edit at all.
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field as _field
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -400,10 +401,6 @@ def by_id(runtime_id: str) -> Runtime:
         + ", ".join(r.id for r in runtimes()))
 
 
-def ids() -> tuple[str, ...]:
-    return tuple(r.id for r in runtimes())
-
-
 # ---------------------------------------------------------------------------
 # Reading the configuration
 # ---------------------------------------------------------------------------
@@ -546,7 +543,14 @@ def status(root: Optional[str | os.PathLike[str]] = None, *,
         except Exception:                                        # noqa: BLE001
             pass
     from_file = envfile.file_vars(root) if root else {}
-    return [_one_status(one, root, from_file, probe=probe) for one in runtimes()]
+    every = runtimes()
+    if not probe or not every:
+        return [_one_status(one, root, from_file, probe=probe) for one in every]
+    # Side by side: a server nobody started costs its whole timeout, and one
+    # after another they add up to seconds of waiting for the setup page.
+    with ThreadPoolExecutor(len(every)) as pool:
+        return list(pool.map(
+            lambda one: _one_status(one, root, from_file, probe=True), every))
 
 
 def status_for(root, runtime_id: str, *, probe: bool = True) -> dict:
@@ -558,11 +562,6 @@ def status_for(root, runtime_id: str, *, probe: bool = True) -> dict:
             pass
     return _one_status(one, root, envfile.file_vars(root) if root else {},
                        probe=probe)
-
-
-def ready(root: Optional[str | os.PathLike[str]] = None) -> list[str]:
-    """The ids that could generate right now."""
-    return [row["id"] for row in status(root) if row["available"]]
 
 
 # ---------------------------------------------------------------------------

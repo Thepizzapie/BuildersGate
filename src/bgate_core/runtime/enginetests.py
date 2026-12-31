@@ -114,16 +114,6 @@ def _is_test_script(path: Path) -> bool:
     return path.suffix == ".gd" and not path.name.startswith(SKIP_PREFIXES)
 
 
-def tests_dir(root: str | os.PathLike[str]) -> Optional[Path]:
-    """``<godot project>/tests``, resolved through the real layout, or None.
-
-    Two entrypoints put project.godot in different places; asking project.game_dir
-    is the difference between working on every project and working on half.
-    """
-    base = _project.game_dir(root)
-    return None if base is None else Path(base) / "tests"
-
-
 # ---------------------------------------------------------------------------
 # The web engine's half: vitest, discovered and scored into the same history
 # ---------------------------------------------------------------------------

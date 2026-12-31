@@ -184,7 +184,7 @@ def prop_generate(name: str, style: str = "", types: str = "",
             size = ("1024x1024" if spec["cells"][0] == spec["cells"][1]
                     else "1024x2048" if spec["cells"][1] > spec["cells"][0]
                     else "2048x1024")
-            got = _kie.generate_image(prompt, str(raw), model="nano-banana-2",
+            got = _kie.generate_image(prompt, str(raw), model="nano-banana-3",
                                       size=size, task_kind="prop",
                                       root=str(root))
             if not got.get("ok"):
@@ -996,9 +996,6 @@ def level_reskin(godot_project: Annotated[str, Field(description='Directory hold
                     want[int(sid)] = mats[mat.strip()]
             if want:
                 by_cell = {}
-                for name0, cset in found.items():
-                    if name0 != floor_name:
-                        continue
                 for c in _tilemap.decode_cells(found_packed[floor_name]):
                     by_cell[(c["x"], c["y"])] = c["source"]
                 for cell in cells:

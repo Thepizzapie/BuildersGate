@@ -1121,10 +1121,6 @@ def _compose(p: tuple, c: tuple) -> tuple:
 # Disk
 # ---------------------------------------------------------------------------
 
-def doc_path(root: str | os.PathLike[str], name: str) -> Path:
-    return Path(root) / f"{name}{SUFFIX}"
-
-
 def save(path: str | os.PathLike[str], doc: dict) -> Path:
     clean = normalise(doc)
     p = Path(path)

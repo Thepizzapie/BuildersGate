@@ -175,9 +175,8 @@ _NO_TEXT = (" No text, letters, words, numbers, labels or signage anywhere "
 # ANATOMY is is not.
 #
 # Kinds in use across the tools: anchor, animation, background, gear, icon,
-# item, portrait, prop, sheet, sprite, texture, decal, tile, ui, vfx —
-# KNOWN_KINDS below is the machine-readable list. An unknown or empty kind
-# gets the unscoped directives only — the safe subset, since a caller that did
+# item, portrait, prop, sheet, sprite, texture, decal, tile, ui, vfx.
+# An unknown or empty kind gets the unscoped directives only — the safe subset, since a caller that did
 # not say what it was making must not be told to draw a body.
 _CHARACTERS = frozenset({"anchor", "animation", "portrait", "sheet", "sprite"})
 _WORLD = frozenset({"anchor", "animation", "background", "gear", "item", "prop",
@@ -226,8 +225,6 @@ _SUBJECTS = frozenset({
     "item", "plate", "portrait", "prop", "sheet", "splash", "sprite", "tile",
     "ui", "vfx",
 }) | DECAL_KINDS
-
-KNOWN_KINDS: tuple[str, ...] = tuple(sorted(_SUBJECTS | TEXTURE_KINDS))
 
 _TEXTURE_FORM = (
     "\n\nTEXTURE MAP (mandatory): this is a flat albedo / base-colour map, not "
@@ -347,13 +344,6 @@ def _in_scope(scope: Optional[frozenset], kind: str) -> bool:
     identified itself as something the directive is not about.
     """
     return scope is None or not kind or kind in scope
-
-
-def directives_for(task_kind: str = "") -> list[str]:
-    """The directives in scope for a kind — exposed so a caller can ASK rather
-    than discover by generating a picture and looking at it."""
-    kind = str(task_kind or "").strip().lower()
-    return [d for _, d, scope in _VOCABULARY if _in_scope(scope, kind)]
 
 
 def anchors_for(root: str | os.PathLike[str], *, kinds: Sequence[str] = ("style",),

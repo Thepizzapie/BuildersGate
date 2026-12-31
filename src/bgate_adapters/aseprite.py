@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -35,11 +34,6 @@ from typing import Sequence
 
 # Windows: keep every subprocess from flashing a console window.
 _NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-
-#: The Lua scripting surface this adapter uses — json global, tag.repeats,
-#: script params — is a 1.3 feature set. 1.2 installs exist and will not run
-#: these scripts; report them as too old rather than as broken scripts.
-MIN_VERSION = (1, 3)
 
 _SEARCH_GLOBS = (
     r"C:\Program Files\Aseprite\Aseprite.exe",
@@ -100,22 +94,11 @@ def available() -> dict:
     return {"available": True, "path": path}
 
 
-_VERSION = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?")
-
-
 def version() -> dict:
     exe = find_aseprite()
     proc = _spawn([exe, "-b", "--version"], timeout=60)
     first = (proc.stdout or "").strip().splitlines()
     return {"path": exe, "version": first[0] if first else "unknown"}
-
-
-def parsed_version(text: str) -> tuple[int, ...]:
-    """(1, 3, 18, 2) out of "Aseprite 1.3.18.2-x64", or () if unreadable."""
-    match = _VERSION.search(text or "")
-    if not match:
-        return ()
-    return tuple(int(g) for g in match.groups() if g is not None)
 
 
 # See blender._spawn: stdin=DEVNULL is load-bearing under an MCP server whose

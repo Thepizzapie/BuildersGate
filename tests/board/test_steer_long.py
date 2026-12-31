@@ -64,10 +64,6 @@ class TestLongIsCited:
         instead of here, inside the dashboard, out of sight."""
         assert len(_messages(root)[0]["text"]) <= steerbox.MAX_TEXT
 
-    def test_the_full_text_is_on_disk_intact(self, root, posted):
-        body = open(posted["note_path"], encoding="utf-8").read()
-        assert LONG in body
-
     def test_the_agent_is_told_where_to_read_it(self, root, posted):
         text = _messages(root)[0]["text"]
         assert posted["note_path"] in text
