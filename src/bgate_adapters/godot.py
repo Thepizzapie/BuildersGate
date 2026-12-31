@@ -20,10 +20,11 @@ import re
 import shutil
 import subprocess
 import sys
+from contextlib import contextmanager
 from glob import escape as glob_escape
 from glob import glob
 from pathlib import Path
-from typing import Optional
+from typing import Iterator, Optional
 
 from bgate_core.runtime import enginelock as _enginelock
 
@@ -578,12 +579,9 @@ def _run_node_script(script: str, project_dir: str, timeout: int,
     res_gd = f"res://{SCRATCH_DIR}/{gd.name}"
     res_tscn = f"res://{SCRATCH_DIR}/{tscn.name}"
     scaled = float(time_scale) > 0 and float(time_scale) != 1.0
-    injected: dict = {}
-    if scaled:
-        injected = _begin_injection(project, _TIMESCALE_SCRIPT, _TIMESCALE_GD,
-                                    "BGateTimeScale")
-        if injected.get("error"):
-            return {"ok": False, **injected}
+    turn = (_injected(project, _TIMESCALE_SCRIPT, _TIMESCALE_GD,
+                      "BGateTimeScale", "godot_run") if scaled
+            else _lock.hold(project, what="godot_run"))
     try:
         gd.write_text(script, encoding="utf-8")
         tscn.write_text(_SCENE_WRAPPER.format(res=res_gd), encoding="utf-8")
@@ -593,7 +591,8 @@ def _run_node_script(script: str, project_dir: str, timeout: int,
             env["BGATE_TIME_SCALE"] = str(float(time_scale))
             env["BGATE_BASE_PHYSICS_HZ"] = str(_physics_hz(project_dir))
         try:
-            with _lock.hold(project, what="godot_run") as waited:
+            with turn as got:
+                waited = got[0] if scaled else got
                 proc = _spawn([find_godot(), "--headless", "--path",
                                str(project), res_tscn], timeout=timeout,
                               env=env if scaled else None, tool="godot_run")
@@ -602,6 +601,8 @@ def _run_node_script(script: str, project_dir: str, timeout: int,
                     "hint": "a node script must call get_tree().quit() or it "
                             "runs until the timeout",
                     "seconds": timeout, "ran_as": "scene"}
+        except _InjectionRefused as exc:
+            return {"ok": False, **exc.info}
         except _lock.EngineBusy as exc:
             return {"ok": False, "error": str(exc), "seconds": 0.0,
                     "ran_as": "scene", "engine_contended": True,
@@ -627,8 +628,6 @@ def _run_node_script(script: str, project_dir: str, timeout: int,
                 path.unlink(missing_ok=True)
             except OSError:
                 pass
-        if scaled:
-            _end_injection(project, _TIMESCALE_SCRIPT)
 
 
 def run_script(script: str, project_dir: Optional[str] = None,
@@ -2434,6 +2433,11 @@ _SHOT_GD = _INJECT_BANNER + """
 extends Node
 
 func _ready() -> void:
+	# Any Godot started on this project meanwhile (the user playing, a headless
+	# test) reads the same override.cfg. Only the run that asked gets captured.
+	if OS.get_environment("BGATE_SHOT_PATH") == "":
+		set_process(false)
+		return
 	var at := float(OS.get_environment("BGATE_SHOT_AT"))
 	get_tree().create_timer(maxf(at, 0.1)).timeout.connect(_shoot)
 """ + _RELEASE_MOUSE_GD + """
@@ -2567,6 +2571,34 @@ def _end_injection(project: Path, script_name: str) -> None:
             pass
 
 
+class _InjectionRefused(Exception):
+    """override.cfg or the script beside it belongs to the user."""
+
+    def __init__(self, info: dict) -> None:
+        super().__init__(info.get("error", ""))
+        self.info = info
+
+
+@contextmanager
+def _injected(project: Path, script_name: str, script_body: str,
+              autoload: str, what: str) -> Iterator[tuple[dict, dict]]:
+    """The engine lock with our autoload in place for exactly as long as it is held.
+
+    INSIDE the lock, not around it. There is one override.cfg per project, so a
+    caller that wrote it and THEN queued had it deleted by the run ahead
+    finishing: its own game started with no autoload, never captured, never
+    quit, and sat on screen until the timeout.
+    """
+    with _enginelock.hold(project, what=what) as waited:
+        started = _begin_injection(project, script_name, script_body, autoload)
+        if started.get("error"):
+            raise _InjectionRefused(started)
+        try:
+            yield waited, started
+        finally:
+            _end_injection(project, script_name)
+
+
 def screenshot(project_dir: str, out_path: str, *, at: float = 1.0,
                scene: Optional[str] = None, timeout: int = 120) -> dict:
     """Run the ACTUAL game briefly and capture the viewport to a PNG.
@@ -2586,48 +2618,42 @@ def screenshot(project_dir: str, out_path: str, *, at: float = 1.0,
     if not (project / "project.godot").exists():
         return {"ok": False, "error": f"no project.godot in {project_dir}"}
 
-    started = _begin_injection(project, _SHOT_SCRIPT, _SHOT_GD, "BGateShot")
-    if started.get("error"):
-        return {"ok": False, **started}
-
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
 
+    cmd = [find_godot(), "--path", str(project),
+           "--resolution", "1280x720"]
+    if scene:
+        cmd.append(scene)
+    env = {**os.environ, "BGATE_SHOT_PATH": str(out.resolve()),
+           "BGATE_SHOT_AT": str(at)}
+    # SERIALISED. Two Godot processes sharing one .godot cache deadlock on
+    # Windows and look exactly like a hang — see bgate_core.runtime.enginelock.
     try:
-        cmd = [find_godot(), "--path", str(project),
-               "--resolution", "1280x720"]
-        if scene:
-            cmd.append(scene)
-        env = {**os.environ, "BGATE_SHOT_PATH": str(out.resolve()),
-               "BGATE_SHOT_AT": str(at)}
-        # SERIALISED. Two Godot processes sharing one .godot cache deadlock on
-        # Windows and look exactly like a hang — see bgate_core.runtime.enginelock.
-        try:
-            with _enginelock.hold(project, what="godot_screenshot") as waited:
-                proc = _run_capture(cmd, timeout=timeout, env=env,
-                                    script_name=_SHOT_SCRIPT)
-        except AutoloadFailed as exc:
-            return {"ok": False, **exc.info}
-        except subprocess.TimeoutExpired:
-            return {"ok": False, "error": f"game did not exit within {timeout}s — "
-                                          "the shot autoload should quit after capture"}
-        except _enginelock.EngineBusy as exc:
-            return {"ok": False, "error": str(exc), "engine_contended": True}
+        with _injected(project, _SHOT_SCRIPT, _SHOT_GD, "BGateShot",
+                       "godot_screenshot") as (waited, started):
+            proc = _run_capture(cmd, timeout=timeout, env=env,
+                                script_name=_SHOT_SCRIPT)
+    except (AutoloadFailed, _InjectionRefused) as exc:
+        return {"ok": False, **exc.info}
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": f"game did not exit within {timeout}s — "
+                                      "the shot autoload should quit after capture"}
+    except _enginelock.EngineBusy as exc:
+        return {"ok": False, "error": str(exc), "engine_contended": True}
 
-        output = (proc.stdout or "") + (proc.stderr or "")
-        if not out.exists():
-            return {"ok": False, "error": "no screenshot produced",
-                    "exit_code": proc.returncode,
-                    "saved_marker": "BGATE_SHOT_SAVED" in output,
-                    "recovered": started.get("recovered") or [],
-                    "output": output[-1500:], "errors": _errors(output)}
-        return {"ok": True, "path": str(out), "bytes": out.stat().st_size,
-                "at": at, "recovered": started.get("recovered") or [],
-                "engine_waited_s": waited.get("waited_s", 0.0),
-                "engine_contended": bool(waited.get("contended")),
-                "errors": _errors(output)}
-    finally:
-        _end_injection(project, _SHOT_SCRIPT)
+    output = (proc.stdout or "") + (proc.stderr or "")
+    if not out.exists():
+        return {"ok": False, "error": "no screenshot produced",
+                "exit_code": proc.returncode,
+                "saved_marker": "BGATE_SHOT_SAVED" in output,
+                "recovered": started.get("recovered") or [],
+                "output": output[-1500:], "errors": _errors(output)}
+    return {"ok": True, "path": str(out), "bytes": out.stat().st_size,
+            "at": at, "recovered": started.get("recovered") or [],
+            "engine_waited_s": waited.get("waited_s", 0.0),
+            "engine_contended": bool(waited.get("contended")),
+            "errors": _errors(output)}
 
 
 # Structured visual evidence — DESIGN.md §9, on the shipped screenshot path.
@@ -2656,6 +2682,9 @@ var _boxes: Array = []
 var _include_hidden := false
 
 func _ready() -> void:
+	if OS.get_environment("BGATE_EV_MANIFEST") == "":
+		set_process(false)          # somebody else's run: see bgate_shot.gd
+		return
 	_include_hidden = OS.get_environment("BGATE_EV_HIDDEN") == "1"
 	var at := float(OS.get_environment("BGATE_EV_AT"))
 	get_tree().create_timer(maxf(at, 0.1)).timeout.connect(_capture)
@@ -3011,11 +3040,6 @@ def evidence(project_dir: str, out_dir: str, *, at: float = 1.0,
     if not (project / "project.godot").exists():
         return {"ok": False, "error": f"no project.godot in {project_dir}"}
 
-    injected = _begin_injection(project, _EVIDENCE_SCRIPT, _EVIDENCE_GD,
-                                "BGateEvidence")
-    if injected.get("error"):
-        return {"ok": False, **injected}
-
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     beauty_path = out / "beauty.png"
@@ -3023,81 +3047,79 @@ def evidence(project_dir: str, out_dir: str, *, at: float = 1.0,
     manifest_path = out / "manifest.json"
 
     started = time.monotonic()
+    cmd = [find_godot(), "--path", str(project), "--resolution", "1280x720"]
+    if scene:
+        cmd.append(scene)
+    env = {
+        **os.environ,
+        "BGATE_EV_AT": str(at),
+        "BGATE_EV_BEAUTY": str(beauty_path.resolve()),
+        "BGATE_EV_OVERLAY": str(overlay_path.resolve()) if overlay_path else "",
+        "BGATE_EV_MANIFEST": str(manifest_path.resolve()),
+        "BGATE_EV_HIDDEN": "1" if include_hidden else "",
+    }
     try:
-        cmd = [find_godot(), "--path", str(project), "--resolution", "1280x720"]
-        if scene:
-            cmd.append(scene)
-        env = {
-            **os.environ,
-            "BGATE_EV_AT": str(at),
-            "BGATE_EV_BEAUTY": str(beauty_path.resolve()),
-            "BGATE_EV_OVERLAY": str(overlay_path.resolve()) if overlay_path else "",
-            "BGATE_EV_MANIFEST": str(manifest_path.resolve()),
-            "BGATE_EV_HIDDEN": "1" if include_hidden else "",
-        }
-        try:
-            with _enginelock.hold(project, what="godot_evidence") as waited:
-                proc = _run_capture(cmd, timeout=timeout, env=env,
-                                    script_name=_EVIDENCE_SCRIPT)
-        except AutoloadFailed as exc:
-            return {"ok": False, **exc.info}
-        except subprocess.TimeoutExpired:
-            return {"ok": False,
-                    "error": f"game did not exit within {timeout}s — "
-                             "the evidence autoload should quit after capture"}
-        except _enginelock.EngineBusy as exc:
-            return {"ok": False, "error": str(exc), "engine_contended": True}
+        with _injected(project, _EVIDENCE_SCRIPT, _EVIDENCE_GD,
+                       "BGateEvidence", "godot_evidence") as (waited, injected):
+            proc = _run_capture(cmd, timeout=timeout, env=env,
+                                script_name=_EVIDENCE_SCRIPT)
+    except (AutoloadFailed, _InjectionRefused) as exc:
+        return {"ok": False, **exc.info}
+    except subprocess.TimeoutExpired:
+        return {"ok": False,
+                "error": f"game did not exit within {timeout}s — "
+                         "the evidence autoload should quit after capture"}
+    except _enginelock.EngineBusy as exc:
+        return {"ok": False, "error": str(exc), "engine_contended": True}
 
-        output = (proc.stdout or "") + (proc.stderr or "")
-        if not manifest_path.exists():
-            return {"ok": False, "error": "no evidence manifest produced",
-                    "exit_code": proc.returncode,
-                    "done_marker": "BGATE_EV_DONE" in output,
-                    "beauty_written": beauty_path.exists(),
-                    "recovered": injected.get("recovered") or [],
-                    "output": output[-1500:], "errors": _errors(output)}
+    output = (proc.stdout or "") + (proc.stderr or "")
+    if not manifest_path.exists():
+        return {"ok": False, "error": "no evidence manifest produced",
+                "exit_code": proc.returncode,
+                "done_marker": "BGATE_EV_DONE" in output,
+                "beauty_written": beauty_path.exists(),
+                "recovered": injected.get("recovered") or [],
+                "output": output[-1500:], "errors": _errors(output)}
 
-        try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
-            return {"ok": False, "error": f"unreadable manifest: {exc}"}
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return {"ok": False, "error": f"unreadable manifest: {exc}"}
 
-        animation_gate = _animation_gate_findings(manifest.get("entities", {}))
+    animation_gate = _animation_gate_findings(manifest.get("entities", {}))
 
-        return {
-            "ok": True,
-            "beauty": str(beauty_path) if beauty_path.exists() else None,
-            "overlay": (str(overlay_path)
-                        if overlay_path and overlay_path.exists() else None),
-            "manifest": str(manifest_path),
-            "scene": manifest.get("scene", ""),
-            "viewport": manifest.get("viewport"),
-            "window": manifest.get("window"),
-            # Surfaced at the top level because a caller drawing these bounds
-            # onto the beauty PNG needs the factor before it needs anything else.
-            "scale": manifest.get("scale"),
-            "bounds_space": manifest.get("bounds_space"),
-            "buffers": manifest.get("buffers", []),
-            "entities": manifest.get("entities", {}),
-            "ui": manifest.get("ui", {}),
-            "counts": {"entities": len(manifest.get("entities", {})),
-                       "ui": len(manifest.get("ui", {}))},
-            # THE IN-ENGINE HALF of the animation gate: item #20's fix. Runs
-            # for every AnimatedSprite2D captured above and reports under the
-            # SAME kind/value schema as bgate_core.art.spritekit's sheet-level
-            # foot_drift finding, so a caller can compare "does the sheet
-            # agree with the running engine" without a unit-conversion step.
-            "animation_gate": animation_gate,
-            "seconds": round(time.monotonic() - started, 2),
-            # Non-empty means a previous capture was killed and left its
-            # autoload wired into this project until now.
-            "recovered": injected.get("recovered") or [],
-            "engine_waited_s": waited.get("waited_s", 0.0),
-            "engine_contended": bool(waited.get("contended")),
-            "errors": _errors(output),
-        }
-    finally:
-        _end_injection(project, _EVIDENCE_SCRIPT)
+    return {
+        "ok": True,
+        "beauty": str(beauty_path) if beauty_path.exists() else None,
+        "overlay": (str(overlay_path)
+                    if overlay_path and overlay_path.exists() else None),
+        "manifest": str(manifest_path),
+        "scene": manifest.get("scene", ""),
+        "viewport": manifest.get("viewport"),
+        "window": manifest.get("window"),
+        # Surfaced at the top level because a caller drawing these bounds
+        # onto the beauty PNG needs the factor before it needs anything else.
+        "scale": manifest.get("scale"),
+        "bounds_space": manifest.get("bounds_space"),
+        "buffers": manifest.get("buffers", []),
+        "entities": manifest.get("entities", {}),
+        "ui": manifest.get("ui", {}),
+        "counts": {"entities": len(manifest.get("entities", {})),
+                   "ui": len(manifest.get("ui", {}))},
+        # THE IN-ENGINE HALF of the animation gate: item #20's fix. Runs
+        # for every AnimatedSprite2D captured above and reports under the
+        # SAME kind/value schema as bgate_core.art.spritekit's sheet-level
+        # foot_drift finding, so a caller can compare "does the sheet
+        # agree with the running engine" without a unit-conversion step.
+        "animation_gate": animation_gate,
+        "seconds": round(time.monotonic() - started, 2),
+        # Non-empty means a previous capture was killed and left its
+        # autoload wired into this project until now.
+        "recovered": injected.get("recovered") or [],
+        "engine_waited_s": waited.get("waited_s", 0.0),
+        "engine_contended": bool(waited.get("contended")),
+        "errors": _errors(output),
+    }
 
 
 # ---------------------------------------------------------------------------

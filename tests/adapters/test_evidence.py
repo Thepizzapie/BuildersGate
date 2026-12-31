@@ -10,6 +10,8 @@ from __future__ import annotations
 import os
 
 import json
+import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -371,3 +373,32 @@ class TestLiveCapture:
         sx, sy = got["scale"]
         assert sx == pytest.approx(1280 / vp_w)
         assert sy == pytest.approx(720 / vp_h)
+
+
+def test_a_queued_capture_still_has_its_autoload_when_its_turn_comes(tmp_path, monkeypatch):
+    """Two agents screenshot at once: the one that finishes first used to delete
+    the override.cfg the waiting one had already written, so that game never
+    captured and never quit."""
+    import threading
+    import time
+
+    (tmp_path / "project.godot").write_text("config_version=5\n", encoding="utf-8")
+    monkeypatch.setattr(godot, "find_godot", lambda: "godot")
+    seen = []
+
+    def run(cmd, *, timeout, env, script_name):
+        time.sleep(.4)
+        seen.append((tmp_path / "override.cfg").exists()
+                    and (godot._scratch(tmp_path) / script_name).exists())
+        Path(env["BGATE_SHOT_PATH"]).write_bytes(b"png")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(godot, "_run_capture", run)
+    both = [threading.Thread(target=godot.screenshot, args=(str(tmp_path), str(tmp_path / f"{i}.png")))
+            for i in range(2)]
+    for t in both:
+        t.start()
+    for t in both:
+        t.join(30)
+    assert seen == [True, True]
+    assert not (tmp_path / "override.cfg").exists()
