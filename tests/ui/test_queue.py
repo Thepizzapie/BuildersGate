@@ -493,6 +493,30 @@ class TestAutoCommitBreaksTheDeadlock:
         gitwork.commit_paths(root, ["a.gd", "b.gd"], "bgate: item #2")
         assert gitwork.dirty(root)["dirty"] is False   # the next dispatch runs
 
+    def test_a_tracked_file_under_an_ignored_folder_does_not_fail_the_rest(
+            self, root):
+        """`git add` stages it and still exits 1, which left everything the
+        run made uncommitted and stopped the board."""
+        import subprocess
+        from bgate_core.board import gitwork
+        self._repo(root)
+        (root / "build").mkdir()
+        (root / "build" / "game.pck").write_text("1\n", encoding="utf-8")
+        (root / "gone.gd").write_text("1\n", encoding="utf-8")
+        subprocess.run(["git", "add", "-A"], cwd=root, capture_output=True)
+        subprocess.run(["git", "commit", "-m", "export"], cwd=root,
+                       capture_output=True)
+        (root / ".gitignore").write_text("build/\n", encoding="utf-8")
+        (root / "build" / "game.pck").write_text("2\n", encoding="utf-8")
+        (root / "new.gd").write_text("func _ready():\n", encoding="utf-8")
+        (root / "gone.gd").unlink()
+
+        want = [".gitignore", "build/game.pck", "gone.gd", "new.gd"]
+        got = gitwork.commit_paths(root, want, "bgate: item #4")
+        assert got["ok"] is True, got["reason"]
+        assert sorted(got["committed"]) == want
+        assert gitwork.dirty(root)["dirty"] is False
+
     def test_nothing_to_commit_is_reported_not_raised(self, root):
         from bgate_core.board import gitwork
         self._repo(root)

@@ -2346,6 +2346,12 @@ def _auto_commit(root: str, item_id: int, entry: dict) -> None:
                      f"item {item_id}: committed {len(made['committed'])} "
                      f"file(s) as {made['commit'][:8]}", ref=str(item_id))
             _notify_peer_seats(root, item_id, made.get("committed") or [])
+        else:
+            # Said out loud: the next thing anybody sees is a stopped board.
+            _act.log(root, "dispatch",
+                     f"item {item_id}: could not commit its files - "
+                     f"{str(made.get('reason') or 'unknown')[:300]}",
+                     ref=str(item_id))
     except Exception:
         pass
 
